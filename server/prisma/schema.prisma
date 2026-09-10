@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/// A hero carousel slide authored in the dashboard, for anything that is not a
+/// project: a seasonal notice, an offer, an announcement. Published slides lead
+/// the carousel, followed by the featured projects, so this only ever adds.
+model Slide {
+  id        Int           @id @default(autoincrement())
+  title     String        @db.VarChar(200)
+  slug      String        @unique @db.VarChar(200)
+  caption   String        @default("") @db.VarChar(300)
+  image     String        @default("") @db.VarChar(1000)
+  /// Optional call to action. Both must be set for the button to render.
+  ctaLabel  String        @default("") @db.VarChar(80)
+  ctaHref   String        @default("") @db.VarChar(500)
+  /// An offer can be scheduled. Outside the window the slide is not served,
+  /// whatever its status, so nothing has to be unpublished by hand.
+  startsAt  DateTime?
+  endsAt    DateTime?
+  status    ContentStatus @default(draft)
+  /// `order` is reserved in SQL, so the column is named sort_order
+  order     Int           @default(0) @map("sort_order")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, order])
+  @@map("slides")
+}
+
+enum ContentStatus {
+  draft
+  published
+}
+
+enum EnquiryStatus {
+  new
+  read
+  responded
+  archived
+}
+
+model User {
+  id          Int       @id @default(autoincrement())
+  name        String    @db.VarChar(120)
+  email       String    @unique @db.VarChar(190)
+  /// bcrypt hash — never select this into an API response
+  password    String    @db.VarChar(255)
+  role        String    @default("admin") @db.VarChar(32)
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("users")
+}
+
+/// Matches the design's project grid: discipline drives the Projects-page
+/// filter chips, year and location render as the card's meta line.
+enum Discipline {
+  Residential
+  Hospitality
+  Workplace
+  Retail
+}
+
+model Project {
+  id          Int           @id @default(autoincrement())
+  title       String        @db.VarChar(200)
+  slug        String        @unique @db.VarChar(200)
+  discipline  Discipline    @default(Residential)
+  year        Int?
+  client      String        @default("") @db.VarChar(150)
+  location    String        @default("") @db.VarChar(150)
+  summary     String        @default("") @db.VarChar(500)
+  description String        @db.Text
+  coverImage  String        @default("") @db.VarChar(1000)
+  /// Array of image URLs
+  gallery     Json
+  completedAt DateTime?
+  featured    Boolean       @default(false)
+  status      ContentStatus @default(draft)
+  /// `order` is reserved in SQL, so the column is named sort_order
+  order       Int           @default(0) @map("sort_order")
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, order])
+  @@index([discipline])
+  @@map("projects")
+}
+
+model Blog {
+  id          Int           @id @default(autoincrement())
+  title       String        @db.VarChar(200)
+  slug        String        @unique @db.VarChar(200)
+  excerpt     String        @default("") @db.VarChar(500)
+  content     String        @db.Text
+  coverImage  String        @default("") @db.VarChar(1000)
+  /// The single label shown on the journal card, e.g. "Material", "Practice", "Light"
+  kind        String        @default("Practice") @db.VarChar(60)
+  /// Array of tag strings
+  tags        Json
+  author      String        @default("Bhanu Enterprise") @db.VarChar(120)
+  status      ContentStatus @default(draft)
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, publishedAt])
+  @@map("blogs")
+}
+
+/// The four sides of the practice: the drawing studio, the workshop, site
+/// delivery, and the people who keep it running.
+enum Department {
+  Design
+  Workshop
+  Site
+  Operations
+}
+
+enum EmploymentType {
+  FullTime
+  PartTime
+  Contract
+  Internship
+}
+
+model Job {
+  id               Int            @id @default(autoincrement())
+  title            String         @db.VarChar(200)
+  slug             String         @unique @db.VarChar(200)
+  department       Department     @default(Design)
+  employmentType   EmploymentType @default(FullTime)
+  location         String         @default("Ahmedabad") @db.VarChar(150)
+  experience       String         @default("") @db.VarChar(120)
+  summary          String         @default("") @db.VarChar(500)
+  description      String         @db.Text
+  /// Array of bullet strings
+  responsibilities Json
+  /// Array of bullet strings
+  requirements     Json
+  openings         Int            @default(1)
+  status           ContentStatus  @default(draft)
+  /// Past this date the role stops appearing publicly, even while published.
+  closesAt         DateTime?
+  publishedAt      DateTime?
+  order            Int            @default(0) @map("sort_order")
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([status, order])
+  @@index([department])
+  @@map("jobs")
+}
+
+model Enquiry {
+  id         Int           @id @default(autoincrement())
+  name       String        @db.VarChar(120)
+  email      String        @db.VarChar(190)
+  phone      String        @default("") @db.VarChar(40)
+  subject    String        @default("") @db.VarChar(200)
+  message    String        @db.Text
+  /// Which form on the site it came from, e.g. "contact" or "quote"
+  source     String        @default("contact") @db.VarChar(50)
+  status     EnquiryStatus @default(new)
+  adminNotes String?       @db.Text
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("enquiries")
+}

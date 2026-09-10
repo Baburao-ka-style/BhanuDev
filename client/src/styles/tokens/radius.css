@@ -1,0 +1,13 @@
+:root{
+  /* The wordmark is chamfered, not rounded. Corners are cut, never soft. */
+  --r-none:0px;
+  --r-xs:2px;
+  --r-sm:3px;
+  --r-pill:999px;          /* tags only */
+  --chamfer:10px;          /* signature cut-corner size */
+  --chamfer-sm:6px;
+  --clip-chamfer:polygon(var(--chamfer) 0,100% 0,100% calc(100% - var(--chamfer)),calc(100% - var(--chamfer)) 100%,0 100%,0 var(--chamfer)); /* @kind other */
+  --clip-chamfer-sm:polygon(var(--chamfer-sm) 0,100% 0,100% calc(100% - var(--chamfer-sm)),calc(100% - var(--chamfer-sm)) 100%,0 100%,0 var(--chamfer-sm)); /* @kind other */
+  --border-w:1px; /* @kind other */
+  --border-w-thick:2px; /* @kind other */
+}

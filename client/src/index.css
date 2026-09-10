@@ -1,0 +1,427 @@
+@import 'tailwindcss';
+
+/* The design system's tokens. These stay the single source of truth — the
+   @theme block below only aliases them into Tailwind utility names, so nothing
+   is duplicated. */
+@import './styles/tokens/fonts.css';
+@import './styles/tokens/colors.css';
+@import './styles/tokens/typography.css';
+@import './styles/tokens/spacing.css';
+@import './styles/tokens/radius.css';
+@import './styles/tokens/elevation.css';
+@import './styles/tokens/motion.css';
+@import './styles/tokens/base.css';
+
+/* `inline` makes Tailwind emit the referenced var rather than copying its value,
+   so editing a token file updates every utility. Names differ from the design's
+   var names on purpose — a self-referential alias would resolve to nothing. */
+@theme inline {
+  --color-void: var(--void);
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-card: var(--bg-card);
+  --color-field: var(--bg-field);
+
+  --color-ink-800: var(--ink-800);
+  --color-ink-700: var(--ink-700);
+  --color-ink-600: var(--ink-600);
+  --color-ink-500: var(--ink-500);
+
+  --color-bone-100: var(--bone-100);
+  --color-bone-200: var(--bone-200);
+  --color-bone-300: var(--bone-300);
+  --color-bone-400: var(--bone-400);
+  --color-bone-500: var(--bone-500);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-press: var(--accent-press);
+  --color-gold-300: var(--gold-300);
+  --color-gold-500: var(--gold-500);
+  --color-signal: var(--signal);
+
+  --color-ok: var(--green-500);
+  --color-warn: var(--amber-500);
+  --color-bad: var(--red-500);
+
+  --color-hairline: var(--line-hairline);
+  --color-strong: var(--line-strong);
+
+  /* Three families, each with one job — serif display, sans UI, technical brand. */
+  --font-serif: var(--font-display);
+  --font-sans: var(--font-ui);
+  --font-tech: var(--font-brand);
+
+  --text-eyebrow: var(--fs-eyebrow);
+  --text-caption: var(--fs-caption);
+  --text-small: var(--fs-small);
+  --text-body: var(--fs-body);
+  --text-body-lg: var(--fs-body-lg);
+  --text-h4: var(--fs-h4);
+  --text-h3: var(--fs-h3);
+  --text-h2: var(--fs-h2);
+  --text-h1: var(--fs-h1);
+  --text-d2: var(--fs-display-2);
+  --text-d1: var(--fs-display-1);
+
+  --tracking-ui: var(--ls-ui);
+  --tracking-nav: var(--ls-nav);
+  --tracking-eyebrow: var(--ls-eyebrow);
+  --tracking-display: var(--ls-display);
+
+  --ease-out: var(--ease-out);
+}
+
+/* Lenis drives the scroll once it loads; leaving CSS smooth-scroll on would put
+   two systems on the same property. The no-JS fallback restores it below. */
+html { scroll-behavior: auto; }
+html:not(.js) { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg-page);
+  color: var(--bone-200);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Focus stays the wordmark cyan — the one thing that must never read as
+   champagne ornament. :focus-visible only, so a mouse click stays quiet. */
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------ layout */
+
+/* Page shell: 1440px max width, 56px margin (20px on small). */
+.bh-page { max-width: var(--max-w); margin-inline: auto; padding-inline: var(--page-pad); }
+@media (max-width: 720px) {
+  .bh-page { padding-inline: var(--page-pad-sm); }
+}
+
+/* The signature cut-corner. Nothing in this system is rounded. */
+.bh-chamfer { clip-path: var(--clip-chamfer); }
+.bh-chamfer-sm { clip-path: var(--clip-chamfer-sm); }
+
+/* Staggers a panel down its column, so three equal cards stop reading as a
+   product grid. Only above lg — on one or two columns the offset would just
+   make the page taller for no compositional gain. */
+.bh-offset { margin-top: 0; }
+@media (min-width: 1024px) {
+  .bh-offset { margin-top: var(--panel-offset, 0px); }
+}
+
+/* Full-viewport hero. 100vh overflows on mobile because the browser's own
+   chrome isn't counted, leaving the scroll cue below the fold; dvh tracks the
+   visible viewport as that chrome collapses. vh stays as the fallback. */
+.bh-hero { height: 100vh; min-height: 620px; }
+
+/* Written as @supports rather than two `height` declarations: the CSS minifier
+   treats the duplicate as dead code and drops the vh fallback, which would
+   leave the hero with no height at all wherever dvh is unsupported. */
+@supports (height: 100dvh) {
+  .bh-hero { height: 100dvh; }
+}
+
+/* ---------------------------------------------------------------- material */
+
+/* Film grain. A flat dark ground renders as a dead panel; a little noise gives
+   it a surface, and it costs one repeating 160px tile rather than a full-page
+   filter.
+
+   ONE layer, `fixed`, for the whole document — mounted once in SiteLayout.
+   It was previously a pseudo-element on each dark section, which put the noise
+   tile inside a scrolling container and made the compositor repaint it on every
+   frame of the scroll. Fixed, it is rasterised once and simply stays put, which
+   is the difference between a texture and a mobile frame-rate problem.
+
+   Above the header (z 60) so the whole page shares one surface, below the skip
+   link (z 100) so focus is never dimmed. */
+.bh-grain-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.4'/%3E%3C/svg%3E");
+}
+
+/* Brushed champagne, for numerals and short display words. Falls back to a
+   flat accent fill wherever background-clip:text is unsupported. */
+.bh-leaf { color: var(--accent); }
+
+@supports (-webkit-background-clip: text) or (background-clip: text) {
+  .bh-leaf {
+    background: var(--gold-leaf);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* Labels the list directly beneath it.
+
+   Deliberately NOT the eyebrow treatment. Uppercase micro-labels with wide
+   tracking are the templated rhythm every generated site falls into, and the
+   page's budget for them is spent on the hero, the services chapter and the
+   contact finale. Sentence case in the UI face still names the list without
+   adding a fourth. */
+.bh-list-label {
+  margin: 0;
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--line-hairline);
+  font: var(--w-regular) var(--fs-small) / 1.3 var(--font-ui);
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
+}
+
+/* A hairline that reads as a metal reveal rather than a border. */
+.bh-rule-metal {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(90deg, var(--gold-700) 0%, var(--gold-300) 22%, var(--gold-600) 58%, transparent 100%);
+}
+
+/* --------------------------------------------------------------- reveals */
+
+@keyframes bhDrift {
+  0%   { transform: scale(1.05) translate3d(0, 0, 0); }
+  100% { transform: scale(1.14) translate3d(-1.4%, -1.4%, 0); }
+}
+@keyframes bhRise {
+  0%   { opacity: 0; transform: translateY(22px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes bhLine {
+  0%   { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+.bh-drift { animation: bhDrift var(--dur-kenburns) var(--ease-out) infinite alternate; }
+.bh-rise  { animation: bhRise var(--dur-reveal) var(--ease-out) both; }
+.bh-line  { animation: bhLine var(--dur-base) var(--ease-out) both; transform-origin: left; }
+
+/* Section entrance. The finished state is the default; the hidden start state
+   needs *both* `html.js` (the script ran at all) and an enclosing
+   `[data-reveal-root]` (a subtree whose component actually mounted the observer
+   that will reveal it). Marking up `data-reveal` without wiring the hook then
+   leaves the content visible instead of permanently blank. */
+html.js [data-reveal-root] [data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  will-change: opacity, transform;
+}
+html.js [data-reveal-root] [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur-slow) var(--ease-entrance),
+    transform var(--dur-slow) var(--ease-entrance);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* Masked word reveal for display headings. The mask clips only the decorative
+   word spans; the accessible name is restored with aria-label.
+
+   The hidden start state is deliberately NOT applied by `html.js`. It is armed
+   per element, by the script, in the same tick that creates the animation which
+   will clear it — see useMaskedReveal. If the motion chunk fails to load, a
+   trigger never fires, or JavaScript is off entirely, nothing is ever armed and
+   the heading simply reads. A blanket `html.js { visibility: hidden }` gets that
+   backwards: it hides the copy first and *hopes* an animation arrives to bring
+   it back, which is how a headline ends up permanently invisible. */
+.bh-masked .word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* Descenders and the serif's swash would otherwise be shaved by the mask. */
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+.bh-masked .word {
+  display: inline-block;
+}
+.bh-masked.is-armed .word {
+  transform: translateY(110%);
+  will-change: transform;
+}
+
+/* The hero headline is the one place where the reveal must be certain, so it
+   does not go through the script at all: the words are split in the markup and
+   raised by a plain CSS animation. Server-rendered, no chunk to wait for, no
+   flash of the unsplit line, and correct with JavaScript disabled. */
+@keyframes bhWordRise {
+  from { transform: translateY(110%); }
+  to   { transform: none; }
+}
+.bh-words .word {
+  animation: bhWordRise 0.9s var(--ease-out) both;
+  animation-delay: var(--word-delay, 0ms);
+}
+
+/* ---------------------------------------------------------------- marquee */
+
+@keyframes bhMarquee {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+.bh-marquee {
+  overflow: hidden;
+  /* Edges dissolve rather than cut, so the loop has no visible seam. */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.bh-marquee__track {
+  display: flex;
+  width: max-content;
+  animation: bhMarquee var(--marquee-dur, 46s) linear infinite;
+}
+.bh-marquee:hover .bh-marquee__track,
+.bh-marquee:focus-within .bh-marquee__track { animation-play-state: paused; }
+
+/* ------------------------------------------------- progressive blur (nav) */
+
+/* Five stacked backdrop-filter layers, each masked to a narrower band and each
+   roughly doubling the blur. One layer with a gradient mask blurs uniformly and
+   only fades its opacity, which reads as a scrim; stepping it is what makes the
+   bottom edge dissolve. Cheap because each layer is a thin strip. */
+.bh-progressive-blur {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 128px;
+  pointer-events: none;
+  z-index: 1;
+}
+.bh-progressive-blur > span { position: absolute; inset: 0; display: block; }
+.bh-progressive-blur > span:nth-child(1) { backdrop-filter: blur(1px);  -webkit-backdrop-filter: blur(1px);  -webkit-mask-image: linear-gradient(#000 0%, #000 12%, transparent 26%);                 mask-image: linear-gradient(#000 0%, #000 12%, transparent 26%); }
+.bh-progressive-blur > span:nth-child(2) { backdrop-filter: blur(2px);  -webkit-backdrop-filter: blur(2px);  -webkit-mask-image: linear-gradient(transparent 8%, #000 22%, #000 34%, transparent 48%);  mask-image: linear-gradient(transparent 8%, #000 22%, #000 34%, transparent 48%); }
+.bh-progressive-blur > span:nth-child(3) { backdrop-filter: blur(4px);  -webkit-backdrop-filter: blur(4px);  -webkit-mask-image: linear-gradient(transparent 24%, #000 38%, #000 52%, transparent 66%); mask-image: linear-gradient(transparent 24%, #000 38%, #000 52%, transparent 66%); }
+.bh-progressive-blur > span:nth-child(4) { backdrop-filter: blur(8px);  -webkit-backdrop-filter: blur(8px);  -webkit-mask-image: linear-gradient(transparent 42%, #000 58%, #000 72%, transparent 86%); mask-image: linear-gradient(transparent 42%, #000 58%, #000 72%, transparent 86%); }
+.bh-progressive-blur > span:nth-child(5) { backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); -webkit-mask-image: linear-gradient(transparent 62%, #000 78%, #000 100%);                mask-image: linear-gradient(transparent 62%, #000 78%, #000 100%); }
+
+/* ------------------------------------------------------------ interaction */
+
+/* Media inside a clipped frame. Capped at 1.02 — the editorial rule is that a
+   panel should settle, not zoom. */
+.bh-media-frame { position: relative; overflow: hidden; }
+.bh-media-frame img,
+.bh-media-frame .bh-plate-fill {
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.bh-panel:hover .bh-media-frame img,
+.bh-panel:focus-visible .bh-media-frame img,
+.bh-panel:hover .bh-media-frame .bh-plate-fill,
+.bh-panel:focus-visible .bh-media-frame .bh-plate-fill {
+  transform: scale(1.02);
+}
+
+/* Champagne underline that draws from the left on hover and focus without
+   moving anything. */
+.bh-underline { position: relative; }
+.bh-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  height: 1px;
+  width: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.bh-underline:hover::after,
+.bh-underline:focus-visible::after,
+a:hover .bh-underline::after,
+a:focus-visible .bh-underline::after,
+button:hover .bh-underline::after,
+button:focus-visible .bh-underline::after { transform: scaleX(1); }
+
+/* Service rows.
+   Below 900px the four desktop columns would put a 58px display title into a
+   ~150px well and run it straight through the description, so the row restacks:
+   number and control on one line, then the title, then the copy. Named areas
+   keep the DOM order — which is also the reading and tab order — identical in
+   both layouts. */
+.bh-service-grid {
+  display: grid;
+  width: 100%;
+  align-items: start;
+  gap: var(--sp-4) var(--sp-8);
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'num   arrow'
+    'title title'
+    'lede  lede';
+  padding: var(--sp-8) var(--sp-1) var(--sp-8) 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.bh-service-grid > .bh-service-num   { grid-area: num; }
+.bh-service-grid > .bh-service-title { grid-area: title; }
+.bh-service-grid > .bh-service-lede  { grid-area: lede; }
+.bh-service-grid > .bh-service-arrow { grid-area: arrow; justify-self: end; }
+
+.bh-service-panel { padding: 0 0 var(--sp-8); }
+
+@media (min-width: 900px) {
+  .bh-service-grid {
+    grid-template-columns: minmax(44px, 6%) minmax(0, 1.15fr) minmax(0, 1fr) 28px;
+    grid-template-areas: 'num title lede arrow';
+    gap: var(--sp-6) var(--sp-8);
+    padding: var(--sp-10) var(--sp-5) var(--sp-10) var(--sp-4);
+  }
+  .bh-service-grid > .bh-service-lede,
+  .bh-service-grid > .bh-service-arrow { align-self: center; }
+  .bh-service-panel { padding: 0 var(--sp-5) var(--sp-10) calc(6% + var(--sp-8)); }
+}
+
+/* A champagne field wipes up behind the type. The row itself never moves —
+   only the arrow travels. */
+.bh-service-row { position: relative; isolation: isolate; }
+.bh-service-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--gold-wash);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.bh-service-row:hover::before,
+.bh-service-row:focus-within::before { transform: scaleY(1); }
+
+.bh-service-row .bh-service-arrow {
+  transition: transform var(--dur-base) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.bh-service-row:hover .bh-service-arrow,
+.bh-service-row:focus-within .bh-service-arrow {
+  transform: translateX(10px);
+  color: var(--accent);
+}
+
+/* --------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition-duration: 1ms !important;
+  }
+  html { scroll-behavior: auto; }
+  html.js [data-reveal-root] [data-reveal] { opacity: 1; transform: none; }
+  .bh-masked.is-armed .word,
+  .bh-words .word { transform: none; }
+  .bh-marquee__track { transform: none; }
+}
+
+/* Admin tables and long prose need a visible scrollbar that matches the theme. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink-900); }
+::-webkit-scrollbar-thumb { background: var(--ink-600); }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-500); }

@@ -1,0 +1,15 @@
+:root{
+  --sp-0:0px; --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px;
+  --sp-6:24px; --sp-8:32px; --sp-10:40px; --sp-12:48px; --sp-16:64px;
+  --sp-20:80px; --sp-24:96px; --sp-32:128px; --sp-40:160px; --sp-48:192px;
+
+  /* Layout */
+  --gutter:24px;
+  --page-pad:56px;          /* desktop page margin */
+  --page-pad-sm:20px;
+  --max-w:1440px;
+  --max-w-prose:64ch; /* @kind other */
+  --grid-cols:12; /* @kind other */
+  --section-y:var(--sp-32); /* vertical rhythm between full sections */
+  --header-h:76px;
+}

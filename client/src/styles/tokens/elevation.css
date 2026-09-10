@@ -1,0 +1,18 @@
+:root{
+  /* Shadow is nearly absent by design — this system separates surfaces with
+     hairlines and ground tone. What remains is depth under full-bleed media. */
+  --shadow-none:none;
+  --shadow-1:0 1px 2px rgba(0,0,0,.5);
+  --shadow-2:0 8px 24px -8px rgba(0,0,0,.68);
+  /* Layered falloff rather than one blurred slab: closer to how a plate lifts
+     off a dark wall, and it survives being scaled up behind hero media. */
+  --shadow-3:0 2.8px 2.2px rgba(0,0,0,.05),0 6.7px 5.3px rgba(0,0,0,.07),0 12.5px 10px rgba(0,0,0,.085),0 22.3px 17.9px rgba(0,0,0,.10),0 41.8px 33.4px rgba(0,0,0,.13);
+  --shadow-4:0 2.8px 2.2px rgba(0,0,0,.06),0 6.7px 5.3px rgba(0,0,0,.085),0 12.5px 10px rgba(0,0,0,.11),0 22.3px 17.9px rgba(0,0,0,.14),0 41.8px 33.4px rgba(0,0,0,.17),0 100px 80px rgba(0,0,0,.24);
+  --shadow-inset-top:inset 0 1px 0 rgba(242,236,225,.06);
+
+  --glow-accent:0 0 0 1px var(--line-metal),0 0 34px -8px var(--gold-glow);
+  /* Focus stays wordmark cyan on purpose: the one thing on the page that must
+     never be mistaken for champagne ornament. */
+  --ring-focus:0 0 0 2px var(--ink-900),0 0 0 4px var(--cyan-500);
+  --blur-glass:saturate(130%) blur(20px); /* @kind other */
+}

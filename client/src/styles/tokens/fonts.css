@@ -1,0 +1,15 @@
+/* Webfonts — Google Fonts CDN.
+
+   CHANGED FROM THE DESIGN EXPORT. The original file was a single
+   `@import url("https://fonts.googleapis.com/…")`. Once bundled, that @import
+   is emitted after Tailwind's rules, and the CSS spec requires @import to
+   precede everything except @charset and @layer — so browsers dropped it and
+   none of the three brand faces loaded.
+
+   The same stylesheet is now linked from client/index.html instead. This file
+   is kept so the tokens/ directory still mirrors the design system's structure.
+
+   SUBSTITUTION (unchanged from the design): the Bhanu wordmark is set in a
+   squared/chamfered techno face (Eurostile / Zekton family). Chakra Petch is
+   the nearest Google Fonts match. Replace with the licensed original if
+   available — swap it in index.html and tokens/typography.css. */

@@ -1,0 +1,97 @@
+/* ============================================================================
+   Bhanu Enterprise — dark luxury palette.
+
+   The brand supplied no colour system beyond the wordmark's cyan, so the ground
+   is authored here: a warm near-black lifted by champagne metal and bone-white
+   type. The warmth is the whole trick — a cool charcoal reads as software, a
+   warm one reads as a room at night, which is what this practice sells.
+
+   The wordmark cyan is kept, but demoted. It identifies (logo, focus ring) and
+   never decorates; champagne carries every rule, numeral and call to action.
+   ========================================================================== */
+:root{
+  /* ---- Ground: warm near-black. Barely chromatic, never brown. ---- */
+  --void:#070706;          /* deepest ground, full-bleed chapters */
+  --ink-900:#0A0A09;       /* page base */
+  --ink-800:#100F0D;       /* surface */
+  --ink-700:#161512;       /* raised surface / card */
+  --ink-600:#1E1C18;       /* overlay, input field */
+  --ink-500:#2B2822;       /* hairline strong */
+  --ink-400:#3C3830;       /* disabled fill */
+
+  /* ---- Bone: warm off-white type on night ---- */
+  --bone-000:#FFFFFF;
+  --bone-100:#F2ECE1;      /* primary type */
+  --bone-200:#DED6C7;
+  --bone-300:#B3A996;      /* secondary type */
+  --bone-400:#877E6C;      /* muted type */
+  --bone-500:#5C5548;      /* faint / rules */
+
+  /* ---- Champagne: the metal. Every rule, numeral and CTA. ---- */
+  --gold-100:#F6E9CE;
+  --gold-200:#EBD9B4;
+  --gold-300:#E0C795;
+  --gold-400:#D4B47E;
+  --gold-500:#C8A46A;      /* accent primary */
+  --gold-600:#A88852;
+  --gold-700:#7E653B;
+  --gold-wash:rgba(200,164,106,.10);
+  --gold-veil:rgba(200,164,106,.22);
+  --gold-glow:rgba(200,164,106,.30);
+  /* Struck across a numeral or a rule, this reads as brushed metal rather
+     than flat paint — the same trick a brass reveal plays under downlight. */
+  --gold-leaf:linear-gradient(96deg,#8C7043 0%,#E5CE9C 26%,#C8A46A 48%,#F2E3C0 68%,#A88852 100%);
+
+  /* ---- Signal cyan: sampled from the wordmark. Identity only. ---- */
+  --cyan-100:#CDEEFF;
+  --cyan-300:#66CDFF;
+  --cyan-400:#33BEFF;
+  --cyan-500:#00B0FF;
+  --cyan-600:#0090D6;
+  --cyan-700:#00699C;
+  --cyan-wash:rgba(0,176,255,.10);
+  --cyan-glow:rgba(0,176,255,.32);
+
+  /* ---- Semantic status ---- */
+  --green-500:#6FB98A;
+  --amber-500:#D9A55E;
+  --red-500:#D8635A;
+
+  /* ================= Semantic aliases ================= */
+  --bg-page:var(--ink-900);
+  --bg-void:var(--void);
+  --bg-surface:var(--ink-800);
+  --bg-card:var(--ink-700);
+  --bg-field:var(--ink-600);
+  --bg-overlay:rgba(7,7,6,.72);
+  /* Warm scrims. Photographs of interiors are lit warm; a neutral black scrim
+     over one greys the highlights, so the falloff carries a little of the room. */
+  --bg-scrim:linear-gradient(180deg,rgba(7,7,6,0) 0%,rgba(9,8,7,.42) 44%,rgba(7,7,6,.88) 100%);
+  --bg-scrim-top:linear-gradient(180deg,rgba(7,7,6,.80) 0%,rgba(7,7,6,0) 100%);
+  --bg-scrim-left:linear-gradient(90deg,rgba(7,7,6,.86) 0%,rgba(7,7,6,.40) 42%,rgba(7,7,6,0) 78%);
+
+  --text-display:var(--bone-100);
+  --text-body:var(--bone-200);
+  --text-secondary:var(--bone-300);
+  --text-muted:var(--bone-400);
+  --text-accent:var(--gold-500);
+  --text-on-accent:#14110C;
+
+  --line-hairline:rgba(242,236,225,.09);
+  --line-strong:rgba(242,236,225,.20);
+  --line-accent:var(--gold-500);
+  --line-metal:rgba(200,164,106,.34);
+
+  --accent:var(--gold-500);
+  --accent-hover:var(--gold-300);
+  --accent-press:var(--gold-600);
+  --accent-soft:var(--gold-wash);
+  --accent-wash:var(--gold-wash);
+  --accent-glow:var(--gold-glow);
+  --accent-warm:var(--gold-500);
+
+  /* Identity only: the wordmark and the focus ring, so a keyboard user's
+     position is unmistakably not part of the champagne decoration. */
+  --signal:var(--cyan-500);
+  --focus-ring:var(--cyan-500);
+}

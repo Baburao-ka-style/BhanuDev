@@ -1,0 +1,19 @@
+:root{
+  --ease-out:cubic-bezier(.16,.84,.32,1); /* @kind other */
+  --ease-in-out:cubic-bezier(.65,0,.35,1); /* @kind other */
+  --ease-entrance:cubic-bezier(.2,.8,.2,1); /* @kind other */
+  --dur-instant:90ms; /* @kind other */
+  --dur-fast:180ms; /* @kind other */
+  --dur-base:280ms; /* @kind other */
+  --dur-slow:520ms; /* @kind other */
+  --dur-reveal:900ms; /* @kind other */
+  --dur-kenburns:14s; /* @kind other */
+  --t-hover:color var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),opacity var(--dur-fast) var(--ease-out),transform var(--dur-base) var(--ease-out); /* @kind other */
+}
+@media (prefers-reduced-motion:reduce){:root{
+  --dur-fast:0ms; /* @kind other */
+  --dur-base:0ms; /* @kind other */
+  --dur-slow:0ms; /* @kind other */
+  --dur-reveal:0ms; /* @kind other */
+  --dur-kenburns:0s; /* @kind other */
+}}

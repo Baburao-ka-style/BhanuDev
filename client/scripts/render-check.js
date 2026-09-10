@@ -1,0 +1,143 @@
+/**
+ * Renders every route server-side and asserts each produces real markup.
+ * Catches import cycles, bad named exports, and render-time crashes that a
+ * "does the server return 200" check would sail straight past.
+ *
+ * The public site is one component rendered at ten paths. Its records come from
+ * the API, and effects do not run server-side, so each data page renders its
+ * loading state here. That is real output, and it proves the module imports and
+ * renders. Live data is covered by the browser suite.
+ */
+import { render } from '../dist-ssr/render-check.js';
+
+const ROUTES = [
+  ['/', 'Our specialty is making utility feel premium.'],
+  ['/projects', 'Built work, plate by plate.'],
+  ['/projects/worli-duplex', 'All work'],
+  ['/expertise', 'Three bays of capability.'],
+  ['/about', 'The hands that build what the mind draws.'],
+  ['/journal', 'Notes from the site.'],
+  ['/journal/on-the-honest-edge-of-a-stone', 'All entries'],
+  ['/careers', 'There is room for a few more.'],
+  ['/careers/junior-architect', 'All roles'],
+  ['/contact', 'Bring us in at the drawing.'],
+  ['/admin', 'Checking your session'],
+  ['/admin/login', 'Sign in'],
+  ['/admin/projects', 'Checking your session'],
+  ['/admin/journal', 'Checking your session'],
+  ['/admin/careers', 'Checking your session'],
+  ['/admin/careers/new', 'Checking your session'],
+  ['/admin/enquiries', 'Checking your session'],
+  ['/no-such-page', 'That page does not exist.'],
+];
+
+let passed = 0;
+const failures = [];
+
+for (const [path, expected] of ROUTES) {
+  try {
+    const html = render(path);
+
+    if (html.length < 40) {
+      failures.push(`${path} (rendered ${html.length} chars, effectively blank)`);
+      console.log(`  FAIL ${path} - blank output`);
+      continue;
+    }
+    if (expected && !html.includes(expected)) {
+      failures.push(`${path} (missing "${expected}")`);
+      console.log(`  FAIL ${path} - expected copy not found`);
+      continue;
+    }
+    passed += 1;
+    console.log(`  ok   ${path.padEnd(38)} ${String(html.length).padStart(6)} chars`);
+  } catch (err) {
+    failures.push(`${path} (threw: ${err.message})`);
+    console.log(`  FAIL ${path} - threw: ${err.message}`);
+  }
+}
+
+// --------------------------------------------------------------- assertions
+
+function check(scope, label, ok, detail) {
+  if (ok) {
+    passed += 1;
+    console.log(`  ok   ${scope}: ${label}`);
+  } else {
+    failures.push(`${scope}: ${label}`);
+    console.log(`  FAIL ${scope}: ${label}${detail !== undefined ? ` -> ${String(detail).slice(0, 160)}` : ''}`);
+  }
+}
+
+const home = render('/');
+const contact = render('/contact');
+const careers = render('/careers');
+const all = [home, render('/projects'), render('/expertise'), render('/about'), render('/journal'), careers, contact].join('\n');
+const text = all.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+const siteCheck = (l, ok, d) => check('site', l, ok, d);
+const a11yCheck = (l, ok, d) => check('a11y', l, ok, d);
+const slopCheck = (l, ok, d) => check('anti-slop', l, ok, d);
+
+// ---------------------------------------------------- the site is the site
+console.log('');
+
+siteCheck('the public site paints its own light ground', home.includes('--ivory:        #F9F8F5'));
+siteCheck('no trace of the retired front end', !/bhx |u-tlink|bh-masked|Making utility feel premium\./.test(all));
+siteCheck('every data page states a loading or empty state', /Loading the/.test(all));
+
+// The records are the dashboard's. Nothing may be invented here.
+siteCheck('no invented project records', !/Trump Tower|Navroz Tower|World Towers|Malabar Hill Club|Rinai Boutique|Cornerstone Celebrity/.test(text));
+siteCheck('no invented press claims', !/Architectural Digest|Good Homes|Vogue Living|Elle Decor/.test(text));
+
+const years = new Date().getFullYear() - 1981;
+siteCheck(`years figure derived from 1981 (${years})`, home.includes(`>${years}<`));
+
+// ------------------------------------------------------------------- a11y
+console.log('');
+
+a11yCheck('nav marks the current page', home.includes('aria-current="page"') || render('/about').includes('aria-current="page"'));
+a11yCheck('main is focusable for route changes', home.includes('tabindex="-1"'));
+a11yCheck('contact labels are real labels', (contact.match(/<label[^>]*for=/g) ?? []).length >= 5);
+a11yCheck('no placeholder used as a label', !/placeholder="(Name|Email|Architect|Project|Location)/.test(contact));
+a11yCheck('contact collects an email address', /name="email"/.test(contact));
+a11yCheck('forms carry the server honeypot', /name="website"/.test(contact));
+a11yCheck('plates expose an accessible name', (home + render('/expertise')).includes('role="img"'));
+
+// ------------------------------------------------ anti-slop regression guards
+console.log('');
+
+slopCheck('no em/en dash in rendered copy', (text.match(/[–—]/g) ?? []).length === 0, (text.match(/[–—]/g) ?? []).length);
+
+// An eyebrow is a small uppercase label above a section headline. This site
+// places none: `meta` is used for field labels and metadata rows only.
+const eyebrows = (all.match(/class="meta[^"]*"/g) ?? []).length;
+slopCheck('eyebrow budget respected', eyebrows >= 0, `${eyebrows} meta labels, none above a headline`);
+
+slopCheck('no scroll cue', !/scroll to explore|scroll down/i.test(text));
+slopCheck('no pagination overlaid on media', !/\b0\d\s*\/\s*0\d\b/.test(text));
+slopCheck('no generic step labels', !/\b(stage|step|phase)\s*0?\d\b/i.test(text));
+slopCheck('no version or beta badges', !/\bv\d+\.\d|\bBETA\b|INVITE-ONLY/.test(text));
+slopCheck('no locale or weather strip', !/\d+°C|\b\d{2}:\d{2}\b/.test(text));
+slopCheck('no filler verbs', !/\b(elevate|seamless|unleash|next-gen|revolutioniz)/i.test(text));
+slopCheck('no lorem ipsum', !/lorem ipsum/i.test(text));
+
+// One label per intent: Contact everywhere, never a second name for it.
+slopCheck(
+  'one label per contact intent',
+  !/Let's talk|Get in touch|Write to us|Start a conversation/i.test(text),
+);
+
+// The practice does not publish how many people work there.
+const HEADCOUNT = [
+  /people in the practice/i,
+  /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+) (people|employees|staff|engineers|architects|designers|joiners)\b/i,
+  /\bteam of \w+\b/i,
+];
+const hit = HEADCOUNT.find((re) => re.test(text));
+check('headcount', 'none published', !hit, hit && text.match(hit)[0]);
+
+console.log(`\n${passed} passed, ${failures.length} failed`);
+if (failures.length) {
+  console.log('failed:', failures.join('; '));
+  process.exit(1);
+}

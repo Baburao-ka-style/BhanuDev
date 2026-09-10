@@ -1,0 +1,29 @@
+{
+  "name": "bhanuapp",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Bhanu Enterprise website — React + Tailwind frontend with an Express/MongoDB admin backend",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c cyan,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w client",
+    "seed": "npm run seed -w server",
+    "seed:content": "node server/src/scripts/seed-content.js",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:studio": "npm run db:studio -w server",
+    "check:api": "npm run smoke -w server",
+    "check:render": "npm run check:render -w client",
+    "check:e2e": "node server/src/scripts/e2e.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
