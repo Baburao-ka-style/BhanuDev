@@ -24,7 +24,7 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: 'var(--bg-page)' }}>
+    <div className="admin-theme min-h-screen" style={{ background: 'var(--bg-page)' }}>
       <header
         style={{
           borderBottom: '1px solid var(--line-hairline)',
@@ -120,8 +120,10 @@ export function RequireAuth({ children }) {
 
   if (checking) {
     return (
-      <div className="bh-page" style={{ paddingTop: 'var(--sp-40)' }}>
-        <Loading label="Checking your session" />
+      <div className="admin-theme">
+        <div className="bh-page" style={{ paddingTop: 'var(--sp-40)' }}>
+          <Loading label="Checking your session" />
+        </div>
       </div>
     );
   }

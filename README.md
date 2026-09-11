@@ -3,9 +3,9 @@
 The public site for a luxury interior-architecture practice, plus a private admin
 dashboard for the portfolio, the journal, and contact-form enquiries.
 
-Dark luxury: a warm near-black ground, bone-white type in Cormorant Garamond /
-Jost / Chakra Petch, champagne as the only accent, and a chamfer motif — corners
-are cut, never rounded.
+Architectural editorial: a warm cream ground, velvet-black type in Cormorant
+Garamond over Inter, hairline borders in place of shadows, and wide 8vw margins.
+The admin dashboard keeps its own dark theme.
 
 ```
 bhanuapp/
@@ -17,57 +17,46 @@ bhanuapp/
 
 ## The design
 
-**The palette is authored, not sampled.** The brand supplied no colour system
-beyond the wordmark, so `client/src/styles/tokens/colors.css` sets one. The
-ground is a *warm* near-black (`#070706` through `#2B2822`) — a cool charcoal
-reads as software, a warm one reads as a room at night, which is what this
-practice sells. Type is bone (`#F2ECE1`). Champagne (`#C8A46A`) is structural,
-not decorative: it carries every rule, index numeral and call to action, and
-`--gold-leaf` runs a brushed-metal gradient through numerals via
-`background-clip: text`.
+**The public site's tokens live in `client/tailwind.config.js`**, which
+Tailwind v4 loads through `@config` in `client/src/index.css`.
 
-**The wordmark cyan is kept, but demoted.** `--signal` (`#00B0FF`) identifies —
-the logo and the focus ring — and never styles anything. That keeps a keyboard
-user's position unmistakably distinct from the champagne ornament around it.
-
-**The home page is six chapters**, in the order the practice sells:
-
-| | Chapter | Notes |
+| Token | Value | Use |
 | --- | --- | --- |
-| 01 | Hero carousel | Full-bleed featured projects under one fixed headline |
-| 02 | Selected work | Three project panels, staggered, and a *See all projects* button |
-| 03 | Services | Five oversized rows that expand into what each covers |
-| 04 | Skills and tools | Competencies, software, and the practice's numbers |
-| 05 | Journal | Three entries |
-| 06 | Contact | Champagne finale — enquiry, WhatsApp, both addresses |
+| `luxury.cream` | `#FDFBF7` | Page ground |
+| `luxury.creamSoft` | `#F4EFE6` | Card frames, alternate sections |
+| `luxury.velvet` | `#1C1A17` | Type and high-contrast lines |
+| `luxury.travertine` | `#E6DEC9` | Organic accents |
+| `luxury.linen` | `#DFD7C3` | Borders |
+| `font-serif` | Cormorant Garamond | Headings |
+| `font-sans` | Inter | Body |
+| `section` (spacing) | `8vw` | The page gutter, `px-section` |
 
-`npm run check:render` asserts all six exist, in that order, with no data loaded.
+Tailwind's gray families and `white` are removed from the palette, so a stray
+`bg-white` or `text-gray-500` generates nothing. Secondary text is velvet at
+reduced opacity, which keeps every neutral warm. Cards are separated by linen
+hairlines, never shadows.
+
+**The home page** runs hero, selected work, services, skills, journal and
+contact, with the sections beneath the hero alternating `bg-luxury-cream` and
+`bg-luxury-creamSoft`.
+
+**The admin dashboard keeps the dark design system** in
+`client/src/styles/tokens/`. Its element defaults are scoped to `.admin-theme`,
+the class on the dashboard's shells, so they never reach the public site.
 
 ## Motion
 
-GSAP + ScrollTrigger for animation, **Lenis** as the one smooth-scroll engine
-(driven from GSAP's ticker, so scroll and animation share a clock). Locomotive is
-deliberately not installed — it wants to own a scroll container, which fights the
-sticky header and the `100dvh` hero. Both libraries load *dynamically*, inside an
-effect, in `client/src/lib/motion.js`: it keeps `check:render`'s server render
-from touching `window`, keeps ~70KB out of first paint, and means reduced-motion
-readers never fetch them at all.
+**Lenis** is the one smooth-scroll engine (`client/src/lib/motion.js`): a 1.4s
+duration on an easeOutQuart curve for wheel and programmatic scrolls, with touch
+routed through Lenis too (`syncTouch`), so a swipe glides like a wheel. There is
+no scroll snapping. Lenis loads dynamically inside an effect, which keeps
+`check:render`'s server render away from `window` and keeps it out of first
+paint. Under `prefers-reduced-motion` it is never loaded, and native scrolling is
+left alone.
 
-**Nothing is hidden until the thing that will reveal it is running.** This is the
-one rule the reveal system is built around, because the classic failure of
-scroll-reveal is a page of permanently invisible text when a chunk fails.
-
-- Section reveals need *both* `html.js` (the module ran) and an enclosing
-  `[data-reveal-root]` (a component that actually mounted the observer).
-- Masked headings are armed per element, with `.is-armed`, in the same tick that
-  creates the tween which clears it.
-- The hero headline does not go through the script at all — `SplitLine` splits it
-  in the markup and a CSS animation raises it, so it is server-rendered, correct
-  with JavaScript disabled, and never flashes as an unsplit line.
-
-Split words are `aria-hidden` with the sentence restored as `aria-label`, so a
-screen reader hears one line, not a stream of words. Under
-`prefers-reduced-motion` every reveal renders finished immediately.
+Everything else is CSS: hover and focus states, the carousel crossfade and its
+slide timer, the mobile menu's slide and stagger, and a slow fade when a view
+mounts. There are no scroll listeners and no scroll-triggered reveals.
 
 ## Prerequisites
 
@@ -223,12 +212,10 @@ source for the email, number, office and workshop addresses and the prefilled
 WhatsApp link. They had drifted apart across the footer, the contact page and the
 home page; now all three read from it.
 
-**Design fidelity.** `client/src/styles/tokens/` is the token CSS and stays the
-single source of truth — `index.css` only aliases those variables into Tailwind
-utility names. The one exception is `fonts.css`: its
-original `@import` landed after Tailwind's rules once bundled, where the CSS spec
-ignores it, so the fonts silently never loaded. They are linked from `index.html`
-instead; the file explains this.
+**Fonts are linked from `index.html`.** `client/src/styles/tokens/fonts.css`
+originally held an `@import` that landed after Tailwind's rules once bundled,
+where the CSS spec ignores it, so the fonts silently never loaded. The file now
+only explains this.
 
 **Placeholders are composed, not broken.** No photography is wired up yet, so
 every image renders as an `ImagePlate`: a lit warm ground, champagne corner ticks,

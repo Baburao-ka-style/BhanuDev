@@ -1,12 +1,28 @@
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-body{margin:0;background:var(--bg-page);color:var(--text-body);font:var(--w-light) var(--fs-body)/var(--lh-body) var(--font-ui);letter-spacing:var(--ls-body)}
-h1,h2,h3,h4,h5,h6{margin:0;color:var(--text-display);font-family:var(--font-display);font-weight:var(--w-light);letter-spacing:var(--ls-heading);line-height:var(--lh-heading)}
-p{margin:0;text-wrap:pretty}
-a{color:var(--text-display);text-decoration:none;transition:var(--t-hover)}
-a:hover{color:var(--accent)}
-img{display:block;max-width:100%}
-::selection{background:var(--cyan-500);color:var(--ink-900)}
-:focus-visible{outline:none;box-shadow:var(--ring-focus)}
-.be-eyebrow{font:var(--type-eyebrow);letter-spacing:var(--ls-eyebrow);text-transform:uppercase;color:var(--text-muted)}
-.be-chamfer{clip-path:var(--clip-chamfer)}
+/* The admin dashboard's element defaults.
+
+   These were global element rules while the whole app shared the dark ground.
+   The public site now owns <html> and <body> (see index.css), so they apply
+   only inside `.admin-theme`, the class on the dashboard's shells (AdminLayout,
+   Login, and the session check). Imported into Tailwind's base layer, so a
+   utility class still beats any of them. */
+.admin-theme{min-height:100vh;background:var(--bg-page);color:var(--text-body);font:var(--w-light) var(--fs-body)/var(--lh-body) var(--font-ui);letter-spacing:var(--ls-body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.admin-theme :where(h1,h2,h3,h4,h5,h6){color:var(--text-display);font-family:var(--font-display);font-weight:var(--w-light);letter-spacing:var(--ls-heading);line-height:var(--lh-heading)}
+.admin-theme :where(p){text-wrap:pretty}
+.admin-theme :where(a){color:var(--text-display);text-decoration:none;transition:var(--t-hover)}
+.admin-theme :where(a:hover){color:var(--accent)}
+.admin-theme ::selection{background:var(--cyan-500);color:var(--ink-900)}
+.admin-theme :focus-visible{outline:none;box-shadow:var(--ring-focus)}
+
+/* Tables and long forms need a scrollbar that matches the dark ground. */
+.admin-theme ::-webkit-scrollbar{width:10px;height:10px}
+.admin-theme ::-webkit-scrollbar-track{background:var(--ink-900)}
+.admin-theme ::-webkit-scrollbar-thumb{background:var(--ink-600)}
+.admin-theme ::-webkit-scrollbar-thumb:hover{background:var(--ink-500)}
+
+/* The three legacy classes the dashboard still uses. */
+.admin-theme .bh-page{max-width:var(--max-w);margin-inline:auto;padding-inline:var(--page-pad)}
+@media (max-width:720px){.admin-theme .bh-page{padding-inline:var(--page-pad-sm)}}
+.admin-theme .bh-chamfer{clip-path:var(--clip-chamfer)}
+/* Brushed champagne on StatBlock suffixes; flat accent where clip-to-text is unsupported. */
+.admin-theme .bh-leaf{color:var(--accent)}
+@supports (-webkit-background-clip:text) or (background-clip:text){.admin-theme .bh-leaf{background:var(--gold-leaf);-webkit-background-clip:text;background-clip:text;color:transparent}}

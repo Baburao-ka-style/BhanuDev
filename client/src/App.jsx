@@ -16,54 +16,18 @@ import Enquiries from './pages/admin/Enquiries.jsx';
 import SlidesList from './pages/admin/SlidesList.jsx';
 import SlideForm from './pages/admin/SlideForm.jsx';
 
-/**
- * 404 in the public site's palette. It sets the light ground itself because
- * base.css still paints <body> with the admin theme's dark background.
- */
+/** 404, in the public site's palette. */
 function NotFound() {
   return (
-    <div
-      style={{
-        minHeight: '100dvh',
-        display: 'grid',
-        placeItems: 'center',
-        padding: '2rem',
-        background: '#F9F8F5',
-        color: '#1E1E1E',
-        fontFamily: '"Jost", "Futura", system-ui, sans-serif',
-        fontWeight: 300,
-      }}
-    >
-      <div style={{ maxWidth: '32rem' }}>
-        <p style={{ margin: 0, fontSize: 10, fontWeight: 500, letterSpacing: '0.3em', textTransform: 'uppercase', color: '#4E4D47' }}>
-          Not found
-        </p>
-        <h1
-          style={{
-            margin: '1.5rem 0 0',
-            color: '#1E1E1E',
-            fontFamily: '"Cormorant Garamond", Georgia, serif',
-            fontWeight: 300,
-            fontSize: 'clamp(2.1rem, 4.4vw, 3.6rem)',
-            lineHeight: 1.06,
-            letterSpacing: '-0.015em',
-          }}
-        >
+    <div className="grid min-h-dvh place-items-center bg-luxury-cream px-section font-sans font-light text-luxury-velvet">
+      <div className="max-w-lg">
+        <p className="font-sans text-[10px] font-medium uppercase tracking-[0.3em] text-luxury-velvet/65">Not found</p>
+        <h1 className="mt-6 font-serif text-[clamp(2.1rem,4.4vw,3.6rem)] font-light leading-[1.06] tracking-[-0.015em]">
           That page does not exist.
         </h1>
         <Link
           to="/"
-          style={{
-            display: 'inline-block',
-            marginTop: '2.5rem',
-            padding: '0.9rem 2rem',
-            border: '1px solid #1E1E1E',
-            color: '#1E1E1E',
-            fontSize: 11,
-            letterSpacing: '0.16em',
-            textTransform: 'uppercase',
-            textDecoration: 'none',
-          }}
+          className="mt-10 inline-block border border-luxury-velvet px-8 py-3.5 text-[11px] uppercase tracking-[0.16em] transition-colors duration-[420ms] hover:bg-luxury-velvet hover:text-luxury-cream"
         >
           Back to the site
         </Link>

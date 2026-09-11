@@ -32,7 +32,7 @@ export default function Login() {
 
   return (
     <div
-      className="flex min-h-screen items-center justify-center"
+      className="admin-theme flex min-h-screen items-center justify-center"
       style={{ background: 'var(--bg-page)', padding: 'var(--sp-8)' }}
     >
       <div

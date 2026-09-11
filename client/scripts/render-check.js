@@ -81,7 +81,14 @@ const slopCheck = (l, ok, d) => check('anti-slop', l, ok, d);
 // ---------------------------------------------------- the site is the site
 console.log('');
 
-siteCheck('the public site paints its own light ground', home.includes('--ivory:        #F9F8F5'));
+siteCheck('the public site paints the cream ground', /id="bhm-root" class="[^"]*\bbg-luxury-cream\b/.test(home));
+siteCheck('header is the frosted cream bar', home.includes('bg-luxury-cream/80') && home.includes('backdrop-blur-md'));
+siteCheck('sections use the 8vw gutter', (home.match(/\bpx-section\b/g) ?? []).length >= 4);
+siteCheck(
+  'no clinical grays or stark whites in markup',
+  !/\b(?:bg|text|border|from|via|to|outline|shadow)-(?:white|gray|slate|zinc|neutral|stone)\b/.test(all),
+);
+siteCheck('no retired palette hexes', !/#F9F8F5|#1E1E1E|#5C5A54|#3A3A37|#4E4D47/i.test(all));
 siteCheck('no trace of the retired front end', !/bhx |u-tlink|bh-masked|Making utility feel premium\./.test(all));
 siteCheck('every data page states a loading or empty state', /Loading the/.test(all));
 
