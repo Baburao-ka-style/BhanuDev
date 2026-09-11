@@ -9,6 +9,7 @@
  * renders. Live data is covered by the browser suite.
  */
 import { render } from '../dist-ssr/render-check.js';
+import { demoGet } from '../src/lib/demo.js';
 
 const ROUTES = [
   ['/', 'Our specialty is making utility feel premium.'],
@@ -142,6 +143,29 @@ const HEADCOUNT = [
 ];
 const hit = HEADCOUNT.find((re) => re.test(text));
 check('headcount', 'none published', !hit, hit && text.match(hit)[0]);
+
+// ------------------------------------------ demo content (no API deployed)
+// A frontend-only deploy answers public reads from lib/demo.js. It has to
+// speak the API's shape, resolve every detail route above, and never fake
+// sign-in or the admin.
+console.log('');
+
+const demoCheck = (l, ok, d) => check('demo', l, ok, d);
+const demoLists = ['/projects?limit=24', '/blogs?limit=40', '/jobs?limit=60', '/slides?limit=20'].map(demoGet);
+
+demoCheck(
+  'every list answers in the API shape',
+  demoLists.every((r) => Array.isArray(r?.items) && r.items.length > 0 && typeof r.total === 'number'),
+);
+for (const p of ['/projects/worli-duplex', '/blogs/on-the-honest-edge-of-a-stone', '/jobs/junior-architect']) {
+  demoCheck(`${p} resolves`, Boolean(demoGet(p)?.item));
+}
+demoCheck('a missing record is a 404, not a crash', demoGet('/projects/no-such-project') === null);
+demoCheck('sign-in and admin are never faked', demoGet('/auth/me') === undefined && demoGet('/admin/stats') === undefined);
+
+const demoText = JSON.stringify(demoLists);
+demoCheck('no em/en dash in demo copy', !/[–—]/.test(demoText));
+demoCheck('demo photographs are https', !/"(?:coverImage|image)":"(?!https:\/\/|")/.test(demoText));
 
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) {

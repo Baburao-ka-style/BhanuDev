@@ -90,6 +90,26 @@ Then: the site at http://localhost:5173, the dashboard at http://localhost:5173/
 | `npm run check:render` | Server-renders all 19 routes plus the hero carousel's markup and ARIA. Catches import errors and render crashes that an HTTP 200 hides. |
 | `npm run check:e2e` | 30 checks through the Vite proxy — the exact path a browser takes. Needs `npm run dev` running. |
 
+## Deploying the frontend on its own (Vercel)
+
+On a static host only `client/` is deployed, so nothing answers `/api`.
+`client/src/lib/api.js` detects that (the request fails, or comes back as the
+host's HTML page instead of JSON) and answers public reads from
+`client/src/lib/demo.js`: the seed script's sample portfolio, journal and roles,
+with Unsplash stock photography standing in for real photographs. The contact
+and application forms explain that they cannot send, and the admin cannot sign
+in, until a real API is reachable. A reachable API is always used instead.
+
+`vercel.json` rewrites every non-API path to `index.html`, so deep links such as
+`/projects/worli-duplex` survive a refresh. There is one at the repository root
+and one in `client/`; Vercel reads whichever sits in the project's Root
+Directory. Once the API is deployed somewhere, proxy to it from that file and
+the demo content is never read again:
+
+```json
+{ "source": "/api/:path*", "destination": "https://YOUR-API-HOST/api/:path*" }
+```
+
 ## The site
 
 | Route | Page |

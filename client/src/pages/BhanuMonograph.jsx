@@ -28,9 +28,11 @@
  *   journal   GET /api/blogs,    GET /api/blogs/:slug
  *   careers   GET /api/jobs,     GET /api/jobs/:slug
  *   enquiries POST /api/enquiries  (contact form and role applications)
- * Nothing is invented. Where the database is empty the page says so rather than
- * showing a record that is not in the dashboard. Portfolio filters are derived
- * from the disciplines actually present in the data.
+ * Where the database is empty the page says so rather than inventing a record.
+ * The one exception is a deploy with no API behind it at all (the frontend
+ * alone on Vercel): lib/api.js then answers from lib/demo.js, sample content in
+ * the same shape. Portfolio filters are derived from the disciplines actually
+ * present in the data.
  *
  * PALETTE  luxury.cream ground, luxury.creamSoft alternate sections and card
  *          frames, luxury.velvet type and lines, luxury.travertine accents,
@@ -313,7 +315,11 @@ function useEnquiry() {
     try {
       await api.post('/enquiries', build(get));
     } catch (err) {
-      setServerError(err.message ?? 'That did not send. Please try again.');
+      // With no API behind the site (a frontend-only deploy) nothing can be
+      // sent, and a raw status code would read as a bug. Point to the inbox.
+      setServerError(err.offline
+        ? `This form cannot reach the studio right now. Email ${CONTACT.email} and we will reply directly.`
+        : (err.message ?? 'That did not send. Please try again.'));
       setState('idle');
       return;
     }
