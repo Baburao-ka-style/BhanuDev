@@ -115,10 +115,20 @@ deep links such as `/projects/worli-duplex` survive a refresh. There is one at
 the repository root and one in `client/`; Vercel reads whichever sits in the
 project's Root Directory, and its settings override the dashboard's.
 
-The build command is `npm run build`, not `vite build`. This is an npm
-workspaces repository, so the install hoists `vite` to the root
-`node_modules/.bin`, which a bare `vite build` cannot see (`exited with 127`).
-Going through the package script lets npm resolve it from the parent directory.
+Both commands in the root file name the workspace explicitly, because this is an
+npm workspaces repository and the two obvious commands both fail:
+
+| Command | Why it fails |
+| --- | --- |
+| `vite build` | The install hoists `vite` to the root `node_modules/.bin`, which a bare command cannot see. `exited with 127` |
+| `npm run build` | npm runs the script in every workspace, and `server` has no `build` script. `Missing script: "build"` |
+
+So the install is `npm install --workspace client --include-workspace-root
+--include=dev` and the build is `npm run build --workspace client`. Naming the
+workspace also keeps the server's dependencies (Prisma and its engines, which
+the frontend never touches) out of the deployment: 71 packages instead of the
+whole repository. `--include=dev` is needed because Vercel builds with
+`NODE_ENV=production`, which would otherwise drop `vite` itself.
 
 Once the API is deployed somewhere, proxy to it from the same file and the demo
 content is never read again:
