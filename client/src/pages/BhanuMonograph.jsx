@@ -142,6 +142,19 @@ const formatDate = (v) => {
 
 const projectMeta = (p) => [p.discipline, p.location, p.year].filter(Boolean).map(tx).join('. ');
 
+/* DEMO PHOTOGRAPHY. Stock stand-ins for the sections that hold no database
+   records, so the client demo is not a page of empty plates. Delete this block
+   and the `src={STOCK...}` props that read it once real photography exists;
+   every plate is designed to fall back to its tonal field. See lib/demo.js. */
+const STOCK = {
+  bays: {
+    '01': 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=2000&q=80',
+    '02': 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=2000&q=80',
+    '03': 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=2000&q=80',
+  },
+  careers: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=2000&q=80',
+};
+
 /* Static brand copy. The schema has no model for these, so they claim no
    records. Numbered as a construction catalog, per the brief. */
 const BAYS = [
@@ -682,7 +695,7 @@ function ServicesSection() {
       <div className="mt-16 grid gap-8 lg:mt-20 lg:grid-cols-2">
         <article className="lg:col-span-2">
           <Link to="/expertise" className="group block border border-luxury-linen bg-luxury-cream p-2">
-            <Plate label={lead.title} sublabel={'Bay ' + lead.index} tone={0} ratio="aspect-[21/9]" />
+            <Plate src={STOCK.bays[lead.index]} label={lead.title} sublabel={'Bay ' + lead.index} tone={0} ratio="aspect-[21/9]" />
             <div className="grid gap-4 px-4 pb-5 pt-6 md:grid-cols-2 md:gap-16 md:px-6">
               <h3 className={T.d3}><span className={TLINK}>{lead.title}</span></h3>
               <p className={`${SOFT} ${T.body} max-w-[52ch]`}>{lead.body}</p>
@@ -693,7 +706,7 @@ function ServicesSection() {
         {rest.map((bay, i) => (
           <article key={bay.index}>
             <Link to="/expertise" className="group block h-full border border-luxury-linen bg-luxury-cream p-2">
-              <Plate label={bay.title} sublabel={'Bay ' + bay.index} tone={i === 0 ? 1 : 2} ratio="aspect-[4/3]" />
+              <Plate src={STOCK.bays[bay.index]} label={bay.title} sublabel={'Bay ' + bay.index} tone={i === 0 ? 1 : 2} ratio="aspect-[4/3]" />
               <div className="px-4 pb-5 pt-6 md:px-6">
                 <h3 className={`${T.d3} text-[clamp(1.3rem,2.2vw,1.8rem)]`}><span className={TLINK}>{bay.title}</span></h3>
                 <p className={`${SOFT} ${T.body} mt-4 max-w-[46ch]`}>{bay.body}</p>
@@ -1158,7 +1171,7 @@ function ExpertiseView() {
               </div>
               <div className={i % 2 === 1 ? 'lg:order-1' : ''}>
                 <div className="border border-luxury-linen bg-luxury-cream p-2">
-                  <Plate label={bay.title} sublabel={`Bay ${bay.index}`} tone={i} ratio="aspect-[4/3]" />
+                  <Plate src={STOCK.bays[bay.index]} label={bay.title} sublabel={`Bay ${bay.index}`} tone={i} ratio="aspect-[4/3]" />
                 </div>
               </div>
             </div>
@@ -1341,6 +1354,10 @@ function CareersView() {
         We hire people who want to be on site, who read a drawing properly, and who care about the
         half of the work nobody photographs.
       </p>
+
+      <div className="mt-16 border border-luxury-linen bg-luxury-creamSoft p-2">
+        <Plate src={STOCK.careers} label="Bhanu Enterprise" sublabel="On site" toneKey="careers" ratio="aspect-[21/9]" />
+      </div>
 
       <div className="mt-20">
         {loading && <Loading label="Loading open roles" />}
@@ -1599,10 +1616,14 @@ const NAV = [
   { to: '/projects', label: 'Portfolio' },
   { to: '/expertise', label: 'Expertise' },
   { to: '/about', label: 'About' },
-  { to: '/journal', label: 'Journal' },
+  // Out of the header bar by request. Still reachable from the footer and from
+  // the home page's journal section, so nothing is orphaned.
+  { to: '/journal', label: 'Journal', secondary: true },
   { to: '/careers', label: 'Careers' },
   { to: '/contact', label: 'Contact' },
 ];
+
+const HEADER_NAV = NAV.filter((v) => !v.secondary);
 
 /**
  * The header. Fixed rather than sticky: the home hero runs the full height of
@@ -1670,7 +1691,7 @@ function Header({ pathname }) {
             {/* The whisper link: velvet/60 warms to full velvet while a hairline
                 draws out from the centre. */}
             <nav aria-label="Primary" className="hidden gap-x-8 font-sans text-xs font-light uppercase tracking-widest lg:flex xl:gap-x-12">
-              {NAV.map((v) => (
+              {HEADER_NAV.map((v) => (
                 <NavLink
                   key={v.to}
                   to={v.to}
@@ -1733,7 +1754,7 @@ function Header({ pathname }) {
         {/* Items rise in one after another. The animation class is only
             present while the panel is open, so every opening replays it. */}
         <nav aria-label="Primary mobile" className="flex flex-col gap-6 px-10 pt-8">
-          {NAV.map((v, i) => (
+          {HEADER_NAV.map((v, i) => (
             <NavLink
               key={v.to}
               to={v.to}

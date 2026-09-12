@@ -95,10 +95,20 @@ Then: the site at http://localhost:5173, the dashboard at http://localhost:5173/
 On a static host only `client/` is deployed, so nothing answers `/api`.
 `client/src/lib/api.js` detects that (the request fails, or comes back as the
 host's HTML page instead of JSON) and answers public reads from
-`client/src/lib/demo.js`: the seed script's sample portfolio, journal and roles,
-with Unsplash stock photography standing in for real photographs. The contact
-and application forms explain that they cannot send, and the admin cannot sign
-in, until a real API is reachable. A reachable API is always used instead.
+`client/src/lib/demo.js`: eight projects with photographs and galleries, three
+journal entries, five open roles and a hero slide, all with Unsplash stock
+photography standing in for the practice's own. The contact and application
+forms explain that they cannot send, and the admin cannot sign in, until a real
+API is reachable. A reachable API is always used instead, with no code change.
+
+**Removing the demo content** takes three deletions, all in `client/src`:
+
+1. Delete `lib/demo.js`.
+2. In `lib/api.js`, delete the `demoGet` import and the `unreachable()` helper,
+   and throw the `ApiError` at its two call sites instead.
+3. In `pages/BhanuMonograph.jsx`, delete the `STOCK` block and the
+   `src={STOCK...}` props on the expertise and careers plates. Those plates
+   fall back to the tonal fields they were designed around.
 
 `vercel.json` rewrites every non-API path to `index.html`, so deep links such as
 `/projects/worli-duplex` survive a refresh. There is one at the repository root

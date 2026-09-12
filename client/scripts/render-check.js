@@ -90,6 +90,11 @@ siteCheck(
   !/\b(?:bg|text|border|from|via|to|outline|shadow)-(?:white|gray|slate|zinc|neutral|stone)\b/.test(all),
 );
 siteCheck('no retired palette hexes', !/#F9F8F5|#1E1E1E|#5C5A54|#3A3A37|#4E4D47/i.test(all));
+
+// Journal is deliberately out of the header bar, but must stay reachable.
+const headerNav = home.match(/aria-label="Primary"[\s\S]*?<\/nav>/)?.[0] ?? '';
+siteCheck('journal is not in the header nav', Boolean(headerNav) && !/Journal/.test(headerNav));
+siteCheck('journal is still linked from the page', home.includes('href="/journal"'));
 siteCheck('no trace of the retired front end', !/bhx |u-tlink|bh-masked|Making utility feel premium\./.test(all));
 siteCheck('every data page states a loading or empty state', /Loading the/.test(all));
 
