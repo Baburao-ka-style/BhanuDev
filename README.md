@@ -110,11 +110,18 @@ API is reachable. A reachable API is always used instead, with no code change.
    `src={STOCK...}` props on the expertise and careers plates. Those plates
    fall back to the tonal fields they were designed around.
 
-`vercel.json` rewrites every non-API path to `index.html`, so deep links such as
-`/projects/worli-duplex` survive a refresh. There is one at the repository root
-and one in `client/`; Vercel reads whichever sits in the project's Root
-Directory. Once the API is deployed somewhere, proxy to it from that file and
-the demo content is never read again:
+`vercel.json` sets the build and rewrites every non-API path to `index.html`, so
+deep links such as `/projects/worli-duplex` survive a refresh. There is one at
+the repository root and one in `client/`; Vercel reads whichever sits in the
+project's Root Directory, and its settings override the dashboard's.
+
+The build command is `npm run build`, not `vite build`. This is an npm
+workspaces repository, so the install hoists `vite` to the root
+`node_modules/.bin`, which a bare `vite build` cannot see (`exited with 127`).
+Going through the package script lets npm resolve it from the parent directory.
+
+Once the API is deployed somewhere, proxy to it from the same file and the demo
+content is never read again:
 
 ```json
 { "source": "/api/:path*", "destination": "https://YOUR-API-HOST/api/:path*" }
