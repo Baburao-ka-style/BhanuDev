@@ -73,7 +73,7 @@ cp server/.env.example server/.env
 
 npm run db:migrate               # creates the database and tables
 npm run seed                     # creates the admin account from ADMIN_* vars
-npm run seed:content             # optional: the design's sample portfolio + journal
+npm run seed:content             # sample portfolio, journal, roles and hero slide, with photographs
 
 npm run dev                      # API on :5000, site on :5173
 ```

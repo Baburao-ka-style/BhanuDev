@@ -9,9 +9,11 @@
  * demo. The moment a real API answers, its data is used and nothing in this
  * file is read.
  *
- * Everything here is SAMPLE CONTENT: the project names come from the server's
- * seed script (server/src/scripts/seed-content.js), and the photographs are
- * Unsplash stock images standing in for the practice's own work.
+ * Everything here is SAMPLE CONTENT: the photographs are Unsplash stock images
+ * standing in for the practice's own work. The server's seed script
+ * (server/src/scripts/seed-content.js) writes the same content into the
+ * database, so a local install with the API running looks like this demo. The
+ * two are separate copies on purpose, so deleting this file breaks nothing.
  *
  * ---------------------------------------------------------------------------
  * HOW TO REMOVE IT, once the API is live
