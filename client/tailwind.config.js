@@ -67,6 +67,16 @@ export default {
           from: { opacity: '0', transform: 'translateY(14px)' },
           to: { opacity: '1', transform: 'none' },
         },
+        // The navigation pill: the collapsed label swapping on a route change,
+        // and the items arriving one after another as it opens.
+        'label-in': {
+          from: { opacity: '0', transform: 'translateY(6px)', filter: 'blur(4px)' },
+          to: { opacity: '1', transform: 'none', filter: 'blur(0px)' },
+        },
+        'pill-item': {
+          from: { opacity: '0', transform: 'translateX(-8px)' },
+          to: { opacity: '1', transform: 'none' },
+        },
         progress: {
           from: { transform: 'scaleX(0)' },
           to: { transform: 'scaleX(1)' },
@@ -78,6 +88,8 @@ export default {
         fade: 'fade 240ms ease both',
         zoom: 'zoom 300ms cubic-bezier(0.22, 1, 0.36, 1) both',
         'menu-in': 'menu-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        'label-in': 'label-in 350ms cubic-bezier(0.4, 0, 0.2, 1) both',
+        'pill-item': 'pill-item 300ms ease-out both',
         // The hero's slide timer. The carousel advances when this animation
         // ends, so its duration is how long each slide holds.
         progress: 'progress 6200ms linear forwards',

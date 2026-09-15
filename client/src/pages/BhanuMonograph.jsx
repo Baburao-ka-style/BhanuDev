@@ -70,10 +70,6 @@ const STROKE = 1.5;
 const GUTTER = 'px-section';
 const SECTION = 'px-section py-[max(5rem,8vw)]';
 
-// The fixed header is 69px tall: py-6 around a 20px row, plus its 1px border.
-// Every view except the home hero starts below it.
-const HEADER_OFFSET = 'pt-[69px]';
-
 const T = {
   d1: 'font-serif font-light text-[clamp(2.6rem,6vw,5rem)] leading-[1.02] tracking-[-0.018em] text-balance',
   d2: 'font-serif font-light text-[clamp(2.1rem,4.4vw,3.6rem)] leading-[1.06] tracking-[-0.015em] text-balance',
@@ -1623,158 +1619,125 @@ const NAV = [
   { to: '/contact', label: 'Contact' },
 ];
 
-const HEADER_NAV = NAV.filter((v) => !v.secondary);
+/* What the pill carries. Home is in it because there is no header bar and so no
+   wordmark to click: without it an inner page has no way back to the front.
+   Journal stays out, reached from the footer and the home page's own section. */
+const PILL_NAV = [{ to: '/', label: 'Home' }, ...NAV.filter((v) => !v.secondary)];
+
+const PILL_LABEL =
+  'font-sans text-[11px] font-medium uppercase tracking-[0.18em] whitespace-nowrap [text-shadow:0_1px_0_rgba(255,253,248,0.95)]';
 
 /**
- * The header. Fixed rather than sticky: the home hero runs the full height of
- * the viewport beneath it, and a sticky header would sit in the flow and push
- * the hero's lower edge below the fold. It stays pinned either way.
+ * The navigation pill. It floats centred over the page with no bar behind it:
+ * collapsed it is a lozenge naming the page you are on, and it opens into the
+ * full set of links on hover, on keyboard focus, or on a tap.
  *
- * The desktop menu appears at lg, not md: six tracked uppercase labels plus
- * the wordmark need about 760px inside the 8vw gutters, which a 768px tablet
- * does not have. The gap opens from gap-x-8 to gap-x-12 at xl, where there is
- * room for it.
+ * Adapted from a chrome-and-black-shadow original into this palette. The
+ * gradient runs cream into travertine, the speculars are warm rather than
+ * white, and the drop shadow is tinted velvet. The expansion is a CSS width
+ * transition on a slight overshoot curve rather than a spring library, so the
+ * site keeps Lenis as its only motion dependency.
  *
- * The slide-out panel is a sibling of <header>, not a child: backdrop-filter
- * makes the header the containing block for fixed-position descendants, so a
- * panel inside it would be sized to the 69px bar instead of the viewport.
+ * The links stay in the DOM while it is collapsed, merely transparent, so the
+ * first Tab lands on one and opens the pill through the focus handler. Touch
+ * screens cannot hover, so a tap opens it and a tap anywhere else closes it.
  */
-function Header({ pathname }) {
+function PillNav({ pathname }) {
   const [open, setOpen] = useState(false);
-  const panelId = useId();
-  const toggleRef = useRef(null);
-  const closeRef = useRef(null);
-  const panelRef = useRef(null);
+  const navRef = useRef(null);
+  const closeTimer = useRef(null);
 
-  useScrollLock(open);
+  const isCurrent = (to) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`));
+  const active = PILL_NAV.find((v) => isCurrent(v.to)) ?? PILL_NAV[0];
 
-  // A link in the panel navigates; the panel should not still be open on the
-  // page it leads to.
-  useEffect(() => { setOpen(false); }, [pathname]);
-
-  // The panel only exists below lg. Widening past it with the panel open would
-  // leave the page scroll-locked behind a menu nobody can see.
-  useEffect(() => {
-    if (!window.matchMedia) return undefined;
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const onChange = (e) => { if (e.matches) setOpen(false); };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+  const cancelClose = useCallback(() => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = null;
   }, []);
 
-  useEffect(() => { if (open) closeRef.current?.focus(); }, [open]);
+  const openNow = () => { cancelClose(); setOpen(true); };
+  // A grace period, so the pointer can cross the pill's edge on its way to an
+  // item without the whole thing shutting underneath it.
+  const closeSoon = () => { cancelClose(); closeTimer.current = setTimeout(() => setOpen(false), 450); };
 
-  const close = () => { setOpen(false); toggleRef.current?.focus(); };
+  useEffect(() => cancelClose, [cancelClose]);
 
-  const onPanelKeyDown = (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
-    if (e.key !== 'Tab') return;
+  // Arriving at the page it points at should leave it closed.
+  useEffect(() => { setOpen(false); }, [pathname]);
 
-    // Trap Tab inside the panel while it is open.
-    const focusable = panelRef.current?.querySelectorAll('a[href], button');
-    if (!focusable || !focusable.length) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-  };
+  // Touch has no pointer to move away, so a tap elsewhere closes it. Escape
+  // does the same for the keyboard.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (e) => { if (!navRef.current?.contains(e.target)) setOpen(false); };
+    const onKeyDown = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   return (
-    <>
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-luxury-linen/40 bg-luxury-cream/80 backdrop-blur-md [@media(prefers-reduced-transparency:reduce)]:bg-luxury-cream">
-        <div className="px-section py-6">
-          <div className="flex h-5 items-center justify-between gap-8">
-            <Link to="/" className="font-serif text-sm font-medium uppercase tracking-[0.2em] text-luxury-velvet">
-              Bhanu Enterprise
-            </Link>
-
-            {/* The whisper link: velvet/60 warms to full velvet while a hairline
-                draws out from the centre. */}
-            <nav aria-label="Primary" className="hidden gap-x-8 font-sans text-xs font-light uppercase tracking-widest lg:flex xl:gap-x-12">
-              {HEADER_NAV.map((v) => (
-                <NavLink
-                  key={v.to}
-                  to={v.to}
-                  className="group relative py-1 text-luxury-velvet/60 transition-colors duration-500 ease-out hover:text-luxury-velvet focus-visible:text-luxury-velvet aria-[current=page]:text-luxury-velvet"
-                >
-                  {v.label}
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-[1px] origin-center scale-x-0 bg-luxury-velvet transition-transform duration-500 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100 group-aria-[current=page]:scale-x-100"
-                  />
-                </NavLink>
-              ))}
-            </nav>
-
-            {/* Two lines, the lower one shorter. */}
-            <button
-              ref={toggleRef}
-              type="button"
-              onClick={() => setOpen(true)}
-              aria-expanded={open}
-              aria-controls={panelId}
-              aria-label="Open menu"
-              className="-my-2 -mr-2 flex h-9 w-9 flex-col items-end justify-center gap-[7px] p-2 lg:hidden"
-            >
-              <span aria-hidden="true" className="block h-px w-6 bg-luxury-velvet" />
-              <span aria-hidden="true" className="block h-px w-4 bg-luxury-velvet" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div
-        aria-hidden="true"
-        onClick={close}
-        className={`fixed inset-0 z-50 bg-luxury-velvet/20 transition-opacity duration-700 lg:hidden ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-      />
-
-      {/* The shadow is only on while the panel is in: at translate-x-full its
-          blur would still bleed a strip into the right edge of the page. */}
-      <div
-        id={panelId}
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Menu"
-        inert={!open}
-        data-lenis-prevent=""
-        onKeyDown={onPanelKeyDown}
-        className={`fixed right-0 top-0 z-50 flex h-screen w-[320px] max-w-full flex-col overflow-y-auto bg-luxury-cream transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] supports-[height:100dvh]:h-dvh lg:hidden ${
-          open ? 'translate-x-0 shadow-2xl shadow-luxury-velvet/15' : 'translate-x-full'
+    <div className="pointer-events-none fixed inset-x-0 top-5 z-40 flex justify-center px-4 sm:top-6">
+      <nav
+        ref={navRef}
+        data-nav="pill"
+        aria-label="Primary"
+        onMouseEnter={openNow}
+        onMouseLeave={closeSoon}
+        onFocusCapture={openNow}
+        onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+        onClick={() => { if (!open) setOpen(true); }}
+        className={`pointer-events-auto relative isolate min-h-14 overflow-hidden border border-luxury-linen/70 bg-[linear-gradient(135deg,#FDFBF7_0%,#F8F3EA_28%,#F1EADB_55%,#EAE2D0_80%,#E6DEC9_100%)] shadow-[0_2px_4px_rgba(28,26,23,0.05),0_10px_22px_rgba(28,26,23,0.09),0_22px_44px_rgba(28,26,23,0.07)] transition-[width,max-height,border-radius] duration-[550ms] ease-[cubic-bezier(0.34,1.3,0.64,1)] ${
+          open
+            ? 'w-[min(86vw,320px)] max-h-96 rounded-[28px] sm:w-[min(94vw,640px)] sm:max-h-14 sm:rounded-full'
+            : 'w-[168px] max-h-14 rounded-full'
         }`}
       >
-        <div className="flex h-[69px] shrink-0 items-center justify-end px-8">
-          <button ref={closeRef} type="button" onClick={close} aria-label="Close menu" className="relative -mr-2 h-9 w-9">
-            <span aria-hidden="true" className="absolute left-1/2 top-1/2 block h-px w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-luxury-velvet" />
-            <span aria-hidden="true" className="absolute left-1/2 top-1/2 block h-px w-6 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-luxury-velvet" />
-          </button>
-        </div>
+        {/* Material: a lit top edge, one warm specular that stretches as the
+            pill opens, and the ground falling away beneath. All of it inert. */}
+        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,253,248,0.9)_12%,rgba(255,253,248,1)_50%,rgba(255,253,248,0.9)_88%,transparent)]" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[55%] rounded-[inherit] bg-[linear-gradient(180deg,rgba(255,253,248,0.55)_0%,rgba(255,253,248,0.18)_45%,transparent_100%)]" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[linear-gradient(135deg,rgba(255,253,248,0.45)_0%,rgba(255,253,248,0.10)_38%,transparent_66%)]" />
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute top-[15%] h-3.5 -rotate-12 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,253,248,0.8)_0%,rgba(255,253,248,0.3)_45%,transparent_72%)] blur-[4px] transition-all duration-500 ${open ? 'left-[16%] w-36' : 'left-[14%] w-14'}`}
+        />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 rounded-[inherit] bg-[linear-gradient(0deg,rgba(28,26,23,0.10)_0%,rgba(28,26,23,0.04)_35%,transparent_100%)]" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_1px_0_rgba(255,253,248,0.95),inset_0_-2px_6px_rgba(28,26,23,0.07),inset_0_0_0_1px_rgba(28,26,23,0.04)]" />
 
-        {/* Items rise in one after another. The animation class is only
-            present while the panel is open, so every opening replays it. */}
-        <nav aria-label="Primary mobile" className="flex flex-col gap-6 px-10 pt-8">
-          {HEADER_NAV.map((v, i) => (
-            <NavLink
-              key={v.to}
-              to={v.to}
-              onClick={() => (pathname === v.to ? close() : setOpen(false))}
-              style={{ '--i': i }}
-              className={`w-fit font-serif text-[2rem] font-light leading-[1.1] text-luxury-velvet aria-[current=page]:italic ${
-                open ? 'animate-menu-in [animation-delay:calc(180ms_+_var(--i)_*_70ms)]' : ''
-              }`}
-            >
-              {v.label}
-            </NavLink>
+        {/* Collapsed: the page you are on, swapped through a blur when the route
+            changes. Decorative, because the links below carry the accessible
+            navigation whether or not they are currently visible. */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 top-0 grid h-14 place-items-center transition-opacity duration-300 ${open ? 'opacity-0' : 'opacity-100'}`}
+        >
+          <span key={active.to} className={`${PILL_LABEL} animate-label-in text-luxury-velvet`}>{active.label}</span>
+        </span>
+
+        <ul
+          className={`relative z-10 flex flex-col gap-1 p-2 transition-opacity duration-300 sm:h-14 sm:flex-row sm:items-center sm:justify-evenly sm:gap-0 sm:p-0 sm:px-2 ${
+            open ? 'opacity-100' : 'pointer-events-none opacity-0'
+          }`}
+        >
+          {PILL_NAV.map((v, i) => (
+            <li key={v.to} style={{ '--i': i }} className={open ? 'animate-pill-item [animation-delay:calc(var(--i)_*_55ms)]' : ''}>
+              <NavLink
+                to={v.to}
+                end={v.to === '/'}
+                onClick={() => setOpen(false)}
+                className={`${PILL_LABEL} block rounded-full px-4 py-3 text-center text-luxury-velvet/55 transition-colors duration-200 hover:text-luxury-velvet focus-visible:text-luxury-velvet aria-[current=page]:text-luxury-velvet sm:py-2`}
+              >
+                {v.label}
+              </NavLink>
+            </li>
           ))}
-        </nav>
-
-        <div className={`mt-auto grid gap-2 border-t border-luxury-linen px-10 py-8 text-sm ${open ? 'animate-menu-in [animation-delay:640ms]' : ''}`}>
-          <a href={`mailto:${CONTACT.email}`} className={`${TLINK} ${SOFT} w-fit`}>{CONTACT.email}</a>
-          <a href={`tel:${CONTACT.phoneHref}`} className={`${TLINK} ${SOFT} w-fit`}>{CONTACT.phoneDisplay}</a>
-        </div>
-      </div>
-    </>
+        </ul>
+      </nav>
+    </div>
   );
 }
 
@@ -1848,10 +1811,11 @@ export default function BhanuMonograph() {
 
   return (
     <div id="bhm-root" className="min-h-dvh bg-luxury-cream font-sans font-light text-luxury-velvet">
-      <Header pathname={path} />
-      {/* key remounts on route change so the mount fade runs each time. The
-          home hero sits under the header; every other view starts below it. */}
-      <main ref={mainRef} tabIndex={-1} key={path} className={`outline-none ${isHome ? '' : `${HEADER_OFFSET} pb-32`}`}>
+      <PillNav pathname={path} />
+      {/* key remounts on route change so the mount fade runs each time. There is
+          no header bar to clear: the pill floats over the page, and each view's
+          own top padding already starts below it. */}
+      <main ref={mainRef} tabIndex={-1} key={path} className={`outline-none ${isHome ? '' : 'pb-32'}`}>
         {view}
       </main>
       <Footer />

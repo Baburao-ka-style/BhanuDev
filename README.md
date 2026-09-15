@@ -55,8 +55,14 @@ paint. Under `prefers-reduced-motion` it is never loaded, and native scrolling i
 left alone.
 
 Everything else is CSS: hover and focus states, the carousel crossfade and its
-slide timer, the mobile menu's slide and stagger, and a slow fade when a view
-mounts. There are no scroll listeners and no scroll-triggered reveals.
+slide timer, the navigation pill's expansion and its staggered items, and a slow
+fade when a view mounts. There are no scroll listeners and no scroll-triggered
+reveals.
+
+**Navigation is a floating pill**, centred over the page, with no header bar
+behind it. Collapsed it names the current page; hover, keyboard focus or a tap
+expands it to the full set of links. It carries Home, because without a header
+there is no wordmark to return from an inner page.
 
 ## Prerequisites
 

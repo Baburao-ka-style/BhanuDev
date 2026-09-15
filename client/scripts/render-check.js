@@ -83,7 +83,8 @@ const slopCheck = (l, ok, d) => check('anti-slop', l, ok, d);
 console.log('');
 
 siteCheck('the public site paints the cream ground', /id="bhm-root" class="[^"]*\bbg-luxury-cream\b/.test(home));
-siteCheck('header is the frosted cream bar', home.includes('bg-luxury-cream/80') && home.includes('backdrop-blur-md'));
+siteCheck('primary nav is the floating pill', home.includes('data-nav="pill"'));
+siteCheck('the pill states the current page when collapsed', /data-nav="pill"[\s\S]*?Portfolio/.test(render('/projects')));
 siteCheck('sections use the 8vw gutter', (home.match(/\bpx-section\b/g) ?? []).length >= 4);
 siteCheck(
   'no clinical grays or stark whites in markup',
