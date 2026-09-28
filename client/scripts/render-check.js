@@ -15,7 +15,7 @@ const ROUTES = [
   ['/', 'Our specialty is making utility feel premium.'],
   ['/projects', 'Built work, plate by plate.'],
   ['/projects/worli-duplex', 'All work'],
-  ['/expertise', 'Three bays of capability.'],
+  ['/expertise', 'bays of capability.'],
   ['/about', 'The hands that build what the mind draws.'],
   ['/journal', 'Notes from the site.'],
   ['/journal/on-the-honest-edge-of-a-stone', 'All entries'],
@@ -85,6 +85,16 @@ console.log('');
 siteCheck('the public site paints the cream ground', /id="bhm-root" class="[^"]*\bbg-luxury-cream\b/.test(home));
 siteCheck('primary nav is the floating pill', home.includes('data-nav="pill"'));
 siteCheck('the pill states the current page when collapsed', /data-nav="pill"[\s\S]*?Portfolio/.test(render('/projects')));
+// Portfolio's menu is the fixed list of disciplines, so it is in the server
+// render. Expertise's is the published bays, which arrive with the data.
+siteCheck('the nav carries a menu', (home.match(/aria-expanded="false"/g) ?? []).length >= 1);
+// The bays are records now, so a server render has none of them: the page says
+// it is loading, and the anchors arrive with the data in the browser.
+siteCheck('the expertise page states it is loading the bays', render('/expertise').includes('Loading the bays'));
+siteCheck(
+  'a discipline in the URL renders the portfolio',
+  render('/projects?discipline=Retail').includes('Built work, plate by plate.'),
+);
 siteCheck('sections use the 8vw gutter', (home.match(/\bpx-section\b/g) ?? []).length >= 4);
 siteCheck(
   'no clinical grays or stark whites in markup',
@@ -92,10 +102,14 @@ siteCheck(
 );
 siteCheck('no retired palette hexes', !/#F9F8F5|#1E1E1E|#5C5A54|#3A3A37|#4E4D47/i.test(all));
 
-// Journal is deliberately out of the header bar, but must stay reachable.
+// Journal and careers are deliberately out of the navigation pill, but both
+// must stay reachable from the page.
 const headerNav = home.match(/aria-label="Primary"[\s\S]*?<\/nav>/)?.[0] ?? '';
-siteCheck('journal is not in the header nav', Boolean(headerNav) && !/Journal/.test(headerNav));
-siteCheck('journal is still linked from the page', home.includes('href="/journal"'));
+siteCheck('journal and careers are not in the nav pill', Boolean(headerNav) && !/Journal|Careers/.test(headerNav));
+siteCheck(
+  'journal and careers are still linked from the page',
+  home.includes('href="/journal"') && home.includes('href="/careers"'),
+);
 siteCheck('no trace of the retired front end', !/bhx |u-tlink|bh-masked|Making utility feel premium\./.test(all));
 siteCheck('every data page states a loading or empty state', /Loading the/.test(all));
 
@@ -115,7 +129,10 @@ a11yCheck('contact labels are real labels', (contact.match(/<label[^>]*for=/g) ?
 a11yCheck('no placeholder used as a label', !/placeholder="(Name|Email|Architect|Project|Location)/.test(contact));
 a11yCheck('contact collects an email address', /name="email"/.test(contact));
 a11yCheck('forms carry the server honeypot', /name="website"/.test(contact));
-a11yCheck('plates expose an accessible name', (home + render('/expertise')).includes('role="img"'));
+// The home and expertise plates are records now, so a server render has none.
+// These two pages still draw a plate without any: the founder portrait and the
+// careers banner.
+a11yCheck('plates expose an accessible name', (render('/about') + render('/careers')).includes('role="img"'));
 
 // ------------------------------------------------ anti-slop regression guards
 console.log('');
@@ -157,7 +174,7 @@ check('headcount', 'none published', !hit, hit && text.match(hit)[0]);
 console.log('');
 
 const demoCheck = (l, ok, d) => check('demo', l, ok, d);
-const demoLists = ['/projects?limit=24', '/blogs?limit=40', '/jobs?limit=60', '/slides?limit=20'].map(demoGet);
+const demoLists = ['/projects?limit=24', '/blogs?limit=40', '/jobs?limit=60', '/slides?limit=20', '/services?limit=20', '/documents?limit=20'].map(demoGet);
 
 demoCheck(
   'every list answers in the API shape',

@@ -81,6 +81,35 @@ export const jobSchema = z.object({
 
 export const jobUpdateSchema = jobSchema.partial();
 
+/* One service bay on /expertise. There is no number field: a bay is numbered by
+   where it sits in the published list, so removing one renumbers the rest. */
+export const serviceSchema = z.object({
+  title: trimmed(200).min(1, 'Title is required'),
+  slug: trimmed(200).optional(),
+  body: optionalText(20000),
+  lines: bullets,
+  material: optionalText(500),
+  image: optionalText(1000),
+  status: statusEnum.optional().default('draft'),
+  order: z.coerce.number().int().optional().default(0),
+});
+
+export const serviceUpdateSchema = serviceSchema.partial();
+
+/* A downloadable file. `file` is the URL the upload endpoint handed back, or a
+   path shipped with the frontend; `size` comes from the same response, so the
+   page can say how large the download is without fetching it first. */
+export const documentSchema = z.object({
+  title: trimmed(200).min(1, 'Title is required'),
+  slug: trimmed(200).optional(),
+  file: trimmed(1000).min(1, 'Upload a PDF, or paste the path to one'),
+  size: z.coerce.number().int().min(0).optional().default(0),
+  status: statusEnum.optional().default('draft'),
+  order: z.coerce.number().int().optional().default(0),
+});
+
+export const documentUpdateSchema = documentSchema.partial();
+
 export const enquirySchema = z.object({
   name: trimmed(120).min(1, 'Name is required'),
   email: z.string().trim().toLowerCase().email('Enter a valid email address'),

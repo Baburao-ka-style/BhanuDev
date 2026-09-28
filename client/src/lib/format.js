@@ -22,6 +22,15 @@ export function dateTime(value) {
   });
 }
 
+/** "187 KB", "2.4 MB" — what a download weighs, said before it starts. */
+export function formatBytes(bytes) {
+  const n = Number(bytes);
+  if (!n || n < 0) return '';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 /** Prisma enum values can't contain hyphens, so they're de-camelised for display. */
 const EMPLOYMENT_LABELS = {
   FullTime: 'Full-time',

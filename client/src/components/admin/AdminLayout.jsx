@@ -7,8 +7,10 @@ const LINKS = [
   { to: '/admin', label: 'Overview', end: true },
   { to: '/admin/slides', label: 'Carousel' },
   { to: '/admin/projects', label: 'Projects' },
+  { to: '/admin/expertise', label: 'Expertise' },
   { to: '/admin/journal', label: 'Journal' },
   { to: '/admin/careers', label: 'Careers' },
+  { to: '/admin/documents', label: 'Downloads' },
   { to: '/admin/enquiries', label: 'Enquiries' },
 ];
 

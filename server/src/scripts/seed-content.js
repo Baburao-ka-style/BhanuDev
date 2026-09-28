@@ -158,6 +158,73 @@ const SLIDES = [
   },
 ];
 
+/* The three bays on /expertise. This copy used to live in the page itself; it
+   is a database row now, so the practice can edit it in the dashboard. The
+   number each one shows comes from its position, not from anything stored. */
+const SERVICES = [
+  {
+    title: 'Turnkey Contracting',
+    body: 'Structural RCC framed structures, complex structural repairs, fabrication, and precision interior civil execution. One accountable team from bare shell to handover.',
+    lines: ['RCC framed structures', 'Complex structural repair', 'Fabrication', 'Interior civil execution'],
+    material: 'Concrete technology carried through from mix design to finished surface.',
+    image: photo('1613490493576-7fde63acd811'),
+  },
+  {
+    title: 'Project Consulting',
+    body: 'Advanced on-site planning, technical guidance for civil works, multi-trade on-site coordination, and BOQ estimation. The drawing is read before it is priced.',
+    lines: ['On-site planning', 'Technical guidance', 'Multi-trade coordination', 'BOQ estimation'],
+    material: 'Sequencing held to the week so trades arrive in the order the build needs.',
+    image: photo('1497366216548-37526070297c'),
+  },
+  {
+    title: 'Engineering and Waterproofing',
+    body: 'Advanced waterproofing solutions applied without breaking existing structures, structural rehabilitation, and long-lasting civil protection.',
+    lines: ['Non-invasive waterproofing', 'Structural rehabilitation', 'Civil protection', 'Membrane systems'],
+    material: 'Advanced systems chosen for structural durability, not for the first inspection.',
+    image: photo('1512917774080-9991f1c4c750'),
+  },
+  {
+    title: 'Interior Fit-Out',
+    body: 'Joinery, stone, flooring and finishes set out against the shell as built rather than as drawn, so the last trade is not the one that finds the discrepancy.',
+    lines: ['Joinery and millwork', 'Stone and tile', 'Flooring systems', 'Finish carpentry'],
+    material: 'Setting out taken off the built shell, so nothing is discovered at the skirting.',
+    image: photo('1586023492125-27b2c045efd7'),
+  },
+  {
+    title: 'Restoration and Retrofit',
+    body: 'Repair of ageing structures, strengthening to current code, and new services threaded through buildings that were never drawn to carry them.',
+    lines: ['Structural strengthening', 'Facade repair', 'Code compliance', 'Services retrofit'],
+    material: 'What can be kept is kept, and replacement is costed as the last resort it is.',
+    image: photo('1604014237800-1c9102c219da'),
+  },
+  {
+    title: 'Services Coordination',
+    body: 'Mechanical, electrical and plumbing routed and clash checked against the frame before anything is cut, chased or cast.',
+    lines: ['MEP routing', 'Clash detection', 'Sleeve and insert planning', 'Commissioning support'],
+    material: 'Every penetration settled on the drawing before it is cut into the slab.',
+    image: photo('1617806118233-18e1de247200'),
+  },
+  {
+    title: 'Facade and Glazing',
+    body: 'Glazing systems, cladding and weather sealing, set out to the frame and water tested in place before the interior behind them is closed up.',
+    lines: ['Glazing systems', 'Cladding', 'Weather sealing', 'Water testing'],
+    material: 'Tested on site, in position, while there is still access to put it right.',
+    image: photo('1600494603989-9650cf6ddd3d'),
+  },
+];
+
+/* What the About page offers for download. The file ships with the frontend
+   (client/public/downloads) rather than living in server/uploads, so it exists
+   on a frontend-only deploy too, where there is no API and no disk. Anything
+   the practice uploads later lands in /uploads as usual. */
+const DOCUMENTS = [
+  {
+    title: 'Company brochure',
+    file: '/downloads/bhanu-enterprise-brochure.pdf',
+    size: 191893,
+  },
+];
+
 const JOBS = [
   {
     title: 'Junior architect',
@@ -345,6 +412,35 @@ async function seedContent() {
     await prisma.slide.upsert({ where: { slug }, update: data, create: data });
   }
 
+  for (const [i, s] of SERVICES.entries()) {
+    const slug = slugFor(s.title);
+    const existing = await prisma.service.findUnique({ where: { slug } });
+    const data = {
+      ...s,
+      slug,
+      image: keepUploaded(existing?.image, s.image),
+      status: 'published',
+      order: i,
+    };
+    await prisma.service.upsert({ where: { slug }, update: data, create: data });
+  }
+
+  for (const [i, d] of DOCUMENTS.entries()) {
+    const slug = slugFor(d.title);
+    const existing = await prisma.document.findUnique({ where: { slug } });
+    const data = {
+      ...d,
+      slug,
+      // A file uploaded through the admin outranks the one that ships with the
+      // frontend, the same way an uploaded photograph does.
+      file: keepUploaded(existing?.file, d.file),
+      size: existing?.file ? existing.size : d.size,
+      status: 'published',
+      order: i,
+    };
+    await prisma.document.upsert({ where: { slug }, update: data, create: data });
+  }
+
   for (const [i, j] of JOBS.entries()) {
     const slug = slugFor(j.title);
     const data = { ...j, slug, status: 'published', publishedAt: new Date(), order: i };
@@ -352,7 +448,8 @@ async function seedContent() {
   }
 
   console.log(
-    `[seed] ${PROJECTS.length} projects, ${JOURNAL.length} journal entries, ${SLIDES.length} slide and ${JOBS.length} roles upserted`,
+    `[seed] ${PROJECTS.length} projects, ${JOURNAL.length} journal entries, ${SLIDES.length} slide, `
+    + `${SERVICES.length} services, ${DOCUMENTS.length} download and ${JOBS.length} roles upserted`,
   );
   console.log("[seed] placeholder names and stock photography — replace them in the admin");
 

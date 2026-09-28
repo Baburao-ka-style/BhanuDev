@@ -10,9 +10,10 @@
  *   3. Under `prefers-reduced-motion` it is never fetched at all, and the
  *      browser's own scrolling is left exactly as the reader set it.
  *
- * There is no scroll snapping anywhere on the site, by design: snap points
- * yank the viewport to fixed positions, which is the opposite of the
- * continuous glide this is here to produce.
+ * The home page adds Lenis's snap plugin on top, in its gentlest setting: the
+ * page settles onto a section's start only when scrolling comes to rest near
+ * one. It never takes the viewport away mid-gesture, and a section taller than
+ * the screen scrolls through like any other page, so nothing is ever trapped.
  */
 import { useEffect } from 'react';
 
@@ -51,8 +52,52 @@ export const LENIS_OPTIONS = {
   autoRaf: true,
 };
 
+/**
+ * How the page settles between sections.
+ *
+ * `proximity` snaps only when the scroll comes to rest close to a boundary,
+ * and the threshold is kept well under half a screen: stop in the middle of a
+ * tall section, like the contact form or the work grid, and the page stays
+ * exactly where it was put. `mandatory` would drag the viewport off it.
+ */
+export const SNAP_OPTIONS = {
+  type: 'proximity',
+  // Half a screen, the plugin's own default. Tighter than this and the snap
+  // almost never fires: the glide routinely comes to rest further than that
+  // from a boundary, and nothing happens. Half a screen still leaves the
+  // middle of a tall section alone, which is the part that matters.
+  distanceThreshold: '50%',
+  duration: 1,
+  easing: easeOutQuart,
+  debounce: 400,
+};
+
 /** The live instance, if one is running. There is only ever one. */
 let activeLenis = null;
+
+/**
+ * Waits for the instance to exist, rather than for a particular promise.
+ *
+ * React runs effects child first, so a view registering snap points runs
+ * *before* the shell's effect has created Lenis at all. Waiting on a promise
+ * assigned in that later effect therefore resolves with nothing. Polling a
+ * frame at a time sidesteps the ordering entirely, and gives up rather than
+ * waiting forever when Lenis is never coming (reduced motion, failed chunk).
+ */
+function whenLenis(timeoutMs = 4000) {
+  if (activeLenis) return Promise.resolve(activeLenis);
+  if (typeof window === 'undefined') return Promise.resolve(null);
+
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const tick = () => {
+      if (activeLenis) return resolve(activeLenis);
+      if (Date.now() - start > timeoutMs) return resolve(null);
+      window.requestAnimationFrame(tick);
+    };
+    tick();
+  });
+}
 
 /**
  * Runs Lenis for as long as the calling component is mounted. Mounted once, in
@@ -88,6 +133,51 @@ export function useSmoothScroll() {
 }
 
 /**
+ * Lets the page settle on the start of each `[data-snap]` section.
+ *
+ * Registered after the sections have rendered, and again whenever `deps`
+ * change, because what decides a snap position is a section's height and that
+ * only settles once its content has arrived. Lenis's own ResizeObserver takes
+ * care of the rest, such as photography loading in late.
+ *
+ * Does nothing at all under reduced motion, where Lenis never loads.
+ */
+export function useSectionSnap(active, deps = []) {
+  useEffect(() => {
+    if (!active || typeof document === 'undefined' || prefersReducedMotion()) return undefined;
+
+    let snap = null;
+    let cancelled = false;
+
+    (async () => {
+      const lenis = await whenLenis();
+      if (!lenis || cancelled) return;
+
+      const { default: Snap } = await import('lenis/snap').catch(() => ({ default: null }));
+      if (!Snap || cancelled) return;
+
+      snap = new Snap(lenis, SNAP_OPTIONS);
+
+      // One retry on the next frame: this can land in the tick before the
+      // sections themselves are in the document.
+      const register = () => {
+        if (cancelled || !snap) return 0;
+        const targets = [...document.querySelectorAll('[data-snap]')];
+        if (targets.length) snap.addElements(targets, { align: ['start'] });
+        return targets.length;
+      };
+      if (!register()) window.requestAnimationFrame(register);
+    })();
+
+    return () => {
+      cancelled = true;
+      snap?.destroy();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, ...deps]);
+}
+
+/**
  * Sends the page back to the top on a route change.
  *
  * `window.scrollTo` alone is not enough once Lenis is running: Lenis keeps its
@@ -104,6 +194,31 @@ export function scrollToTop() {
   // `instant`: <html> carries scroll-behavior: smooth as the no-Lenis
   // fallback, and a route change should land, not glide.
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+}
+
+/** Clearance for the floating navigation pill above a hash target. */
+const HASH_OFFSET = 112;
+
+/**
+ * Scrolls to whatever element a hash names, through Lenis when it is running so
+ * the two never disagree about where the page is. Falls back to the browser's
+ * own anchor behaviour, and to the top of the page when the id is not there.
+ */
+export function scrollToHash(hash) {
+  if (typeof document === 'undefined') return;
+
+  const id = hash.startsWith('#') ? hash.slice(1) : hash;
+  const target = id && document.getElementById(id);
+  if (!target) {
+    scrollToTop();
+    return;
+  }
+
+  if (activeLenis) {
+    activeLenis.scrollTo(target, { offset: -HASH_OFFSET });
+    return;
+  }
+  target.scrollIntoView({ block: 'start' });
 }
 
 /**

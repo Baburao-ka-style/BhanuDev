@@ -1,6 +1,7 @@
 import { useCallback, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Input, Notice, Tag, EYEBROW } from '../ds/index.jsx';
+import { formatBytes } from '../../lib/format.js';
 
 /** Page header used by every admin list and form. */
 export function AdminHeader({ eyebrow, title, children }) {
@@ -119,16 +120,17 @@ export function DeleteButton({ onDelete, label = 'Delete' }) {
  * the authority and rejects anything else with a 415, this list only lets the
  * form say so before a pointless round trip.
  */
-const ACCEPT = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'image/svg+xml'];
-const MAX_BYTES = 5 * 1024 * 1024;
+const IMAGE_ACCEPT = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'image/svg+xml'];
+const IMAGE_MAX = 5 * 1024 * 1024;
 
-const prettyBytes = (n) => (n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`);
+export const DOCUMENT_ACCEPT = ['application/pdf'];
+export const DOCUMENT_MAX = 25 * 1024 * 1024;
 
-/** POSTs one file to the uploads endpoint and returns its public URL. */
-async function uploadOne(file) {
+/** POSTs one file and returns what the endpoint said about it: url, size, type. */
+async function uploadOne(file, endpoint) {
   const body = new FormData();
   body.append('file', file);
-  const res = await fetch('/api/admin/uploads', { method: 'POST', credentials: 'include', body });
+  const res = await fetch(endpoint, { method: 'POST', credentials: 'include', body });
   let json;
   try {
     json = await res.json();
@@ -136,7 +138,7 @@ async function uploadOne(file) {
     throw new Error(`Upload failed (${res.status})`);
   }
   if (!res.ok) throw new Error(json.error ?? `Upload failed (${res.status})`);
-  return json.url;
+  return json;
 }
 
 /**
@@ -144,9 +146,22 @@ async function uploadOne(file) {
  * the endpoint accepts a single file per call, which also means one bad file
  * cannot take the rest of the batch down with it.
  *
- * `onUploaded` receives the URLs that succeeded, in the order they were given.
+ * `onUploaded` receives what succeeded, in the order they were given, as the
+ * endpoint described them: `{ url, size, mimeType }`.
+ *
+ * Images are the default. A PDF goes to its own endpoint with its own ceiling,
+ * so raising the document limit never loosens what an image may be.
  */
-export function DropZone({ multiple = false, onUploaded, label, hint, compact = false }) {
+export function DropZone({
+  multiple = false,
+  onUploaded,
+  label,
+  hint,
+  compact = false,
+  accept = IMAGE_ACCEPT,
+  maxBytes = IMAGE_MAX,
+  endpoint = '/api/admin/uploads',
+}) {
   const inputRef = useRef(null);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(null);
@@ -163,8 +178,8 @@ export function DropZone({ multiple = false, onUploaded, label, hint, compact = 
     const good = [];
 
     for (const f of picked) {
-      if (!ACCEPT.includes(f.type)) bad.push(`${f.name}: ${f.type || 'unknown type'} is not an image we accept`);
-      else if (f.size > MAX_BYTES) bad.push(`${f.name}: ${prettyBytes(f.size)} is over the 5 MB limit`);
+      if (!accept.includes(f.type)) bad.push(`${f.name}: ${f.type || 'unknown type'} is not a file type we accept`);
+      else if (f.size > maxBytes) bad.push(`${f.name}: ${formatBytes(f.size)} is over the ${formatBytes(maxBytes)} limit`);
       else good.push(f);
     }
 
@@ -175,7 +190,7 @@ export function DropZone({ multiple = false, onUploaded, label, hint, compact = 
     for (let i = 0; i < good.length; i += 1) {
       setBusy({ index: i + 1, total: good.length, name: good[i].name });
       try {
-        done.push(await uploadOne(good[i]));
+        done.push(await uploadOne(good[i], endpoint));
       } catch (err) {
         bad.push(`${good[i].name}: ${err.message}`);
         setErrors([...bad]);
@@ -184,7 +199,7 @@ export function DropZone({ multiple = false, onUploaded, label, hint, compact = 
     setBusy(null);
     if (inputRef.current) inputRef.current.value = '';
     if (done.length) onUploaded(done);
-  }, [multiple, onUploaded]);
+  }, [multiple, onUploaded, accept, maxBytes, endpoint]);
 
   // dragenter and dragleave fire for every child, so the highlight is driven by
   // a depth counter rather than the events alone.
@@ -240,7 +255,7 @@ export function DropZone({ multiple = false, onUploaded, label, hint, compact = 
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPT.join(',')}
+        accept={accept.join(',')}
         multiple={multiple}
         onChange={(e) => handle(e.target.files)}
         style={{ display: 'none' }}
@@ -260,7 +275,7 @@ export function DropZone({ multiple = false, onUploaded, label, hint, compact = 
  * the order is what the public project page renders.
  */
 export function GalleryField({ value = [], onChange, label = 'Gallery' }) {
-  const add = useCallback((urls) => onChange([...value, ...urls]), [value, onChange]);
+  const add = useCallback((files) => onChange([...value, ...files.map((f) => f.url)]), [value, onChange]);
 
   const move = (from, to) => {
     if (to < 0 || to >= value.length) return;
@@ -329,7 +344,7 @@ export function GalleryField({ value = [], onChange, label = 'Gallery' }) {
 
 /** A single image: the stored path, plus drag and drop to replace it. */
 export function ImageField({ label, value, onChange, hint }) {
-  const set = useCallback((urls) => onChange(urls[0]), [onChange]);
+  const set = useCallback((files) => onChange(files[0].url), [onChange]);
 
   return (
     <div>
@@ -354,6 +369,125 @@ export function ImageField({ label, value, onChange, hint }) {
             {value}
           </span>
           <Button size="sm" variant="ghost" onClick={() => onChange('')}>Clear</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Ordered list of bullet strings, stored as a JSON array. Shared by a role's
+ * responsibilities and requirements and by a service bay's capability list,
+ * which are the same shape.
+ */
+export function BulletList({ label, value, onChange, placeholder = 'Add a point', empty = 'No points yet.' }) {
+  const [draft, setDraft] = useState('');
+
+  const add = () => {
+    const t = draft.trim();
+    if (!t) return;
+    onChange([...value, t]);
+    setDraft('');
+  };
+
+  const move = (i, delta) => {
+    const next = [...value];
+    const j = i + delta;
+    if (j < 0 || j >= next.length) return;
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+
+  return (
+    <div>
+      <div style={{ ...EYEBROW, color: 'var(--bone-400)', marginBottom: 'var(--sp-4)' }}>{label}</div>
+
+      {value.length === 0 && (
+        <p style={{ font: '300 var(--fs-small)/1.5 var(--font-ui)', color: 'var(--bone-500)' }}>{empty}</p>
+      )}
+
+      {value.map((item, i) => (
+        <div
+          key={`${item}-${i}`}
+          className="flex items-center gap-3"
+          style={{ borderTop: '1px solid var(--line-hairline)', padding: 'var(--sp-3) 0' }}
+        >
+          <span style={{ font: '400 11px/1.7 var(--font-brand)', color: 'var(--accent)' }}>/</span>
+          <span className="flex-1" style={{ font: '300 var(--fs-small)/1.5 var(--font-ui)', color: 'var(--bone-200)' }}>
+            {item}
+          </span>
+          <Button size="sm" variant="ghost" disabled={i === 0} onClick={() => move(i, -1)}>↑</Button>
+          <Button size="sm" variant="ghost" disabled={i === value.length - 1} onClick={() => move(i, 1)}>↓</Button>
+          <Button size="sm" variant="ghost" onClick={() => onChange(value.filter((_, j) => j !== i))}>
+            Remove
+          </Button>
+        </div>
+      ))}
+
+      <div className="flex items-end gap-4" style={{ marginTop: 'var(--sp-4)' }}>
+        <Input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              add();
+            }
+          }}
+          placeholder={placeholder}
+          style={{ flex: 1 }}
+        />
+        <Button size="sm" variant="secondary" disabled={!draft.trim()} onClick={add}>
+          Add
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One downloadable file: the stored path, its weight, and drag and drop to
+ * replace it. Reports both the path and the size, because the public page says
+ * how large a download is before anyone starts it.
+ */
+export function FileField({ label, value, size, onChange, hint }) {
+  const set = useCallback((files) => onChange({ file: files[0].url, size: files[0].size ?? 0 }), [onChange]);
+
+  return (
+    <div>
+      <Input label={label} value={value} onChange={(e) => onChange({ file: e.target.value, size: 0 })} hint={hint} />
+
+      <div style={{ marginTop: 'var(--sp-4)' }}>
+        <DropZone
+          compact
+          accept={DOCUMENT_ACCEPT}
+          maxBytes={DOCUMENT_MAX}
+          endpoint="/api/admin/uploads/document"
+          onUploaded={set}
+          label="Drag a PDF here, or click to choose"
+          hint={`PDF only. Up to ${formatBytes(DOCUMENT_MAX)}.`}
+        />
+      </div>
+
+      {value && (
+        <div className="flex items-center gap-4" style={{ marginTop: 'var(--sp-4)' }}>
+          <span style={{ ...EYEBROW, color: 'var(--accent)', flex: 'none' }}>PDF</span>
+          <a
+            href={value}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 truncate"
+            style={{ font: '300 var(--fs-small)/1.4 var(--font-ui)', color: 'var(--bone-300)' }}
+            title={value}
+          >
+            {value}
+          </a>
+          {size > 0 && (
+            <span style={{ font: '300 var(--fs-caption)/1.4 var(--font-ui)', color: 'var(--bone-500)', flex: 'none' }}>
+              {formatBytes(size)}
+            </span>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => onChange({ file: '', size: 0 })}>Clear</Button>
         </div>
       )}
     </div>

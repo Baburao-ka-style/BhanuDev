@@ -48,10 +48,13 @@ the class on the dashboard's shells, so they never reach the public site.
 
 **Lenis** is the one smooth-scroll engine (`client/src/lib/motion.js`): a 1.4s
 duration on an easeOutQuart curve for wheel and programmatic scrolls, with touch
-routed through Lenis too (`syncTouch`), so a swipe glides like a wheel. There is
-no scroll snapping. Lenis loads dynamically inside an effect, which keeps
-`check:render`'s server render away from `window` and keeps it out of first
-paint. Under `prefers-reduced-motion` it is never loaded, and native scrolling is
+routed through Lenis too (`syncTouch`), so a swipe glides like a wheel. On the home page, where every
+section fills the screen, Lenis's snap plugin settles the page onto a section's
+start once scrolling comes to rest near one. It is set to `proximity` with a
+threshold under half a screen, so it never takes the viewport away mid-gesture
+and never traps a section taller than the screen. Lenis loads dynamically inside
+an effect, which keeps `check:render`'s server render away from `window` and
+keeps it out of first paint. Under `prefers-reduced-motion` it is never loaded, and native scrolling is
 left alone.
 
 Everything else is CSS: hover and focus states, the carousel crossfade and its

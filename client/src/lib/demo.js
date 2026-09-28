@@ -325,6 +325,87 @@ const SLIDES = [
   },
 ];
 
+/* The three bays on /expertise. A database row now, so the practice edits them
+   in the dashboard; these stand in when there is no API behind the site. The
+   number each one shows comes from its position in this list. */
+const SERVICES = [
+  {
+    title: 'Turnkey Contracting',
+    body: 'Structural RCC framed structures, complex structural repairs, fabrication, and precision interior civil execution. One accountable team from bare shell to handover.',
+    lines: ['RCC framed structures', 'Complex structural repair', 'Fabrication', 'Interior civil execution'],
+    material: 'Concrete technology carried through from mix design to finished surface.',
+    image: photo('1613490493576-7fde63acd811'),
+  },
+  {
+    title: 'Project Consulting',
+    body: 'Advanced on-site planning, technical guidance for civil works, multi-trade on-site coordination, and BOQ estimation. The drawing is read before it is priced.',
+    lines: ['On-site planning', 'Technical guidance', 'Multi-trade coordination', 'BOQ estimation'],
+    material: 'Sequencing held to the week so trades arrive in the order the build needs.',
+    image: photo('1497366216548-37526070297c'),
+  },
+  {
+    title: 'Engineering and Waterproofing',
+    body: 'Advanced waterproofing solutions applied without breaking existing structures, structural rehabilitation, and long-lasting civil protection.',
+    lines: ['Non-invasive waterproofing', 'Structural rehabilitation', 'Civil protection', 'Membrane systems'],
+    material: 'Advanced systems chosen for structural durability, not for the first inspection.',
+    image: photo('1512917774080-9991f1c4c750'),
+  },
+  {
+    title: 'Interior Fit-Out',
+    body: 'Joinery, stone, flooring and finishes set out against the shell as built rather than as drawn, so the last trade is not the one that finds the discrepancy.',
+    lines: ['Joinery and millwork', 'Stone and tile', 'Flooring systems', 'Finish carpentry'],
+    material: 'Setting out taken off the built shell, so nothing is discovered at the skirting.',
+    image: photo('1586023492125-27b2c045efd7'),
+  },
+  {
+    title: 'Restoration and Retrofit',
+    body: 'Repair of ageing structures, strengthening to current code, and new services threaded through buildings that were never drawn to carry them.',
+    lines: ['Structural strengthening', 'Facade repair', 'Code compliance', 'Services retrofit'],
+    material: 'What can be kept is kept, and replacement is costed as the last resort it is.',
+    image: photo('1604014237800-1c9102c219da'),
+  },
+  {
+    title: 'Services Coordination',
+    body: 'Mechanical, electrical and plumbing routed and clash checked against the frame before anything is cut, chased or cast.',
+    lines: ['MEP routing', 'Clash detection', 'Sleeve and insert planning', 'Commissioning support'],
+    material: 'Every penetration settled on the drawing before it is cut into the slab.',
+    image: photo('1617806118233-18e1de247200'),
+  },
+  {
+    title: 'Facade and Glazing',
+    body: 'Glazing systems, cladding and weather sealing, set out to the frame and water tested in place before the interior behind them is closed up.',
+    lines: ['Glazing systems', 'Cladding', 'Weather sealing', 'Water testing'],
+    material: 'Tested on site, in position, while there is still access to put it right.',
+    image: photo('1600494603989-9650cf6ddd3d'),
+  },
+].map((s, i) => ({
+  id: i + 1,
+  slug: slugOf(s.title),
+  ...s,
+  status: 'published',
+  order: i,
+  createdAt: PUBLISHED,
+  updatedAt: PUBLISHED,
+}));
+
+/* What the About page offers for download. The file itself ships with the
+   frontend (client/public/downloads), so it is there with or without an API. */
+const DOCUMENTS = [
+  {
+    title: 'Company brochure',
+    file: '/downloads/bhanu-enterprise-brochure.pdf',
+    size: 191893,
+  },
+].map((d, i) => ({
+  id: i + 1,
+  slug: slugOf(d.title),
+  ...d,
+  status: 'published',
+  order: i,
+  createdAt: PUBLISHED,
+  updatedAt: PUBLISHED,
+}));
+
 /** Mirrors the server's slugify({ lower: true, strict: true }) for these titles. */
 function slugOf(title) {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -350,6 +431,8 @@ const COLLECTIONS = {
       (!q.get('employmentType') || row.employmentType === q.get('employmentType')),
   },
   slides: { rows: SLIDES, filter: () => true },
+  services: { rows: SERVICES, filter: () => true },
+  documents: { rows: DOCUMENTS, filter: () => true },
 };
 
 /**

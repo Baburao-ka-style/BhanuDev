@@ -15,6 +15,10 @@ import CareersForm from './pages/admin/CareersForm.jsx';
 import Enquiries from './pages/admin/Enquiries.jsx';
 import SlidesList from './pages/admin/SlidesList.jsx';
 import SlideForm from './pages/admin/SlideForm.jsx';
+import ExpertiseList from './pages/admin/ExpertiseList.jsx';
+import ExpertiseForm from './pages/admin/ExpertiseForm.jsx';
+import DocumentsList from './pages/admin/DocumentsList.jsx';
+import DocumentForm from './pages/admin/DocumentForm.jsx';
 
 /** 404, in the public site's palette. */
 function NotFound() {
@@ -70,6 +74,10 @@ export default function App() {
         <Route path="slides/:id" element={<SlideForm />} />
         <Route path="projects" element={<ProjectsList />} />
         <Route path="projects/:id" element={<ProjectForm />} />
+        <Route path="expertise" element={<ExpertiseList />} />
+        <Route path="expertise/:id" element={<ExpertiseForm />} />
+        <Route path="documents" element={<DocumentsList />} />
+        <Route path="documents/:id" element={<DocumentForm />} />
         <Route path="journal" element={<JournalList />} />
         <Route path="journal/:id" element={<JournalForm />} />
         <Route path="careers" element={<CareersList />} />

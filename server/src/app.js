@@ -11,6 +11,8 @@ import { notFound, errorHandler } from './middleware/errors.js';
 import authRoutes from './routes/auth.routes.js';
 import statsRoutes from './routes/stats.routes.js';
 import { publicSlides, adminSlides } from './routes/slides.routes.js';
+import { publicServices, adminServices } from './routes/services.routes.js';
+import { publicDocuments, adminDocuments } from './routes/documents.routes.js';
 import uploadRoutes from './routes/uploads.routes.js';
 import { publicProjects, adminProjects } from './routes/projects.routes.js';
 import { publicBlogs, adminBlogs } from './routes/blogs.routes.js';
@@ -50,6 +52,8 @@ export function createApp() {
   app.use('/api/jobs', publicJobs);
   app.use('/api/enquiries', publicEnquiries);
   app.use('/api/slides', publicSlides);
+  app.use('/api/services', publicServices);
+  app.use('/api/documents', publicDocuments);
 
   app.use('/api/admin/stats', statsRoutes);
   app.use('/api/admin/projects', adminProjects);
@@ -57,6 +61,8 @@ export function createApp() {
   app.use('/api/admin/jobs', adminJobs);
   app.use('/api/admin/enquiries', adminEnquiries);
   app.use('/api/admin/slides', adminSlides);
+  app.use('/api/admin/services', adminServices);
+  app.use('/api/admin/documents', adminDocuments);
   app.use('/api/admin/uploads', uploadRoutes);
 
   app.use(notFound);

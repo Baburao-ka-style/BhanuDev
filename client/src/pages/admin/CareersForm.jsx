@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Input, Loading, Notice, Select, EYEBROW } from '../../components/ds/index.jsx';
-import { AdminHeader, DeleteButton } from '../../components/admin/bits.jsx';
+import { Button, Input, Loading, Notice, Select } from '../../components/ds/index.jsx';
+import { AdminHeader, BulletList, DeleteButton } from '../../components/admin/bits.jsx';
 import { useApi } from '../../lib/useApi.js';
 import { api } from '../../lib/api.js';
 import { employmentLabel } from '../../lib/format.js';
@@ -179,73 +179,5 @@ export default function CareersForm() {
         </aside>
       </div>
     </form>
-  );
-}
-
-/** Ordered list of bullet strings, stored as a JSON array. */
-function BulletList({ label, value, onChange }) {
-  const [draft, setDraft] = useState('');
-
-  const add = () => {
-    const t = draft.trim();
-    if (!t) return;
-    onChange([...value, t]);
-    setDraft('');
-  };
-
-  const move = (i, delta) => {
-    const next = [...value];
-    const j = i + delta;
-    if (j < 0 || j >= next.length) return;
-    [next[i], next[j]] = [next[j], next[i]];
-    onChange(next);
-  };
-
-  return (
-    <div>
-      <div style={{ ...EYEBROW, color: 'var(--bone-400)', marginBottom: 'var(--sp-4)' }}>{label}</div>
-
-      {value.length === 0 && (
-        <p style={{ font: '300 var(--fs-small)/1.5 var(--font-ui)', color: 'var(--bone-500)' }}>
-          No points yet.
-        </p>
-      )}
-
-      {value.map((item, i) => (
-        <div
-          key={`${item}-${i}`}
-          className="flex items-center gap-3"
-          style={{ borderTop: '1px solid var(--line-hairline)', padding: 'var(--sp-3) 0' }}
-        >
-          <span style={{ font: '400 11px/1.7 var(--font-brand)', color: 'var(--accent)' }}>/</span>
-          <span className="flex-1" style={{ font: '300 var(--fs-small)/1.5 var(--font-ui)', color: 'var(--bone-200)' }}>
-            {item}
-          </span>
-          <Button size="sm" variant="ghost" disabled={i === 0} onClick={() => move(i, -1)}>↑</Button>
-          <Button size="sm" variant="ghost" disabled={i === value.length - 1} onClick={() => move(i, 1)}>↓</Button>
-          <Button size="sm" variant="ghost" onClick={() => onChange(value.filter((_, j) => j !== i))}>
-            Remove
-          </Button>
-        </div>
-      ))}
-
-      <div className="flex items-end gap-4" style={{ marginTop: 'var(--sp-4)' }}>
-        <Input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              add();
-            }
-          }}
-          placeholder="Add a point"
-          style={{ flex: 1 }}
-        />
-        <Button size="sm" variant="secondary" disabled={!draft.trim()} onClick={add}>
-          Add
-        </Button>
-      </div>
-    </div>
   );
 }

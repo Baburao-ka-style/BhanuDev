@@ -33,6 +33,51 @@ model Slide {
   @@map("slides")
 }
 
+/// One service bay: the three capability chapters on /expertise, and the cards
+/// that open them on the home page. The number a bay shows (01, 02, 03) comes
+/// from its position in the published list rather than from a stored field, so
+/// deleting one never leaves a gap for someone to tidy up by hand.
+model Service {
+  id        Int           @id @default(autoincrement())
+  title     String        @db.VarChar(200)
+  slug      String        @unique @db.VarChar(200)
+  body      String        @db.Text
+  /// The short capability list under the copy, as a JSON array of strings.
+  lines     Json
+  /// One italic line about the material or the method, closing the bay.
+  material  String        @default("") @db.VarChar(500)
+  image     String        @default("") @db.VarChar(1000)
+  status    ContentStatus @default(draft)
+  /// `order` is reserved in SQL, so the column is named sort_order
+  order     Int           @default(0) @map("sort_order")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, order])
+  @@map("services")
+}
+
+/// A file offered for download on the site: the brochure, a company profile.
+/// A record like any other, so the practice can replace one without a deploy.
+/// `file` is whatever the upload endpoint returned (/uploads/...), or a path
+/// that ships with the frontend (/downloads/...).
+model Document {
+  id        Int           @id @default(autoincrement())
+  title     String        @db.VarChar(200)
+  slug      String        @unique @db.VarChar(200)
+  file      String        @db.VarChar(1000)
+  /// Bytes, so the page can say how heavy a download is before it starts.
+  size      Int           @default(0)
+  status    ContentStatus @default(draft)
+  /// `order` is reserved in SQL, so the column is named sort_order
+  order     Int           @default(0) @map("sort_order")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, order])
+  @@map("documents")
+}
+
 enum ContentStatus {
   draft
   published
