@@ -2387,6 +2387,36 @@ const PILL_NAV = [
   ...NAV.filter((v) => !v.secondary && v.to !== '/projects' && v.to !== '/expertise'),
 ];
 
+/**
+ * The practice's mark, from logo/Icon/Logo Trace-03.svg.
+ *
+ * Inline rather than an <img>, so it takes the ink around it through
+ * currentColor: the pill goes transparent at rest over whatever the hero is
+ * showing, and a flat file could not follow that. It also saves a request for
+ * something smaller than its own headers.
+ *
+ * The supplied artwork is drawn on a 444 x 276 canvas with the mark occupying
+ * the middle third, so the viewBox here is cropped to the paths' own bounds
+ * and the glyph fills the space it is given. The 26 MB PNG beside it is the
+ * same artwork at print size; at 20 px on a page this is the same picture for
+ * a thousandth of the weight.
+ *
+ * currentColor rather than a fill, so the colour stays with the caller: the
+ * pill asks for the brand cyan, and anywhere the mark has to sit on velvet it
+ * can ask for cream instead without a second copy of the paths.
+ */
+function LogoMark({ className = '' }) {
+  return (
+    <svg viewBox="130 67 172 145" className={className} fill="currentColor" aria-hidden="true" focusable="false">
+      <path d="M130.21,67.7h34.04c0,0,22.43,1,22.43,19.22v27.54c0,0-1.3,15.13-19.77,18.43c-18.92,0-36.79,0-36.79,0S130.01,67.9,130.21,67.7z" />
+      <path d="M130.11,147.51h34.04c0,0,22.43,0.98,22.43,18.78v26.92c0,0-1.3,14.78-19.77,18.01c-18.92,0-36.69,0-36.69,0S129.91,147.7,130.11,147.51z" />
+      <path d="M301.91,67.7v65.48h-75.69V91.03c0,0-1.7-19.02,21.73-23.13L301.91,67.7z" />
+      <path d="M301.91,211.47v-63.95h-75.69v41.17c0,0-1.7,18.58,21.73,22.59L301.91,211.47z" />
+      <path d="M194.63,67.6h23.88c0,0-6.01,6.21-7.01,16.82c-0.1,41.55,0,108.93,0,108.93s0.4,10.41,6.51,17.82c-23.43,0.2-23.43,0.2-23.43,0.2s6.71-8.81,6.91-17.62c0.2-8.81,0-28.23,0-28.23s-0.3-14.72-14.42-25.23c0,0,12.31-7.01,14.32-23.83c0.1-21.33,0.1-32.04,0.1-32.04S201.34,76.71,194.63,67.6z" />
+    </svg>
+  );
+}
+
 const PILL_LABEL =
   'font-sans text-[11px] font-medium uppercase tracking-[0.18em] whitespace-nowrap [text-shadow:0_1px_0_rgba(255,253,248,0.95)]';
 
@@ -2398,8 +2428,12 @@ const PILL_CARD_LABEL = 'font-sans text-[10px] font-medium uppercase leading-[1.
 // bottom of the frame, not the top, where the pill floats. A cream halo rather
 // than the open pill's 1px emboss, so velvet type keeps an edge whatever the
 // photograph underneath is doing.
+// Semibold, where the pill's own links are medium. The collapsed label stands
+// on the page with no ground behind it, so it carries weight the open pill
+// gets from its material instead. 600 is requested in index.html; without
+// that the browser would synthesise it and thicken the letterforms unevenly.
 const PILL_LABEL_BARE =
-  'font-sans text-[11px] font-medium uppercase tracking-[0.18em] whitespace-nowrap [text-shadow:0_0_14px_rgba(255,253,248,0.95),0_0_5px_rgba(255,253,248,0.9),0_1px_0_rgba(255,253,248,0.95)]';
+  'font-sans text-[11px] font-semibold uppercase tracking-[0.18em] whitespace-nowrap [text-shadow:0_0_14px_rgba(255,253,248,0.95),0_0_5px_rgba(255,253,248,0.9),0_1px_0_rgba(255,253,248,0.95)]';
 
 /**
  * The navigation pill. It floats centred over the page with no bar behind it:
@@ -2519,8 +2553,8 @@ function PillNav({ pathname, services }) {
         <div
           className={`relative isolate min-h-14 overflow-hidden border transition-[width,max-height,border-radius,box-shadow,border-color,backdrop-filter] duration-[550ms] ease-[cubic-bezier(0.34,1.3,0.64,1)] ${
             open
-              ? 'w-[min(86vw,320px)] max-h-96 rounded-[28px] backdrop-blur-md border-luxury-linen/70 shadow-[0_2px_4px_rgba(28,26,23,0.05),0_10px_22px_rgba(28,26,23,0.09),0_22px_44px_rgba(28,26,23,0.07)] sm:w-[min(94vw,500px)] sm:max-h-14 sm:rounded-full'
-              : 'w-[168px] max-h-14 rounded-full border-luxury-linen/25 shadow-none backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:border-luxury-linen/45 [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-md'
+              ? 'w-[min(86vw,320px)] max-h-96 rounded-[28px] backdrop-blur-md border-luxury-linen/70 shadow-[0_2px_4px_rgba(28,26,23,0.05),0_10px_22px_rgba(28,26,23,0.09),0_22px_44px_rgba(28,26,23,0.07)] sm:w-[min(94vw,548px)] sm:max-h-14 sm:rounded-full'
+              : 'w-[200px] max-h-14 rounded-full border-luxury-linen/25 shadow-none backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:border-luxury-linen/45 [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-md'
           }`}
         >
           {/* Material: the cream ground, a lit top edge, one warm specular that
@@ -2552,6 +2586,26 @@ function PillNav({ pathname, services }) {
           {/* Collapsed: the page you are on, swapped through a blur when the
               route changes. Decorative, because the links below carry the
               accessible navigation whether or not they are visible. */}
+          {/* The mark, in the brand's own cyan: the one colour on the site
+              that is not from the luxury palette.
+
+              Its own layer, on the left, and outside everything that fades.
+              It used to sit beside the collapsed page name, which meant it
+              went with it when the pill opened; the practice's mark is the
+              one thing in here that belongs to the pill rather than to a
+              state of it, so it stays put through both.
+
+              Pinned to the top fourteen rather than to the whole box, because
+              on a phone the open pill grows downward into a card and the mark
+              belongs on its header line, not centred down the side of it.
+
+              The halo is heavier than the label's: cyan on a pale photograph
+              has less contrast to lose than velvet does, and at rest the pill
+              has no ground of its own to sit the mark on. */}
+          <span aria-hidden="true" className="pointer-events-none absolute left-5 top-0 flex h-14 items-center">
+            <LogoMark className="h-[18px] w-[21px] shrink-0 text-brand [filter:drop-shadow(0_0_3px_rgba(255,253,248,1))_drop-shadow(0_0_12px_rgba(255,253,248,0.95))_drop-shadow(0_1px_0_rgba(255,253,248,0.9))]" />
+          </span>
+
           <span
             aria-hidden="true"
             className={`pointer-events-none absolute inset-x-0 top-0 grid h-14 place-items-center transition-opacity duration-300 ${open ? 'opacity-0' : 'opacity-100'}`}
@@ -2565,7 +2619,10 @@ function PillNav({ pathname, services }) {
             // what opened gaps once there were five of them rather than six.
             // (Naming the other utility here would be enough for Tailwind's
             // scanner to emit it, comment or not.)
-            className={`relative z-10 flex flex-col gap-1 p-2 transition-opacity duration-300 sm:h-14 sm:flex-row sm:items-center sm:justify-center sm:gap-0 sm:p-0 sm:px-2 ${
+            // pt-14 on a phone and pl-10 on a wider screen: the mark holds
+            // the top left of the box in both, and neither the stacked items
+            // nor the row may run underneath it.
+            className={`relative z-10 flex flex-col gap-1 p-2 pt-14 transition-opacity duration-300 sm:h-14 sm:flex-row sm:items-center sm:justify-center sm:gap-0 sm:p-0 sm:pl-10 sm:pr-2 ${
               open ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >

@@ -28,6 +28,13 @@ export default {
         },
         // Form errors only. A warm rust, so an error still belongs to the palette.
         danger: '#8C3A2E',
+
+        // The practice's mark, and nothing else. The logo is drawn in this
+        // cyan (logo/Icon/Logo Trace-03.svg) and it is the one colour on the
+        // site that does not come from the luxury palette, because it is not
+        // a design choice: it is the brand's own. Do not reach for it to
+        // accent anything.
+        brand: '#00ADFC',
       },
 
       fontFamily: {
