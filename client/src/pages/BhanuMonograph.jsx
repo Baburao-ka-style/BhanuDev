@@ -131,6 +131,9 @@ const BTN_SOLID =
 
 const FILTER = `${T.nav} border-b border-transparent pb-1 text-luxury-velvet/65 transition-colors duration-[380ms] hover:text-luxury-velvet aria-pressed:border-luxury-velvet aria-pressed:text-luxury-velvet`;
 
+// The portfolio's chips, which sit on a photograph rather than on cream.
+const FILTER_ON_PLATE = `${T.nav} border-b border-transparent pb-1 text-luxury-cream/65 transition-colors duration-[380ms] hover:text-luxury-cream aria-pressed:border-luxury-cream aria-pressed:text-luxury-cream`;
+
 const BACK_LINK = `${T.nav} ${TLINK} ${MID} inline-flex items-center gap-2`;
 
 const PROSE_P = `mb-6 last:mb-0 ${MID} ${T.lede}`;
@@ -1533,21 +1536,70 @@ function PortfolioView() {
 
   const ratios = ['aspect-[4/5]', 'aspect-[4/3]', 'aspect-[3/4]'];
 
+  // What stands behind the title, and what changes when a chip is pressed: the
+  // cover of the first project in whatever is on screen. Taken from the shown
+  // list rather than from a table of one image per discipline, so a discipline
+  // added in the dashboard arrives with a picture already, and pressing All
+  // goes back to the newest work rather than to a stand-in.
+  //
+  // It holds its last good value while a filter with no photograph is chosen,
+  // which is steadier than the banner emptying under the heading.
+  const banner = useMemo(
+    () => shown.find((p) => p.coverImage)?.coverImage || projects.find((p) => p.coverImage)?.coverImage || '',
+    [shown, projects],
+  );
+
   return (
-    <div className={`animate-rise ${GUTTER} pt-28 lg:pt-36`}>
-      <h1 className={`${T.d1} max-w-[18ch]`}>Built work, plate by plate.</h1>
+    <div className="animate-rise">
+      {/* The title sits on the work rather than above it. The photograph is
+          full bleed and the heading rides over it, so the page opens on the
+          discipline being looked at.
 
-      {categories.length > 1 && (
-        <div className="mt-16 flex flex-wrap items-center gap-x-10 gap-y-4 border-b border-luxury-linen pb-6">
-          {categories.map((c) => (
-            <button key={c} type="button" onClick={() => setFilter(c)} aria-pressed={filter === c} className={FILTER}>
-              {c}
-            </button>
-          ))}
+          Ink is cream over a velvet scrim rather than the page's velvet: a
+          cover can be any photograph, and only a scrim of our own guarantees
+          the contrast. */}
+      <header className="relative isolate">
+        <div className="absolute inset-0 -z-10 bg-luxury-velvet">
+          {banner && (
+            <img
+              key={banner}
+              src={banner}
+              alt=""
+              loading="eager"
+              decoding="async"
+              className="h-full w-full animate-fade object-cover object-center opacity-60"
+            />
+          )}
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 bg-linear-to-t from-luxury-velvet via-luxury-velvet/55 to-luxury-velvet/35"
+          />
         </div>
-      )}
 
-      <div className="mt-16 lg:mt-20">
+        <div className={`${GUTTER} flex min-h-[52svh] flex-col justify-end pb-12 pt-36 lg:min-h-[58svh] lg:pt-44`}>
+          <h1 className={`${T.d1} max-w-[18ch] text-luxury-cream`}>Built work, plate by plate.</h1>
+
+          {categories.length > 1 && (
+            <div className="mt-12 flex flex-wrap items-center gap-x-10 gap-y-4">
+              {categories.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setFilter(c)}
+                  aria-pressed={filter === c}
+                  className={FILTER_ON_PLATE}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
+
+      <div className={`${GUTTER} pt-16 lg:pt-20`}>
+
+      <div>
         {loading && <Loading label="Loading the work" />}
         {error && <Failed error={error} onRetry={reload} />}
         {!loading && !error && projects.length === 0 && (
@@ -1601,9 +1653,10 @@ function PortfolioView() {
         )}
       </div>
 
-      <p className={`${SOFT} mt-20 max-w-[62ch] text-[0.8125rem] leading-[1.8]`}>
-        Records without an uploaded image show a tonal plate. Upload one in the dashboard to replace it.
-      </p>
+        <p className={`${SOFT} mt-20 max-w-[62ch] text-[0.8125rem] leading-[1.8]`}>
+          Records without an uploaded image show a tonal plate. Upload one in the dashboard to replace it.
+        </p>
+      </div>
     </div>
   );
 }
@@ -2854,6 +2907,59 @@ export default function BhanuMonograph() {
 
   useSmoothScroll();
 
+  // The way in: the wordmark over the whole screen, pushed through to enter.
+  //
+  // It is an overlay that holds the page still underneath, so once it is done
+  // it unmounts and leaves nothing above the landing page: the reader arrives
+  // at the top of the site rather than part way down it.
+  //
+  // Only on a first arrival at the home page, and only in this tab. Not to
+  // ration it, but because it is a door: coming back to the home page from
+  // About is not arriving at the site, and being shown the door again on the
+  // way through the house would be absurd. The flag is written when the
+  // gesture completes and when any other route is opened.
+  //
+  // Decided on the first render rather than in an effect, so the hero is never
+  // painted and then covered.
+  const [entered, setEntered] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    if (prefersReducedMotion()) return true;
+    try {
+      return window.sessionStorage.getItem('bhm.entered') === '1';
+    } catch {
+      // Private browsing can throw on access alone. Showing the door twice is
+      // a smaller fault than a page that does not render.
+      return false;
+    }
+  });
+
+  const markEntered = useCallback(() => {
+    setEntered(true);
+    try { window.sessionStorage.setItem('bhm.entered', '1'); } catch { /* not worth failing over */ }
+  }, []);
+
+  // Opening any other route is its own way in, so the door is not shown after.
+  useEffect(() => {
+    if (path !== '/' && !entered) markEntered();
+  }, [path, entered, markEntered]);
+
+  const intro = path === '/' && !entered;
+
+  // Loaded the way every other heavy piece here is, so it stays out of the
+  // main bundle and out of the server render: an intro in the SSR output is a
+  // screen of markup to scroll past before the page has decided to show it.
+  const [IntroReveal, setIntroReveal] = useState(null);
+  useEffect(() => {
+    if (!intro || IntroReveal) return undefined;
+    let alive = true;
+    import('../components/intro/IntroReveal.jsx')
+      .then((m) => { if (alive) setIntroReveal(() => m.default); })
+      // Without the chunk the page opens on the hero, which is where it opened
+      // before any of this existed.
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [intro, IntroReveal]);
+
   // One fetch for the bays, shared by the three places that render them: the
   // home page's services section, the expertise page, and the pill's Expertise
   // menu. Fetching it here rather than in each of them keeps it to one request.
@@ -2888,6 +2994,7 @@ export default function BhanuMonograph() {
 
   return (
     <div id="bhm-root" className="min-h-dvh bg-luxury-cream font-sans font-light text-luxury-velvet">
+      {intro && IntroReveal && <IntroReveal onDone={markEntered} />}
       <PillNav pathname={path} services={services} />
       {/* key remounts on route change so the mount fade runs each time. There is
           no header bar to clear: the pill floats over the page, and each view's
