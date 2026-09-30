@@ -50,11 +50,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 
 import { api } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
-import { CONTACT } from '../lib/contact.js';
+import { CONTACT, WHATSAPP_HREF } from '../lib/contact.js';
 import { formatBytes } from '../lib/format.js';
 import { prefersReducedMotion, scrollToHash, scrollToTop, useScrollLock, useSectionSnap, useSmoothScroll } from '../lib/motion.js';
 
@@ -105,8 +105,13 @@ const T = {
 // gutter to sit 2vw off the edge, near the edge the full-bleed work row keeps
 // below it. The measure stays with each heading, in ch, so every one keeps its
 // own line breaks at any size.
-const HOME_HEADING =
-  'font-serif font-light text-[clamp(1.8rem,3.3vw,2.8rem)] leading-[1.1] tracking-[-0.014em] text-balance -ml-[6vw]';
+const HOME_HEADING_TYPE =
+  'font-serif font-light text-[clamp(1.8rem,3.3vw,2.8rem)] leading-[1.1] tracking-[-0.014em] text-balance';
+
+// The pull out of the gutter belongs to a heading that runs the width of the
+// page. One sitting in a column of its own keeps the type and drops the pull,
+// or it hangs out over whatever shares the row with it.
+const HOME_HEADING = `${HOME_HEADING_TYPE} -ml-[6vw]`;
 
 // Ink. /65 keeps small text above 4.5:1 on both creams.
 const INK = 'text-luxury-velvet';
@@ -183,6 +188,7 @@ const STOCK = {
     '07': 'https://images.unsplash.com/photo-1600494603989-9650cf6ddd3d?auto=format&fit=crop&w=2000&q=80',
   },
   careers: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=2000&q=80',
+  about: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2000&q=80',
   // What a discipline's menu card shows until the real projects arrive, and
   // for any discipline that has none with a photograph of its own.
   disciplines: {
@@ -202,16 +208,23 @@ const COUNT_WORDS = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: '
 
 /* The capability index behind the three service lines. Static brand copy: the
    schema has no model for it, so it claims no records. */
+/* Each capability keeps the line it has always had, and gains a short field
+   name to head it on the timeline. No dates: these are things the practice can
+   do, not things that happened on a day, and it publishes no chronology for
+   them. A year in that slot would be a year somebody made up. */
 const SKILLS = [
-  'Reinforced concrete and RCC framing',
-  'Structural repair and rehabilitation',
-  'Advanced waterproofing systems',
-  'Metal fabrication',
-  'Stone selection, cutting and honing',
-  'Joinery and veneer sequencing',
-  'Multi-trade site coordination',
-  'BOQ estimation and budget control',
+  { id: 'concrete', label: 'Concrete', line: 'Reinforced concrete and RCC framing' },
+  { id: 'repair', label: 'Repair', line: 'Structural repair and rehabilitation' },
+  { id: 'waterproofing', label: 'Waterproofing', line: 'Advanced waterproofing systems' },
+  { id: 'metal', label: 'Metal', line: 'Metal fabrication' },
+  { id: 'stone', label: 'Stone', line: 'Stone selection, cutting and honing' },
+  { id: 'joinery', label: 'Joinery', line: 'Joinery and veneer sequencing' },
+  { id: 'coordination', label: 'Coordination', line: 'Multi-trade site coordination' },
+  { id: 'cost', label: 'Cost', line: 'BOQ estimation and budget control' },
 ];
+
+const SKILLS_LEDE =
+  'Nothing on this list is subcontracted out and supervised from a distance. Our own people hold the trowel, the drawing and the programme.';
 
 /* -------------------------------------------------------------- primitives */
 
@@ -1092,16 +1105,28 @@ function ServicesSection({ services, loading, error }) {
                   tabIndex={copy === 1 ? undefined : -1}
                   className="group block h-full border border-luxury-linen bg-luxury-creamSoft p-2"
                 >
-                  <Plate
-                    src={bay.image || STOCK.bays[bayNumber(i)]}
-                    label={tx(bay.title)}
-                    tone={i}
-                    ratio="aspect-[4/3]"
-                    bare
-                  />
+                  {/* At rest the card is a photograph and a name. The line
+                      about the bay rides up over the plate on hover, rather
+                      than growing the card downward: these sit in one flex
+                      row, so a card that got taller would take the whole rail
+                      and every other card with it.
+
+                      A touch screen cannot hover, so there it simply stays
+                      open, and keyboard focus on the card opens it too. */}
+                  <div className="relative overflow-hidden">
+                    <Plate
+                      src={bay.image || STOCK.bays[bayNumber(i)]}
+                      label={tx(bay.title)}
+                      tone={i}
+                      ratio="aspect-[4/3]"
+                      bare
+                    />
+                    <div className="absolute inset-x-0 bottom-0 translate-y-full bg-luxury-velvet/90 px-4 py-4 transition-transform duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0 group-focus-visible:translate-y-0 [@media(hover:none)]:translate-y-0">
+                      <p className="line-clamp-4 text-[0.8125rem] leading-[1.7] text-luxury-cream">{tx(bay.body)}</p>
+                    </div>
+                  </div>
                   <div className="px-3 pb-3 pt-4">
                     <h3 className={T.d4}><span className={TLINK}>{tx(bay.title)}</span></h3>
-                    <p className={`${SOFT} mt-2 line-clamp-2 text-[0.875rem] leading-[1.7]`}>{tx(bay.body)}</p>
                   </div>
                 </Link>
               </article>
@@ -1116,95 +1141,331 @@ function ServicesSection({ services, loading, error }) {
 
 /* Skills. A split: the two figures carry the left column, the capability index
    the right. Neither cards nor full-width rows. */
+/* What we carry, in two parts: a screen that states it, and the index itself
+   travelling past on a timeline.
+
+   The timeline is a sticky run several screens tall driven by GSAP, imported
+   dynamically the way the gallery and Lenis are, so gsap, ScrollTrigger and
+   SplitText stay out of the main bundle and never reach the SSR pass. Until
+   the chunk lands, and on a server render, the same capabilities are listed
+   plainly underneath. A reader who has asked for reduced motion gets the
+   timeline with its states already resolved rather than a run of scrubbed
+   animations, which the component handles itself.
+
+   The run carries no data-snap. It is deliberately taller than a screen and
+   pinned, and a snap point inside it would fight the scrub that drives it. */
 function SkillsSection({ published }) {
   const years = new Date().getFullYear() - CONTACT.established;
+  const [Timeline, setTimeline] = useState(null);
+  // Read on the first render, not in an effect, so the component is built with
+  // the right behaviour rather than switching to it a frame later.
+  const [reduced] = useState(prefersReducedMotion);
+
+  useEffect(() => {
+    let alive = true;
+    import('../components/timeline/SkillsTimeline.jsx')
+      .then((m) => { if (alive) setTimeline(() => m.default); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
   return (
-    <section data-snap className={`${SECTION_FULL} bg-luxury-cream`}>
-      <div className="grid gap-16 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
-        <div>
-          <h2 className={`${HOME_HEADING} max-w-[16ch]`}>What we carry ourselves.</h2>
-          <div className="mt-16 grid gap-12 sm:grid-cols-2 lg:grid-cols-1">
-            <div>
-              <span className={`${T.num} ${INK} block`}>{years}</span>
-              <p className={`${SOFT} mt-4 max-w-[24ch] text-[0.9375rem] leading-[1.7]`}>
-                Years continuously on site, since {CONTACT.established}.
-              </p>
-            </div>
-            <div>
-              <span className={`${T.num} ${INK} block`}>{published}</span>
-              <p className={`${SOFT} mt-4 max-w-[24ch] text-[0.9375rem] leading-[1.7]`}>
-                Projects published, every one managed in the studio dashboard.
-              </p>
+    <>
+      {/* The plain version, and the only one a server render or a browser
+          without the chunk ever sees. Once the timeline is in, it is the
+          section: the heading, the two figures and the capabilities all
+          travel in the run, so keeping this above it would state everything
+          twice. */}
+      {!Timeline && (
+      <section data-snap className={`${SECTION_FULL} bg-luxury-cream`}>
+        <div className="grid gap-16 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
+          <div>
+            <h2 className={`${HOME_HEADING} max-w-[16ch]`}>What we carry ourselves.</h2>
+            <div className="mt-16 grid gap-12 sm:grid-cols-2 lg:grid-cols-1">
+              <div>
+                <span className={`${T.num} ${INK} block`}>{years}</span>
+                <p className={`${SOFT} mt-4 max-w-[24ch] text-[0.9375rem] leading-[1.7]`}>
+                  Years continuously on site, since {CONTACT.established}.
+                </p>
+              </div>
+              <div>
+                <span className={`${T.num} ${INK} block`}>{published}</span>
+                <p className={`${SOFT} mt-4 max-w-[24ch] text-[0.9375rem] leading-[1.7]`}>
+                  Projects published, every one managed in the studio dashboard.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="lg:pt-4">
-          <p className={`${MID} ${T.lede} max-w-[52ch]`}>
-            Nothing on this list is subcontracted out and supervised from a distance. Our own people
-            hold the trowel, the drawing and the programme.
-          </p>
-          <ul className="mt-14 grid gap-x-14 sm:grid-cols-2">
-            {SKILLS.map((skill) => (
-              <li key={skill} className={`${INK} border-b border-luxury-linen py-5 text-[0.9375rem]`}>
-                {skill}
-              </li>
-            ))}
-          </ul>
+          <div className="lg:pt-4">
+            <p className={`${MID} ${T.lede} max-w-[52ch]`}>{SKILLS_LEDE}</p>
+
+            <ul className="mt-14 grid gap-x-14 sm:grid-cols-2">
+              {SKILLS.map((skill) => (
+                <li key={skill.id} className={`${INK} border-b border-luxury-linen py-5 text-[0.9375rem]`}>
+                  {skill.line}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+      )}
+
+      {Timeline && (
+        <Timeline
+          items={SKILLS}
+          title="What we carry ourselves."
+          stats={[
+            { value: years, label: `Years continuously on site, since ${CONTACT.established}.` },
+            { value: published, label: 'Projects published, every one managed in the studio dashboard.' },
+          ]}
+          image={STOCK.careers}
+          imageAlt="Work in progress on one of our sites"
+          lede={SKILLS_LEDE}
+          reduced={reduced}
+        />
+      )}
+    </>
+  );
+}
+
+/* The practice: half a screen of photograph over half a screen of why.
+
+   Stacked rather than side by side, so the picture keeps the full width of the
+   page and the text underneath can use it too. Inside the lower half the
+   heading and the copy take a column each, because a band half a screen tall
+   has width to spare and not much height, and a single measure running down it
+   would run out of room before the buttons did.
+
+   Below md the halves stop being halves: the picture takes a fixed share of
+   the screen and the text takes what it needs, since two exact halves of a
+   phone leave the copy nowhere to go. */
+function AboutSection() {
+  return (
+    <section
+      data-snap
+      className="flex min-h-svh flex-col bg-luxury-creamSoft md:h-svh"
+    >
+      {/* Three fifths of the screen, centred, so the picture sits as a plate on
+          the page rather than as a band across it. Wider on a phone, where
+          three fifths of the width is a column too narrow to read a room in. */}
+      <div className="relative mx-auto h-[38svh] w-[82vw] shrink-0 overflow-hidden bg-luxury-travertine md:h-1/2 md:w-[60vw]">
+        <img
+          src={STOCK.about}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+      </div>
+
+      <div className="flex w-full flex-col justify-center px-section py-[5svh] md:h-1/2 md:py-0">
+        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-20">
+          <h2 className={`${HOME_HEADING_TYPE} max-w-[18ch]`}>The practice behind the work.</h2>
+
+          <div>
+            <p className={`${MID} ${T.body} max-w-[54ch]`}>
+              An architect resolves a room on paper. Somebody has to hold that resolution while the
+              building argues with it. We take the drawing set, survey what is really there, and
+              carry the design through demolition, structure, services and finish without letting it
+              drift.
+            </p>
+            <p className={`${SOFT} ${T.body} mt-5 max-w-[54ch]`}>
+              Our own supervisors run the site, so accountability never fragments across vendors.
+            </p>
+
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Link to="/about" className={`${T.nav} ${BTN_OUTLINE}`}>
+                About the practice
+                <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
+              </Link>
+              <Link to="/careers" className={`${T.nav} ${BTN_OUTLINE}`}>
+                Join us
+                <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-/* Journal. Full-width text rows, so the journal reads as writing rather than
-   as another card grid. */
-function BlogsSection() {
-  const { data, error, loading, reload } = useApi('/blogs?limit=3');
-  const items = data?.items ?? [];
+/* Clients, as a marquee.
+
+   Driven by the client field on published projects, the same way every other
+   section on this page is driven by its records. Nothing here is typed into
+   the markup: a clients strip is a claim about who the practice has worked
+   for, and a name invented to fill a row is a claim that is not true.
+
+   "Private client" and the like are filtered out. They are legitimate values
+   of the field and the dashboard should go on accepting them, but they are a
+   way of declining to name the client, so a row of them is not a client list.
+
+   There are no logos because there is nowhere to keep one. The model has a
+   client name and no client mark, and an uploaded logo would need a column, a
+   migration and a field in the project form. Each card carries a monogram of
+   the name instead, set in the same serif as everything else, which is a mark
+   the data can actually produce. */
+const CLIENT_PLACEHOLDERS = new Set(['private client', 'private', 'confidential', 'undisclosed']);
+
+// Card width and the gap-free border are one number, because the track's
+// travel is computed from it rather than measured off the DOM.
+const CLIENT_CARD_REM = 18;
+
+const initialsOf = (name) => name
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((word) => word[0])
+  .join('')
+  .toUpperCase();
+
+/* One row of the marquee.
+ *
+ * The track repeats the set until it is at least one set wider than the screen
+ * it has to cross, then travels exactly one set and restarts. Repeating twice
+ * regardless, which is the usual shortcut, only works when two sets happen to
+ * be wider than the viewport; three cards are 864px and a laptop is not.
+ *
+ * Under reduced motion the whole device collapses to a plain scrollable row.
+ * The global rule in index.css would otherwise force the animation to its last
+ * frame and park the track one set to the left. */
+function MarqueeRow({ clients, back = false, reduced }) {
+  const frame = useRef(null);
+  const [copies, setCopies] = useState(2);
+
+  const setRem = clients.length * CLIENT_CARD_REM;
+
+  useEffect(() => {
+    if (reduced) return undefined;
+    const el = frame.current;
+    if (!el || clients.length === 0) return undefined;
+
+    const measure = () => {
+      const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const setPx = setRem * root;
+      if (setPx <= 0) return;
+      setCopies(Math.max(2, Math.ceil(el.clientWidth / setPx) + 1));
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [clients.length, setRem, reduced]);
+
+  if (clients.length === 0) return null;
+
+  const cards = [];
+  for (let copy = 0; copy < (reduced ? 1 : copies); copy += 1) {
+    for (const client of clients) {
+      cards.push(
+        <div
+          key={`${copy}-${client.name}`}
+          aria-hidden={copy === 0 ? undefined : true}
+          className="flex w-[18rem] shrink-0 items-center gap-5 border-r border-luxury-linen px-8 py-9"
+        >
+          {/* The mark the data can produce: the client's initials, set as type
+              rather than drawn as a logo nobody supplied. */}
+          <span
+            aria-hidden="true"
+            className="grid h-12 w-12 shrink-0 place-items-center border border-luxury-velvet/20 bg-luxury-creamSoft font-serif text-[1.0625rem] font-light tracking-[0.06em] text-luxury-velvet"
+          >
+            {initialsOf(client.name)}
+          </span>
+          <span className="min-w-0">
+            <span className={`${T.d4} ${INK} block truncate`}>{client.name}</span>
+            {client.meta && <span className={`${T.meta} ${SOFT} mt-2 block truncate`}>{client.meta}</span>}
+          </span>
+        </div>,
+      );
+    }
+  }
 
   return (
-    <section data-snap className={`${SECTION_FULL} bg-luxury-creamSoft`}>
-      <h2 className={`${HOME_HEADING} max-w-[24ch]`}>Notes from the site.</h2>
+    <div
+      ref={frame}
+      className={`group flex bg-luxury-cream ${reduced ? 'overflow-x-auto' : 'overflow-hidden'}`}
+    >
+      <div
+        style={{
+          '--marquee-set': `${setRem}rem`,
+          '--marquee-duration': `${Math.max(24, clients.length * 9)}s`,
+        }}
+        className={`flex w-max ${
+          reduced ? '' : `${back ? 'animate-marquee-back' : 'animate-marquee'} group-hover:[animation-play-state:paused]`
+        }`}
+      >
+        {cards}
+      </div>
+    </div>
+  );
+}
 
-      <div className="mt-16 lg:mt-20">
-        {loading && <Loading label="Loading the journal" />}
-        {error && <Failed error={error} onRetry={reload} />}
-        {!loading && !error && items.length === 0 && (
-          <Empty>Nothing published yet. New entries appear here as they are written.</Empty>
-        )}
+function ClientsMarquee({ projects, loading, error }) {
+  const [reduced] = useState(prefersReducedMotion);
 
-        {items.length > 0 && (
-          <div className="border-t border-luxury-linen">
-            {items.map((post) => (
-              <Link
-                key={post.id}
-                to={`/journal/${post.slug}`}
-                className="group grid w-full gap-4 border-b border-luxury-linen py-10 text-left lg:grid-cols-[0.9fr_1.4fr_auto] lg:items-baseline lg:gap-16"
-              >
-                <h3 className={T.d3}><span className={TLINK}>{tx(post.title)}</span></h3>
-                <p className={`${SOFT} ${T.body} max-w-[56ch]`}>{tx(post.excerpt)}</p>
-                <span className={`${SOFT} text-[0.8125rem] lg:text-right`}>
-                  {[tx(post.kind), post.publishedAt ? formatDate(post.publishedAt) : null].filter(Boolean).join('. ')}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
+  const clients = useMemo(() => {
+    const seen = new Map();
+    for (const p of projects) {
+      const name = tx(p.client ?? '').trim();
+      if (!name || CLIENT_PLACEHOLDERS.has(name.toLowerCase())) continue;
+      if (seen.has(name)) continue;
+      seen.set(name, { name, meta: [p.discipline, p.location].filter(Boolean).map(tx).join('. ') });
+    }
+    return [...seen.values()];
+  }, [projects]);
+
+  // Two rows only once each can hold its own; below that one row reads better
+  // than a short row above an even shorter one.
+  const half = Math.ceil(clients.length / 2);
+  const rows = clients.length >= 6 ? [clients.slice(0, half), clients.slice(half)] : [clients];
+
+  return (
+    <section data-snap className="flex min-h-svh flex-col bg-luxury-cream md:h-svh">
+      {/* Top half: who the work was for. */}
+      <div className="flex flex-col justify-center px-section py-[5svh] md:h-1/2 md:py-0">
+        <h2 className={`${HOME_HEADING} max-w-[24ch]`}>Who we build for.</h2>
+
+        <div className="mt-8">
+          {loading && <Loading label="Loading the client list" />}
+          {error && <Failed error={error} />}
+          {!loading && !error && clients.length === 0 && (
+            <Empty>
+              No client is named yet. Fill in the client field on a project in the dashboard and it
+              appears here.
+            </Empty>
+          )}
+
+          {clients.length > 0 && (
+            <div className="-mx-section flex flex-col gap-px bg-luxury-linen/60">
+              {rows.map((row, i) => (
+                <MarqueeRow key={i} clients={row} back={i % 2 === 1} reduced={reduced} />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
-      {items.length > 0 && (
-        <Link to="/journal" className={`${T.nav} ${BTN_OUTLINE} mt-16`}>
-          Read the journal
+      {/* Bottom half: the page has said everything it has to say, so it asks.
+          The line and the button carry the same pull out of the gutter as the
+          heading above them, so all three stand on one left edge. */}
+      <div className="flex flex-col justify-center border-t border-luxury-linen px-section py-[8svh] md:h-1/2 md:py-0">
+        <p className={`${HOME_HEADING} max-w-[22ch]`}>Bring us in at the drawing.</p>
+
+        <Link to="/contact" className={`${T.nav} ${BTN_OUTLINE} -ml-[6vw] mt-10 self-start`}>
+          Make an enquiry
           <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
         </Link>
-      )}
+      </div>
     </section>
   );
 }
 
 /* Beneath the hero, sections alternate cream and creamSoft, starting with the
-   cream the hero dissolves into: work, services, skills, journal, contact. */
+   cream the hero dissolves into: services, work, gallery, skills, about,
+   clients. */
 function HomeView({ go, services, servicesLoading, servicesError }) {
   const { data, error, loading } = useApi('/projects?limit=24');
   const projects = data?.items ?? [];
@@ -1241,10 +1502,8 @@ function HomeView({ go, services, servicesLoading, servicesError }) {
       <ShowcaseSection projects={featured} loading={loading} error={error} />
       <GallerySection projects={projects} loading={loading} />
       <SkillsSection published={published} />
-      <BlogsSection />
-      <section data-snap className={`${SECTION_FULL} bg-luxury-cream`}>
-        <ContactBlock heading="Bring us in at the drawing." id="contact" />
-      </section>
+      <AboutSection />
+      <ClientsMarquee projects={projects} loading={loading} error={error} />
     </div>
   );
 }
@@ -2092,8 +2351,7 @@ const NAV = [
   { to: '/expertise', label: 'Expertise' },
   { to: '/about', label: 'About' },
   // `secondary` keeps a page out of the navigation pill without orphaning it:
-  // both are still listed in the footer, and the journal has its own section on
-  // the home page. Out by request.
+  // both are still listed in the footer. Out by request.
   { to: '/journal', label: 'Journal', secondary: true },
   { to: '/careers', label: 'Careers', secondary: true },
   { to: '/contact', label: 'Contact' },
@@ -2412,34 +2670,116 @@ function PillNav({ pathname, services }) {
   );
 }
 
-function Footer() {
+/* A block that arrives as it is scrolled to.
+ *
+ * The reference does this with motion's whileInView. That would be a third
+ * animation library in the bundle for one effect, so it is an IntersectionObserver
+ * and the keyframe in the Tailwind config instead, which is the same blur, the
+ * same 8px and the same 800ms.
+ *
+ * The animation is attached from the first render and held paused, rather than
+ * added once the block is seen. Adding the class later means a frame rendered
+ * at full opacity before the animation's first frame hides it again, which
+ * reads as a flicker.
+ *
+ * Nothing special is needed for reduced motion: the global rule in index.css
+ * collapses the duration, so the block simply appears when its turn comes. */
+function Reveal({ delay = 0, className = '', children }) {
+  const ref = useRef(null);
+  const [seen, setSeen] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || seen) return undefined;
+    // No observer, no held-back content: show it rather than hide it forever.
+    if (typeof IntersectionObserver === 'undefined') { setSeen(true); return undefined; }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) { setSeen(true); io.disconnect(); }
+      },
+      { rootMargin: '0px 0px -8% 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [seen]);
+
   return (
-    <footer className="border-t border-luxury-linen bg-luxury-creamSoft px-section py-16">
-      <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.9fr_0.9fr]">
-        <div>
+    <div
+      ref={ref}
+      style={{ animationDelay: `${delay}ms` }}
+      className={`animate-reveal ${seen ? '' : '[animation-play-state:paused]'} ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+const FOOTER_LINK = `${TLINK} ${MID} inline-flex w-fit items-center gap-2 text-[0.9375rem]`;
+
+function Footer() {
+  const columns = [
+    {
+      title: 'Pages',
+      links: NAV.map((v) => ({ label: v.label, to: v.to })),
+    },
+    {
+      title: 'Contact',
+      links: [
+        { label: CONTACT.email, href: `mailto:${CONTACT.email}`, Icon: Mail },
+        { label: CONTACT.phoneDisplay, href: `tel:${CONTACT.phoneHref}`, Icon: Phone },
+        { label: CONTACT.landline, href: `tel:${CONTACT.landline.replace(/\s/g, '')}`, Icon: Phone },
+      ],
+    },
+    {
+      title: 'Elsewhere',
+      links: [
+        { label: 'WhatsApp', href: WHATSAPP_HREF, external: true, Icon: MessageCircle },
+        { label: CONTACT.instagramHandle, href: CONTACT.instagram, external: true },
+      ],
+    },
+  ];
+
+  return (
+    <footer className="border-t border-luxury-linen bg-luxury-creamSoft px-section py-20">
+      <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.9fr_0.9fr_0.9fr] lg:gap-16">
+        <Reveal>
           <p className={T.d3}>Bhanu Enterprise</p>
-          <address className={`${SOFT} mt-5 max-w-[26ch] text-[0.9375rem] not-italic leading-[1.7]`}>{CONTACT.office}</address>
-        </div>
-        <div>
-          <Meta className={SOFT}>Contact</Meta>
-          <div className="mt-5 grid gap-2 text-[0.9375rem]">
-            <a href={`mailto:${CONTACT.email}`} className={`${TLINK} ${MID} w-fit`}>{CONTACT.email}</a>
-            <a href={`tel:${CONTACT.phoneHref}`} className={`${TLINK} ${MID} w-fit`}>{CONTACT.phoneDisplay}</a>
-          </div>
-        </div>
-        <div>
-          <Meta className={SOFT}>Pages</Meta>
-          <div className="mt-5 grid gap-2">
-            {NAV.map((v) => (
-              <Link key={v.to} to={v.to} className={`${TLINK} ${MID} w-fit text-[0.9375rem]`}>{v.label}</Link>
-            ))}
-          </div>
-        </div>
+          <address className={`${SOFT} mt-5 flex max-w-[30ch] gap-3 text-[0.9375rem] not-italic leading-[1.7]`}>
+            <MapPin size={15} strokeWidth={STROKE} aria-hidden="true" className="mt-[0.45em] shrink-0" />
+            <span>{CONTACT.office}</span>
+          </address>
+        </Reveal>
+
+        {columns.map((column, i) => (
+          <Reveal key={column.title} delay={(i + 1) * 110}>
+            <Meta className={SOFT}>{column.title}</Meta>
+            <ul className="mt-5 grid gap-2.5">
+              {column.links.map((link) => (
+                <li key={link.label}>
+                  {link.to ? (
+                    <Link to={link.to} className={FOOTER_LINK}>{link.label}</Link>
+                  ) : (
+                    <a
+                      href={link.href}
+                      {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      className={FOOTER_LINK}
+                    >
+                      {link.Icon && <link.Icon size={14} strokeWidth={STROKE} aria-hidden="true" className="shrink-0" />}
+                      {link.label}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+        ))}
       </div>
-      <div className="mt-16 flex flex-col gap-3 border-t border-luxury-linen pt-8 sm:flex-row sm:items-center sm:justify-between">
+
+      <Reveal delay={480} className="mt-20 flex flex-col gap-3 border-t border-luxury-linen pt-8 sm:flex-row sm:items-center sm:justify-between">
         <Meta className={SOFT}>Structural execution and contracting</Meta>
         <Meta className={SOFT}>Estd. {CONTACT.established}</Meta>
-      </div>
+      </Reveal>
     </footer>
   );
 }

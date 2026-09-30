@@ -118,6 +118,7 @@ export function useSmoothScroll() {
         if (cancelled) return;
         lenis = new Lenis(LENIS_OPTIONS);
         activeLenis = lenis;
+        scrollWatchers.forEach((fn) => lenis.on('scroll', fn));
       })
       // A chunk that fails to load leaves native scrolling in place, which is
       // still a complete page.
@@ -130,6 +131,26 @@ export function useSmoothScroll() {
       lenis.destroy();
     };
   }, []);
+}
+
+/* Anything that needs to hear about the scroll as Lenis performs it, rather
+   than from the browser afterwards. Lenis does move the window natively, so a
+   listener on the native event does fire, but a frame late and unevenly, which
+   a scrubbed animation shows as stutter.
+ *
+ * Kept as a set rather than handed the instance directly, because Lenis
+ * arrives asynchronously and may never arrive at all: a subscriber registered
+ * before it loads is attached when it does, and one registered under reduced
+ * motion simply waits for an instance that is never created. */
+const scrollWatchers = new Set();
+
+export function onSmoothScroll(fn) {
+  scrollWatchers.add(fn);
+  if (activeLenis) activeLenis.on('scroll', fn);
+  return () => {
+    scrollWatchers.delete(fn);
+    if (activeLenis) activeLenis.off('scroll', fn);
+  };
 }
 
 /**

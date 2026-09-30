@@ -55,6 +55,14 @@ export default {
           from: { opacity: '0', transform: 'translateY(12px)' },
           to: { opacity: '1', transform: 'none' },
         },
+
+        // A block arriving as its section comes into view: down from a little
+        // above, out of a slight blur. Used by the footer's columns, one after
+        // the other.
+        reveal: {
+          from: { opacity: '0', transform: 'translateY(-8px)', filter: 'blur(4px)' },
+          to: { opacity: '1', transform: 'none', filter: 'blur(0px)' },
+        },
         fade: {
           from: { opacity: '0' },
           to: { opacity: '1' },
@@ -77,15 +85,37 @@ export default {
           from: { opacity: '0', transform: 'translateX(-8px)' },
           to: { opacity: '1', transform: 'none' },
         },
+
+        // The clients marquee. The track travels exactly one set of cards and
+        // starts again, which lands on an identical card and shows no seam.
+        //
+        // One set, not half the track: how many sets the track needs depends
+        // on how wide the screen is, and -50% is only one set when there are
+        // exactly two of them. A row of three cards is 864px, so two sets fell
+        // short of a laptop and the row ran out mid-screen.
+        marquee: {
+          from: { transform: 'translateX(0)' },
+          to: { transform: 'translateX(calc(-1 * var(--marquee-set, 50%)))' },
+        },
+        'marquee-back': {
+          from: { transform: 'translateX(calc(-1 * var(--marquee-set, 50%)))' },
+          to: { transform: 'translateX(0)' },
+        },
       },
 
       animation: {
         rise: 'rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        reveal: 'reveal 800ms cubic-bezier(0.22, 1, 0.36, 1) both',
         fade: 'fade 240ms ease both',
         zoom: 'zoom 300ms cubic-bezier(0.22, 1, 0.36, 1) both',
         'menu-in': 'menu-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both',
         'label-in': 'label-in 350ms cubic-bezier(0.4, 0, 0.2, 1) both',
         'pill-item': 'pill-item 300ms ease-out both',
+
+        // Linear, because a marquee that eases is a marquee that visibly
+        // restarts. The duration is per row, through a custom property.
+        marquee: 'marquee var(--marquee-duration, 48s) linear infinite',
+        'marquee-back': 'marquee-back var(--marquee-duration, 48s) linear infinite',
       },
     },
   },
