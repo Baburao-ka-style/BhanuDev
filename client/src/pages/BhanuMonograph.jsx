@@ -2907,59 +2907,6 @@ export default function BhanuMonograph() {
 
   useSmoothScroll();
 
-  // The way in: the wordmark over the whole screen, pushed through to enter.
-  //
-  // It is an overlay that holds the page still underneath, so once it is done
-  // it unmounts and leaves nothing above the landing page: the reader arrives
-  // at the top of the site rather than part way down it.
-  //
-  // Only on a first arrival at the home page, and only in this tab. Not to
-  // ration it, but because it is a door: coming back to the home page from
-  // About is not arriving at the site, and being shown the door again on the
-  // way through the house would be absurd. The flag is written when the
-  // gesture completes and when any other route is opened.
-  //
-  // Decided on the first render rather than in an effect, so the hero is never
-  // painted and then covered.
-  const [entered, setEntered] = useState(() => {
-    if (typeof window === 'undefined') return true;
-    if (prefersReducedMotion()) return true;
-    try {
-      return window.sessionStorage.getItem('bhm.entered') === '1';
-    } catch {
-      // Private browsing can throw on access alone. Showing the door twice is
-      // a smaller fault than a page that does not render.
-      return false;
-    }
-  });
-
-  const markEntered = useCallback(() => {
-    setEntered(true);
-    try { window.sessionStorage.setItem('bhm.entered', '1'); } catch { /* not worth failing over */ }
-  }, []);
-
-  // Opening any other route is its own way in, so the door is not shown after.
-  useEffect(() => {
-    if (path !== '/' && !entered) markEntered();
-  }, [path, entered, markEntered]);
-
-  const intro = path === '/' && !entered;
-
-  // Loaded the way every other heavy piece here is, so it stays out of the
-  // main bundle and out of the server render: an intro in the SSR output is a
-  // screen of markup to scroll past before the page has decided to show it.
-  const [IntroReveal, setIntroReveal] = useState(null);
-  useEffect(() => {
-    if (!intro || IntroReveal) return undefined;
-    let alive = true;
-    import('../components/intro/IntroReveal.jsx')
-      .then((m) => { if (alive) setIntroReveal(() => m.default); })
-      // Without the chunk the page opens on the hero, which is where it opened
-      // before any of this existed.
-      .catch(() => {});
-    return () => { alive = false; };
-  }, [intro, IntroReveal]);
-
   // One fetch for the bays, shared by the three places that render them: the
   // home page's services section, the expertise page, and the pill's Expertise
   // menu. Fetching it here rather than in each of them keeps it to one request.
@@ -2994,7 +2941,6 @@ export default function BhanuMonograph() {
 
   return (
     <div id="bhm-root" className="min-h-dvh bg-luxury-cream font-sans font-light text-luxury-velvet">
-      {intro && IntroReveal && <IntroReveal onDone={markEntered} />}
       <PillNav pathname={path} services={services} />
       {/* key remounts on route change so the mount fade runs each time. There is
           no header bar to clear: the pill floats over the page, and each view's
