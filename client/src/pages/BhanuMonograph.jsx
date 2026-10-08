@@ -2540,10 +2540,10 @@ function SiteHeader({ pathname, services }) {
         <Link
           to="/"
           aria-label="Bhanu Enterprise, home"
-          className="pointer-events-auto flex items-center gap-2.5 py-2 text-luxury-velvet"
+          className="pointer-events-auto flex items-center gap-3 py-1 text-luxury-velvet"
         >
-          <LogoMark className="h-[20px] w-[24px] shrink-0 text-brand [filter:drop-shadow(0_0_3px_rgba(255,253,248,1))_drop-shadow(0_0_12px_rgba(255,253,248,0.95))]" />
-          <span aria-hidden="true" className={`${PILL_LABEL_BARE} text-[12px] tracking-[0.22em]`}>
+          <LogoMark className="h-[30px] w-[36px] shrink-0 text-brand [filter:drop-shadow(0_0_3px_rgba(255,253,248,1))_drop-shadow(0_0_12px_rgba(255,253,248,0.95))]" />
+          <span aria-hidden="true" className={`${PILL_LABEL_BARE} text-[15px] tracking-[0.2em]`}>
             Bhanu<span className="hidden font-normal text-luxury-velvet/70 sm:inline"> Enterprise</span>
           </span>
         </Link>
