@@ -39,6 +39,19 @@
 /* ------------------------------------------------------------------- base */
 
 @layer base {
+  /* The fixed header's height. A home section is a full screen, and adds
+     this to its top padding so its content starts at the bar's bottom edge
+     rather than behind it. SiteHeader reads the same value for the bar. */
+  :root {
+    --nav-h: 88px;
+  }
+
+  @media (min-width: 640px) {
+    :root {
+      --nav-h: 96px;
+    }
+  }
+
   html,
   body {
     @apply bg-luxury-cream font-sans text-luxury-velvet antialiased;
@@ -71,6 +84,42 @@
 
   :focus-visible {
     @apply outline-1 outline-offset-4 outline-luxury-velvet;
+  }
+}
+
+/* ------------------------------------------------------------ scroll pill */
+
+/* A scrollbar that is only its thumb: no track, no arrow buttons. Chrome and
+   Safari take the -webkit- pseudo-elements. Firefox has no thumb-only mode, so
+   it gets the thin bar with a transparent track instead; it is behind
+   @supports because Chrome ignores the pseudo-elements once scrollbar-color
+   or scrollbar-width is set on the same element. */
+.scroll-pill::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scroll-pill::-webkit-scrollbar-track,
+.scroll-pill::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.scroll-pill::-webkit-scrollbar-button {
+  display: none;
+}
+
+.scroll-pill::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgb(28 26 23 / 0.28);
+}
+
+.scroll-pill::-webkit-scrollbar-thumb:hover {
+  background: rgb(28 26 23 / 0.45);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .scroll-pill {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(28 26 23 / 0.28) transparent;
   }
 }
 

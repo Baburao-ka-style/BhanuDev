@@ -125,10 +125,12 @@ console.log('');
 
 a11yCheck('nav marks the current page', home.includes('aria-current="page"') || render('/about').includes('aria-current="page"'));
 a11yCheck('main is focusable for route changes', home.includes('tabindex="-1"'));
-a11yCheck('contact labels are real labels', (contact.match(/<label[^>]*for=/g) ?? []).length >= 5);
-a11yCheck('no placeholder used as a label', !/placeholder="(Name|Email|Architect|Project|Location)/.test(contact));
-a11yCheck('contact collects an email address', /name="email"/.test(contact));
-a11yCheck('forms carry the server honeypot', /name="website"/.test(contact));
+// Enquiries are an email the reader sends from their own mail app, opened
+// already addressed and started, not a form. The apply form on a role page is
+// the site's only form now, and it renders from a record, so SSR never sees it.
+siteCheck('contact page carries no form', !/<form/.test(contact));
+siteCheck('contact opens a prefilled enquiry email', /href="mailto:[^"]+\?subject=[^"]+&amp;body=/.test(contact));
+siteCheck('home enquiry button opens the same email', /href="mailto:[^"]+\?subject=[^"]+&amp;body=/.test(home));
 // The home and expertise plates are records now, so a server render has none.
 // These two pages still draw a plate without any: the founder portrait and the
 // careers banner.

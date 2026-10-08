@@ -54,7 +54,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Mail, MapPin, Message
 
 import { api } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
-import { CONTACT, WHATSAPP_HREF } from '../lib/contact.js';
+import { CONTACT, ENQUIRY_GMAIL_HREF, ENQUIRY_HREF, WHATSAPP_HREF } from '../lib/contact.js';
 import { formatBytes } from '../lib/format.js';
 import { prefersReducedMotion, scrollToHash, scrollToTop, useScrollLock, useSectionSnap, useSmoothScroll } from '../lib/motion.js';
 
@@ -74,15 +74,17 @@ const CAROUSEL_MS = 6200;
 const GUTTER = 'px-section';
 const SECTION = 'px-section py-[max(5rem,8vw)]';
 
-// A home section fills the screen and centres what it holds. min-height rather
-// than height: a section with more in it than fits simply grows and scrolls
+// A home section fills the screen and centres what it holds. Its top padding
+// carries the fixed header's height (--nav-h, index.css) as well, so the
+// section is a full screen behind the bar but its content starts below it.
+// min-height rather than height: a section with more in it than fits simply grows and scrolls
 // through normally, instead of trapping the reader or cutting the bottom off.
 // `data-snap` marks it as somewhere the scroll may settle (lib/motion.js).
 //
 // The vertical padding is lighter than a document section's on purpose. The
 // screen height is already doing that work, and 8vw on top of it spent a
 // seventh of the viewport before the heading had even started.
-const SECTION_FULL = 'px-section py-[max(2.5rem,4vw)] flex min-h-svh flex-col justify-center';
+const SECTION_FULL = 'px-section pt-[calc(var(--nav-h)+max(2.5rem,4vw))] pb-[max(2.5rem,4vw)] flex min-h-svh flex-col justify-center';
 
 const T = {
   d1: 'font-serif font-light text-[clamp(2.6rem,6vw,5rem)] leading-[1.02] tracking-[-0.018em] text-balance',
@@ -345,8 +347,8 @@ function Field({ label, name, type = 'text', textarea = false, required = false,
 }
 
 /**
- * Posts to the endpoint the dashboard reads. Shared by the contact form and by
- * role applications, so everything lands in one inbox.
+ * Posts to the endpoint the dashboard reads, for role applications. (The
+ * contact page used to share it; enquiries are an email now.)
  * `website` is the server honeypot: real people leave it empty.
  */
 function useEnquiry() {
@@ -749,7 +751,7 @@ function ShowcaseSection({ projects, loading, error }) {
   return (
     <section
       data-snap
-      className="flex min-h-svh flex-col bg-luxury-creamSoft px-section py-[3svh] md:h-svh md:py-0"
+      className="flex min-h-svh flex-col bg-luxury-creamSoft px-section pb-[3svh] pt-[calc(var(--nav-h)+3svh)] md:h-svh md:pb-0 md:pt-[var(--nav-h)]"
     >
       {/* Heading and the way out of the section share the band, one at each
           end of it. The heading drops its measure at md, where the screen is
@@ -757,7 +759,7 @@ function ShowcaseSection({ projects, loading, error }) {
           screen and a second line would spend it twice over. Below md the two
           are allowed to wrap onto separate lines, and the band grows with
           them. */}
-      <div className="flex min-h-[20svh] flex-wrap items-center justify-between gap-x-10 gap-y-4 md:h-[20svh] md:flex-nowrap">
+      <div className="flex min-h-[20svh] flex-wrap items-center justify-between gap-x-10 gap-y-4 md:h-1/5 md:flex-nowrap">
         <h2 className={`${HOME_HEADING} max-w-[24ch] md:max-w-none`}>Projects</h2>
 
         {projects.length > 0 && (
@@ -765,7 +767,7 @@ function ShowcaseSection({ projects, loading, error }) {
         )}
       </div>
 
-      <div className="mt-[2svh] md:mt-0 md:h-[80svh]">
+      <div className="mt-[2svh] md:mt-0 md:h-4/5">
         {loading && <Loading label="Loading the work" />}
         {error && <Failed error={error} />}
         {!loading && !error && shown.length === 0 && (
@@ -786,73 +788,98 @@ function ShowcaseSection({ projects, loading, error }) {
   );
 }
 
-/* The gallery, directly after the work. The same published projects again,
-   but dragged and wheeled through rather than clicked: the row above is the
-   edit, this is the archive behind it.
+/* The gallery, directly after the work: a quilted image list, after MUI's
+   custom ImageList, rebuilt in the grid and palette the site already uses
+   rather than pulled in with MUI, its styling engine and its white-and-black
+   defaults.
 
-   CircularGallery is vendored under components/gallery and imported here
-   dynamically, the way lib/motion.js loads Lenis, so neither it nor ogl ever
-   enters the server bundle. Until the chunk lands, and through the SSR pass,
-   the section renders the loading state every other data section renders.
+   Photographs only, to look at: no link, no title, no category. Like the
+   original it is a box of fixed height that scrolls vertically inside itself,
+   through every published project with a photograph, edge to edge across the
+   page.
 
-   items is memoised deliberately. The component lists it as an effect
-   dependency and rebuilds the whole WebGL scene when its identity changes, so
-   a fresh array literal each render would tear the scene down and build it
-   again on every render. */
+   Rows are a fixed height and the list runs in blocks of five: one featured
+   tile at two columns by two rows and four small ones sharing the other half.
+   The featured tile alternates sides block by block, left then right. It is
+   first in each block's DOM order and, on a right-hand block, pinned to the
+   third column at md, so the dense flow backfills the four small ones into the
+   left half beside it. On a phone the grid is two columns and a featured tile
+   is simply the full width.
+
+   The scroll container holds no background of its own: the linen that draws
+   the hairline gaps sits on the grid inside it, so the scrollbar's gutter is
+   page cream and the thumb (`.scroll-pill`, index.css) is all that shows.
+   data-lenis-prevent hands the wheel to the list while the pointer is over
+   it; at either end the browser chains the scroll back out to the page. */
+const GALLERY_BLOCK = 5;
+
 function GallerySection({ projects, loading }) {
-  const [Gallery, setGallery] = useState(null);
-
-  const items = useMemo(
-    () => projects
-      .filter((p) => p.coverImage)
-      .map((p) => ({ image: p.coverImage, text: tx(p.title) })),
-    [projects],
-  );
-
-  useEffect(() => {
-    let alive = true;
-    import('../components/gallery/CircularGallery.jsx')
-      .then((m) => { if (alive) setGallery(() => m.default); })
-      .catch(() => {});
-    return () => { alive = false; };
-  }, []);
+  const items = projects.filter((p) => p.coverImage);
 
   return (
-    <section data-snap className="flex min-h-svh flex-col justify-center bg-luxury-cream px-section py-[3svh]">
-      <div className="flex min-h-[10svh] items-center md:h-[10svh]">
+    // Top-aligned rather than centred: the heading sits just under the
+    // header and the list takes whatever height is left, down to the
+    // section's foot. A fixed height rather than a minimum, so that the
+    // flex-1 below it has a definite size for the list to scroll inside.
+    <section data-snap className="flex h-svh min-h-[34rem] flex-col bg-luxury-cream px-section pb-[3svh] pt-[calc(var(--nav-h)+1svh)]">
+      <div className="pb-[2.5svh]">
         <h2 className={`${HOME_HEADING} max-w-[24ch] md:max-w-none`}>Gallery</h2>
       </div>
 
-      {/* The vendored stylesheet draws a white focus ring, which on cream is
-          no ring at all, and the canvas is keyboard navigable. Overridden
-          here rather than in the vendored file, so refetching the registry
-          never loses the fix. */}
-      <div className="-mx-section mt-[2svh] h-[70svh] min-h-[24rem] [&_.circular-gallery:focus-visible]:outline-luxury-velvet">
-        {Gallery && items.length > 0 ? (
-          <Gallery
-            items={items}
-            bend={10}
-            textColor="#1C1A17"
-            borderRadius={0.5}
-            scrollEase={0.07}
-            scrollSpeed={2.8}
-            // The weight is the boldest Cormorant Garamond index.html asks
-            // Google for. The size is texture resolution only: the label's
-            // size on screen comes from the plane it hangs under, so a bigger
-            // number here just stops the canvas being upscaled and going soft,
-            // which read as thin as much as the weight did.
-            font="600 64px 'Cormorant Garamond'"
-          />
+      <div className="-mx-section min-h-0 flex-1">
+        {items.length > 0 ? (
+          // Focusable, so a keyboard can scroll it: it holds nothing else that
+          // takes focus now the tiles are not links.
+          <div
+            data-lenis-prevent=""
+            tabIndex={0}
+            role="region"
+            aria-label="Gallery"
+            className="scroll-pill h-full overflow-y-auto [transform:translateZ(0)] focus-visible:outline-offset-[-2px]"
+          >
+            <ul className="grid auto-rows-[9.5rem] grid-cols-2 gap-px bg-luxury-linen/60 [grid-auto-flow:dense] md:auto-rows-[clamp(11rem,22svh,15rem)] md:grid-cols-4">
+              {items.map((p, i) => (
+                <GalleryTile
+                  key={p.id}
+                  project={p}
+                  featured={i % GALLERY_BLOCK === 0}
+                  right={Math.floor(i / GALLERY_BLOCK) % 2 === 1}
+                />
+              ))}
+            </ul>
+          </div>
         ) : (
           <div className="grid h-full place-items-center">
-            {loading ? <Loading label="Loading the gallery" /> : null}
-            {!loading && items.length === 0 && (
+            {loading ? <Loading label="Loading the gallery" /> : (
               <Empty>Nothing with a photograph is published yet. Add a project in the dashboard and it appears here.</Empty>
             )}
           </div>
         )}
       </div>
     </section>
+  );
+}
+
+function GalleryTile({ project: p, featured, right }) {
+  const [failed, setFailed] = useState(false);
+  const tone = toneFor(p.slug ?? p.title);
+
+  return (
+    <li className={`relative min-h-0 overflow-hidden ${tone.field} ${featured ? `col-span-2 row-span-2 ${right ? 'md:col-start-3' : ''}` : ''}`}>
+      {!failed && (
+        // A featured tile is four cells, so it asks for the full-size frame;
+        // the small ones take the 640px thumbnail. The title stays as the
+        // alt text, for anyone hearing the page rather than seeing it.
+        <img
+          src={featured ? p.coverImage : thumb(p.coverImage)}
+          alt={tx(p.title)}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+      )}
+    </li>
   );
 }
 
@@ -1027,7 +1054,7 @@ function ServicesSection({ services, loading, error }) {
   return (
     <section
       data-snap
-      className="flex min-h-svh flex-col bg-luxury-cream px-section py-[3svh] md:h-svh md:py-0"
+      className="flex min-h-svh flex-col bg-luxury-cream px-section pb-[3svh] pt-[calc(var(--nav-h)+3svh)] md:h-svh md:pb-0 md:pt-[var(--nav-h)]"
     >
       {/* Split like the work section: a fifth of the screen for the heading
           and the controls, four fifths for the rail. Twenty and eighty are the
@@ -1038,7 +1065,7 @@ function ServicesSection({ services, loading, error }) {
           rail's own arrows. One size down from a page title, on a wider
           measure, so it lands in two lines instead of reading as a
           paragraph. */}
-      <div className="flex min-h-[20svh] flex-wrap items-center justify-between gap-x-10 gap-y-6 md:h-[20svh] md:flex-nowrap">
+      <div className="flex min-h-[20svh] flex-wrap items-center justify-between gap-x-10 gap-y-6 md:h-1/5 md:flex-nowrap">
         <h2 className={`${HOME_HEADING} max-w-[26ch]`}>Our specialty is making utility feel premium.</h2>
 
         <div className="flex shrink-0 flex-wrap items-center gap-3">
@@ -1063,9 +1090,9 @@ function ServicesSection({ services, loading, error }) {
       </div>
 
       {/* The cards keep their own height rather than being stretched to the
-          band: a 4:3 plate over two lines of text has a shape, and 80svh is
-          not it. They sit centred in the four fifths instead. */}
-      <div className="mt-8 flex flex-col justify-center md:mt-0 md:h-[80svh]">
+          band: a 4:3 plate over two lines of text has a shape, and the band's
+          is not it. They sit centred in the four fifths instead. */}
+      <div className="mt-8 flex flex-col justify-center md:mt-0 md:h-4/5">
         {loading && <Loading label="Loading what we carry" />}
         {error && <Failed error={error} />}
         {!loading && !error && services.length === 0 && (
@@ -1142,32 +1169,31 @@ function ServicesSection({ services, loading, error }) {
   );
 }
 
-/* Skills. A split: the two figures carry the left column, the capability index
-   the right. Neither cards nor full-width rows. */
-/* What we carry, in two parts: a screen that states it, and the index itself
-   travelling past on a timeline.
+/* What we carry, in two parts: a screen that states it, and the capabilities
+   as a stack of cards sitting on that statement until the page scrolls them
+   off it.
 
-   The timeline is a sticky run several screens tall driven by GSAP, imported
-   dynamically the way the gallery and Lenis are, so gsap, ScrollTrigger and
-   SplitText stay out of the main bundle and never reach the SSR pass. Until
-   the chunk lands, and on a server render, the same capabilities are listed
-   plainly underneath. A reader who has asked for reduced motion gets the
-   timeline with its states already resolved rather than a run of scrubbed
-   animations, which the component handles itself.
+   The stack is a pinned run three screens tall driven by GSAP, imported
+   dynamically the way the gallery and Lenis are, so gsap and ScrollTrigger
+   stay out of the main bundle and never reach the SSR pass. Until the chunk
+   lands, and on a server render, the same capabilities are listed plainly
+   instead. A touch screen, and a reader who has asked for reduced motion, get
+   the spread already resolved into a grid rather than a run of scrubbed
+   animations; the component handles both itself.
 
    The run carries no data-snap. It is deliberately taller than a screen and
    pinned, and a snap point inside it would fight the scrub that drives it. */
 function SkillsSection({ published }) {
   const years = new Date().getFullYear() - CONTACT.established;
-  const [Timeline, setTimeline] = useState(null);
+  const [Stack, setStack] = useState(null);
   // Read on the first render, not in an effect, so the component is built with
   // the right behaviour rather than switching to it a frame later.
   const [reduced] = useState(prefersReducedMotion);
 
   useEffect(() => {
     let alive = true;
-    import('../components/timeline/SkillsTimeline.jsx')
-      .then((m) => { if (alive) setTimeline(() => m.default); })
+    import('../components/skills/SkillsStack.jsx')
+      .then((m) => { if (alive) setStack(() => m.default); })
       .catch(() => {});
     return () => { alive = false; };
   }, []);
@@ -1175,11 +1201,11 @@ function SkillsSection({ published }) {
   return (
     <>
       {/* The plain version, and the only one a server render or a browser
-          without the chunk ever sees. Once the timeline is in, it is the
+          without the chunk ever sees. Once the stack is in, it is the
           section: the heading, the two figures and the capabilities all
           travel in the run, so keeping this above it would state everything
           twice. */}
-      {!Timeline && (
+      {!Stack && (
       <section data-snap className={`${SECTION_FULL} bg-luxury-cream`}>
         <div className="grid gap-16 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
           <div>
@@ -1215,16 +1241,14 @@ function SkillsSection({ published }) {
       </section>
       )}
 
-      {Timeline && (
-        <Timeline
+      {Stack && (
+        <Stack
           items={SKILLS}
           title="What we carry ourselves."
           stats={[
             { value: years, label: `Years continuously on site, since ${CONTACT.established}.` },
             { value: published, label: 'Projects published, every one managed in the studio dashboard.' },
           ]}
-          image={STOCK.careers}
-          imageAlt="Work in progress on one of our sites"
           lede={SKILLS_LEDE}
           reduced={reduced}
         />
@@ -1248,7 +1272,7 @@ function AboutSection() {
   return (
     <section
       data-snap
-      className="flex min-h-svh flex-col bg-luxury-creamSoft md:h-svh"
+      className="flex min-h-svh flex-col bg-luxury-creamSoft pt-[var(--nav-h)] md:h-svh"
     >
       {/* Three fifths of the screen, centred, so the picture sits as a plate on
           the page rather than as a band across it. Wider on a phone, where
@@ -1426,7 +1450,7 @@ function ClientsMarquee({ projects, loading, error }) {
   const rows = clients.length >= 6 ? [clients.slice(0, half), clients.slice(half)] : [clients];
 
   return (
-    <section data-snap className="flex min-h-svh flex-col bg-luxury-cream md:h-svh">
+    <section data-snap className="flex min-h-svh flex-col bg-luxury-cream pt-[var(--nav-h)] md:h-svh">
       {/* Top half: who the work was for. */}
       <div className="flex flex-col justify-center px-section py-[5svh] md:h-1/2 md:py-0">
         <h2 className={`${HOME_HEADING} max-w-[24ch]`}>Who we build for.</h2>
@@ -1457,10 +1481,13 @@ function ClientsMarquee({ projects, loading, error }) {
       <div className="flex flex-col justify-center border-t border-luxury-linen px-section py-[8svh] md:h-1/2 md:py-0">
         <p className={`${HOME_HEADING} max-w-[22ch]`}>Bring us in at the drawing.</p>
 
-        <Link to="/contact" className={`${T.nav} ${BTN_OUTLINE} -ml-[6vw] mt-10 self-start`}>
+        {/* Opens the reader's mail app with the enquiry already started
+            (lib/contact.js), rather than sending them to a form. */}
+        <a href={ENQUIRY_HREF} className={`${T.nav} ${BTN_OUTLINE} -ml-[6vw] mt-10 self-start`}>
           Make an enquiry
           <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
-        </Link>
+        </a>
+        <GmailFallback className="mt-5" />
       </div>
     </section>
   );
@@ -2307,36 +2334,30 @@ function JobDetailView({ slug }) {
 /* ---------------------------------------------------------------- contact */
 
 /**
- * The enquiry block. Rendered both as the home page's last section and as the
- * /contact page, so there is one implementation and one set of field names.
- * The caller supplies the gutter.
+ * The second way to send the enquiry, under each Make an enquiry button. A
+ * mailto link does nothing at all on a machine with no mail app behind it,
+ * which on Windows is common, so the same message is offered as a Gmail
+ * compose window in a new tab (ENQUIRY_GMAIL_HREF, lib/contact.js).
+ */
+function GmailFallback({ className = '' }) {
+  return (
+    <p className={`${SOFT} text-[0.875rem] ${className}`}>
+      Nothing opened?{' '}
+      <a href={ENQUIRY_GMAIL_HREF} target="_blank" rel="noopener noreferrer" className={`${TLINK} ${INK}`}>
+        Open it in Gmail
+      </a>
+      {' '}or write to {CONTACT.email}.
+    </p>
+  );
+}
+
+/**
+ * The /contact page's content. There is no form: the enquiry is an email the
+ * reader sends from their own mail app, opened already addressed and started
+ * (ENQUIRY_HREF, lib/contact.js). The details on the left stay for anyone who
+ * would rather call or visit. The caller supplies the gutter.
  */
 function ContactBlock({ heading, id }) {
-  const { state, errors, serverError, submit, reset } = useEnquiry();
-
-  const onSubmit = (event) => {
-    event.preventDefault();
-    submit(event.currentTarget, {
-      validate: (get) => {
-        const next = {};
-        if (!get('name')) next.name = 'Please tell us who you are.';
-        if (!get('email')) next.email = 'We need an address to reply to.';
-        else if (!emailOk(get('email'))) next.email = 'Enter a valid email address.';
-        if (!get('scope')) next.scope = 'A sentence about the scope is enough.';
-        return next;
-      },
-      build: (get) => ({
-        name: get('name'),
-        email: get('email'),
-        phone: get('phone'),
-        subject: get('practice') ? `Practice: ${get('practice')}` : '',
-        message: [get('scope'), get('location') ? `Location: ${get('location')}` : null].filter(Boolean).join('\n\n'),
-        source: 'contact',
-        website: get('website'),
-      }),
-    });
-  };
-
   return (
     <div id={id}>
       <h2 className={`${T.d1} max-w-[18ch]`}>{heading}</h2>
@@ -2358,31 +2379,19 @@ function ContactBlock({ heading, id }) {
           </div>
         </div>
 
-        <div>
-          {state === 'sent' ? (
-            <div className="flex min-h-[320px] flex-col justify-center" role="status">
-              <p className={`${T.d2} max-w-[22ch]`}>Thank you. We will come back to you within two working days.</p>
-              <button type="button" onClick={reset} className={`${T.nav} ${TLINK} ${INK} mt-10 w-fit`}>Send another</button>
-            </div>
-          ) : (
-            <form onSubmit={onSubmit} noValidate className="relative grid gap-10">
-              <div className="grid gap-10 sm:grid-cols-2">
-                <Field label="Name" name="name" required error={errors.name} autoComplete="name" />
-                <Field label="Email" name="email" type="email" required error={errors.email} autoComplete="email" />
-              </div>
-              <div className="grid gap-10 sm:grid-cols-2">
-                <Field label="Architect practice" name="practice" autoComplete="organization" />
-                <Field label="Location" name="location" hint="Where the project sits." />
-              </div>
-              <Field label="Project scope" name="scope" textarea required error={errors.scope} />
-              <Honeypot id={`${id ?? 'contact'}-website`} />
-              {serverError && <p className="text-[0.875rem] text-danger" role="alert">{serverError}</p>}
-              <button type="submit" disabled={state === 'sending'} className={`${T.nav} ${BTN_SOLID} mt-2`}>
-                {state === 'sending' ? 'Sending' : 'Send Enquiry'}
-                <ArrowUpRight size={14} strokeWidth={STROKE} aria-hidden="true" />
-              </button>
-            </form>
-          )}
+        <div className="border-t border-luxury-linen pt-8">
+          <Meta className={SOFT}>Enquiry</Meta>
+          <p className={`${T.d3} mt-4 max-w-[24ch]`}>Tell us about the project in an email.</p>
+          <p className={`${SOFT} mt-6 max-w-[42ch] text-[0.9375rem] leading-[1.7]`}>
+            The button opens your mail app with the enquiry already started: the name of your
+            practice, where the project sits and a line on its scope is all we need to begin. We
+            reply within two working days.
+          </p>
+          <a href={ENQUIRY_HREF} className={`${T.nav} ${BTN_SOLID} mt-10`}>
+            Make an enquiry
+            <ArrowUpRight size={14} strokeWidth={STROKE} aria-hidden="true" />
+          </a>
+          <GmailFallback className="mt-6" />
         </div>
       </div>
     </div>
@@ -2415,8 +2424,8 @@ const NAV = [
    Commercial: Workplace and Retail are what the schema calls that work. */
 const DISCIPLINES = ['Residential', 'Hospitality', 'Workplace', 'Retail'];
 
-/* What the pill carries. Home is in it because there is no header bar and so no
-   wordmark to click: without it an inner page has no way back to the front.
+/* What the pill carries. Home stays in it alongside the header's logo: the
+   collapsed pill names the page you are on, and Home is that name on the front.
    Journal stays out, reached from the footer and the home page's own section.
 
    Portfolio and Expertise carry menus. A discipline is a query on the portfolio
@@ -2489,8 +2498,65 @@ const PILL_LABEL_BARE =
   'font-sans text-[11px] font-semibold uppercase tracking-[0.18em] whitespace-nowrap [text-shadow:0_0_14px_rgba(255,253,248,0.95),0_0_5px_rgba(255,253,248,0.9),0_1px_0_rgba(255,253,248,0.95)]';
 
 /**
- * The navigation pill. It floats centred over the page with no bar behind it:
- * collapsed it is the page's name and nothing else, the lozenge itself having
+ * The main navigation bar: the practice's logo on the left, the pill on the
+ * right. Fixed, with a light frosted cream ground at the top of the page, so
+ * the home hero still reads through it but the logo keeps a surface to sit on
+ * whatever the photograph is doing; once the page has moved the ground
+ * thickens. It has no bottom edge: a mask fades the ground (and its blur)
+ * out over its last 112px, running 48px past the bar into a section's top
+ * padding. The stops ease the fall-off rather than running a straight ramp,
+ * which reads as a band with two visible ends.
+ *
+ * The logo is the inline mark plus the name set in type, not the supplied
+ * PNG: that file's "enterprise" is cream, drawn for a dark ground, and would
+ * vanish on this one. The name drops to "Bhanu" on a phone, where the
+ * collapsed pill leaves it a little over a hundred pixels.
+ *
+ * The bar's ground is pointer-events-none, and only the logo and the pill
+ * take the pointer, so the strip between them never blocks the page.
+ */
+function SiteHeader({ pathname, services }) {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  return (
+    <header data-nav="bar" className="pointer-events-none fixed inset-x-0 top-0 z-40">
+      <span
+        aria-hidden="true"
+        className={`absolute inset-x-0 top-0 h-[calc(var(--nav-h)+48px)] transition-[background-color,backdrop-filter] duration-500 ease-out [mask-image:linear-gradient(to_bottom,#000_0,#000_calc(100%-112px),rgba(0,0,0,0.92)_calc(100%-90px),rgba(0,0,0,0.74)_calc(100%-68px),rgba(0,0,0,0.5)_calc(100%-46px),rgba(0,0,0,0.26)_calc(100%-26px),rgba(0,0,0,0.08)_calc(100%-10px),transparent_100%)] ${
+          scrolled
+            ? 'bg-luxury-cream/90 backdrop-blur-md [@media(prefers-reduced-transparency:reduce)]:bg-luxury-cream'
+            : 'bg-luxury-cream/60 backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:bg-luxury-cream'
+        }`}
+      />
+
+      <div className="relative mt-4 flex h-14 items-center px-section sm:mt-5">
+        <Link
+          to="/"
+          aria-label="Bhanu Enterprise, home"
+          className="pointer-events-auto flex items-center gap-2.5 py-2 text-luxury-velvet"
+        >
+          <LogoMark className="h-[20px] w-[24px] shrink-0 text-brand [filter:drop-shadow(0_0_3px_rgba(255,253,248,1))_drop-shadow(0_0_12px_rgba(255,253,248,0.95))]" />
+          <span aria-hidden="true" className={`${PILL_LABEL_BARE} text-[12px] tracking-[0.22em]`}>
+            Bhanu<span className="hidden font-normal text-luxury-velvet/70 sm:inline"> Enterprise</span>
+          </span>
+        </Link>
+      </div>
+
+      <PillNav pathname={pathname} services={services} />
+    </header>
+  );
+}
+
+/**
+ * The navigation pill. It sits at the right of the header bar: collapsed it
+ * is the page's name and nothing else, the lozenge itself having
  * gone, and it materialises into the full set of links on hover, on keyboard
  * focus, or on a tap.
  *
@@ -2588,7 +2654,7 @@ function PillNav({ pathname, services }) {
   }, [open, closeAll]);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-5 z-40 flex justify-center px-4 sm:top-6">
+    <div className="pointer-events-none absolute right-section top-4 z-10 flex justify-end sm:top-5">
       {/* The menu sits inside the nav but outside the pill: the pill clips its
           own contents while it grows, which would cut a dropdown off. The gap
           between them is inside the nav's box, so crossing it keeps the hover. */}
@@ -2601,12 +2667,12 @@ function PillNav({ pathname, services }) {
         onFocusCapture={openNow}
         onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) closeAll(); }}
         onClick={() => { if (!open) setOpen(true); }}
-        className="pointer-events-auto flex flex-col items-center"
+        className="pointer-events-auto flex flex-col items-end"
       >
         <div
           className={`relative isolate min-h-14 overflow-hidden border transition-[width,max-height,border-radius,box-shadow,border-color,backdrop-filter] duration-[550ms] ease-[cubic-bezier(0.34,1.3,0.64,1)] ${
             open
-              ? 'w-[min(86vw,320px)] max-h-96 rounded-[28px] backdrop-blur-md border-luxury-linen/70 shadow-[0_2px_4px_rgba(28,26,23,0.05),0_10px_22px_rgba(28,26,23,0.09),0_22px_44px_rgba(28,26,23,0.07)] sm:w-[min(94vw,548px)] sm:max-h-14 sm:rounded-full'
+              ? 'w-[min(86vw,320px)] max-h-96 rounded-[28px] backdrop-blur-md border-luxury-linen/70 shadow-[0_2px_4px_rgba(28,26,23,0.05),0_10px_22px_rgba(28,26,23,0.09),0_22px_44px_rgba(28,26,23,0.07)] sm:w-[min(84vw,548px)] sm:max-h-14 sm:rounded-full'
               : 'w-[200px] max-h-14 rounded-full border-luxury-linen/25 shadow-none backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:border-luxury-linen/45 [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-md'
           }`}
         >
@@ -2639,26 +2705,6 @@ function PillNav({ pathname, services }) {
           {/* Collapsed: the page you are on, swapped through a blur when the
               route changes. Decorative, because the links below carry the
               accessible navigation whether or not they are visible. */}
-          {/* The mark, in the brand's own cyan: the one colour on the site
-              that is not from the luxury palette.
-
-              Its own layer, on the left, and outside everything that fades.
-              It used to sit beside the collapsed page name, which meant it
-              went with it when the pill opened; the practice's mark is the
-              one thing in here that belongs to the pill rather than to a
-              state of it, so it stays put through both.
-
-              Pinned to the top fourteen rather than to the whole box, because
-              on a phone the open pill grows downward into a card and the mark
-              belongs on its header line, not centred down the side of it.
-
-              The halo is heavier than the label's: cyan on a pale photograph
-              has less contrast to lose than velvet does, and at rest the pill
-              has no ground of its own to sit the mark on. */}
-          <span aria-hidden="true" className="pointer-events-none absolute left-5 top-0 flex h-14 items-center">
-            <LogoMark className="h-[18px] w-[21px] shrink-0 text-brand [filter:drop-shadow(0_0_3px_rgba(255,253,248,1))_drop-shadow(0_0_12px_rgba(255,253,248,0.95))_drop-shadow(0_1px_0_rgba(255,253,248,0.9))]" />
-          </span>
-
           <span
             aria-hidden="true"
             className={`pointer-events-none absolute inset-x-0 top-0 grid h-14 place-items-center transition-opacity duration-300 ${open ? 'opacity-0' : 'opacity-100'}`}
@@ -2672,10 +2718,9 @@ function PillNav({ pathname, services }) {
             // what opened gaps once there were five of them rather than six.
             // (Naming the other utility here would be enough for Tailwind's
             // scanner to emit it, comment or not.)
-            // pt-14 on a phone and pl-10 on a wider screen: the mark holds
-            // the top left of the box in both, and neither the stacked items
-            // nor the row may run underneath it.
-            className={`relative z-10 flex flex-col gap-1 p-2 pt-14 transition-opacity duration-300 sm:h-14 sm:flex-row sm:items-center sm:justify-center sm:gap-0 sm:p-0 sm:pl-10 sm:pr-2 ${
+            // pt-14 on a phone: the open card keeps its first fourteen as a
+            // header line, where the collapsed label was.
+            className={`relative z-10 flex flex-col gap-1 p-2 pt-14 transition-opacity duration-300 sm:h-14 sm:flex-row sm:items-center sm:justify-center sm:gap-0 sm:p-0 sm:px-2 ${
               open ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >
@@ -2730,8 +2775,8 @@ function PillNav({ pathname, services }) {
             data-lenis-prevent=""
             className={`mt-2 grid max-h-[46vh] w-[min(86vw,320px)] animate-label-in grid-cols-1 gap-1.5 overflow-y-auto rounded-[20px] border border-luxury-linen/70 bg-[linear-gradient(135deg,#FDFBF7_0%,#F6F1E7_55%,#EDE5D4_100%)] p-2 shadow-[0_10px_24px_rgba(28,26,23,0.10),0_20px_40px_rgba(28,26,23,0.07)] sm:max-h-none sm:gap-3 sm:overflow-visible sm:rounded-[26px] sm:p-3 ${
               openMenu.children.length >= 4
-                ? 'sm:w-[min(94vw,900px)] sm:grid-cols-4'
-                : 'sm:w-[min(94vw,720px)] sm:grid-cols-3'
+                ? 'sm:w-[min(84vw,900px)] sm:grid-cols-4'
+                : 'sm:w-[min(84vw,720px)] sm:grid-cols-3'
             }`}
           >
             {openMenu.children.map((c, i) => {
@@ -2941,10 +2986,10 @@ export default function BhanuMonograph() {
 
   return (
     <div id="bhm-root" className="min-h-dvh bg-luxury-cream font-sans font-light text-luxury-velvet">
-      <PillNav pathname={path} services={services} />
-      {/* key remounts on route change so the mount fade runs each time. There is
-          no header bar to clear: the pill floats over the page, and each view's
-          own top padding already starts below it. */}
+      <SiteHeader pathname={path} services={services} />
+      {/* key remounts on route change so the mount fade runs each time. The
+          header is fixed and out of flow; each view's own top padding already
+          starts below it, and the home hero runs up underneath it. */}
       <main ref={mainRef} tabIndex={-1} key={path} className={`outline-none ${isHome ? '' : 'pb-32'}`}>
         {view}
       </main>
