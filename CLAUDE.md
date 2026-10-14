@@ -89,10 +89,11 @@ never touches `window` and reduced-motion readers never fetch it. Everything els
 keyframes declared in the Tailwind config. **Use `scrollToTop()` and `scrollToHash()` rather than
 `window.scrollTo`** — Lenis keeps its own scroll value and the two otherwise disagree on the next wheel event.
 
-The home page also registers Lenis's snap plugin against every `[data-snap]` section (`useSectionSnap`),
-set to `proximity` with a sub-half-screen threshold: it settles on a section start only when scrolling stops
-near one, so a section taller than the viewport is never trapped. Home sections use `SECTION_FULL`
-(`min-h-svh`, content centred) rather than a fixed height, for the same reason.
+The home page also runs a section pager over every `[data-snap]` section (`useSectionSnap`, through
+Lenis's `virtualScroll` hook): one wheel gesture turns the page to the next section in a single eased move,
+and the rest of a trackpad flick is swallowed. A section taller than the viewport scrolls freely until its
+edge, so nothing is ever trapped; touch, the keyboard and the footer keep normal scrolling. Lenis's own snap
+plugin was tried first and replaced: it waits for the wheel to go quiet and then moves the page a second time.
 
 ### Content model, and where each one surfaces
 

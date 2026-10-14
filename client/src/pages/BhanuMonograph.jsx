@@ -38,7 +38,8 @@
  *          frames, luxury.velvet type and lines, luxury.travertine accents,
  *          luxury.linen borders. Secondary text is velvet at reduced opacity,
  *          never a gray.
- * SHAPE    Radius 0 everywhere.
+ * SHAPE    Radius 0, except where the shape is the design: the services arch
+ *          and its loupe, the gallery's arch, pill, circle and wave frames.
  * DEPTH    Borders, not shadows. The one shadow is the mobile menu panel,
  *          which really does sit above the page.
  * IMAGERY  An uploaded coverImage shows the photograph. Without one, a tonal
@@ -54,9 +55,10 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Mail, MapPin, Message
 
 import { api } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
-import { CONTACT, ENQUIRY_GMAIL_HREF, ENQUIRY_HREF, WHATSAPP_HREF } from '../lib/contact.js';
+import { CONTACT, ENQUIRY_GMAIL_HREF, WHATSAPP_HREF } from '../lib/contact.js';
 import { formatBytes } from '../lib/format.js';
 import { prefersReducedMotion, scrollToHash, scrollToTop, useScrollLock, useSectionSnap, useSmoothScroll } from '../lib/motion.js';
+import SkillsStack from '../components/skills/SkillsStack.jsx';
 
 const STROKE = 1.5;
 
@@ -176,7 +178,23 @@ const projectMeta = (p) => [p.discipline, p.location, p.year].filter(Boolean).ma
 /** Unsplash serves any width from the same URL, and a menu thumbnail has no use
  *  for a 2000px plate. An uploaded image has no such knob, so it passes through
  *  untouched. */
-const thumb = (src) => (src && src.includes('images.unsplash.com') ? src.replace(/([?&])w=\d+/, '$1w=640') : src);
+const UNSPLASH = 'images.unsplash.com';
+// Quality 72 rather than the records' 80: a fifth lighter, and the difference
+// does not survive the photographs being shown at screen size.
+const sized = (src, w) => (src && src.includes(UNSPLASH)
+  ? src.replace(/([?&])w=\d+/, `$1w=${w}`).replace(/([?&])q=\d+/, '$1q=72')
+  : src);
+const thumb = (src) => sized(src, 640);
+
+/** The props for a photograph's <img>: a srcset of widths Unsplash renders on
+ *  request, and `sizes` saying how wide the slot is, so the browser fetches
+ *  what the screen needs rather than the 2000px the records ask for. Every
+ *  photograph used to arrive at 2000px; the hero alone was megabytes. An
+ *  uploaded image passes through as it is. */
+const PHOTO_WIDTHS = [480, 828, 1280, 1920];
+const fit = (src, sizes) => (src && src.includes(UNSPLASH)
+  ? { src: sized(src, 1280), srcSet: PHOTO_WIDTHS.map((w) => `${sized(src, w)} ${w}w`).join(', '), sizes }
+  : { src });
 
 /* DEMO PHOTOGRAPHY. Stock stand-ins for the sections that hold no database
    records, so the client demo is not a page of empty plates. Delete this block
@@ -191,6 +209,17 @@ const STOCK = {
     '05': 'https://images.unsplash.com/photo-1604014237800-1c9102c219da?auto=format&fit=crop&w=2000&q=80',
     '06': 'https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&w=2000&q=80',
     '07': 'https://images.unsplash.com/photo-1600494603989-9650cf6ddd3d?auto=format&fit=crop&w=2000&q=80',
+  },
+  // One per capability, keyed by its id, for the spine that opens on it.
+  skills: {
+    concrete: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1400&q=80',
+    repair: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=1400&q=80',
+    waterproofing: 'https://images.unsplash.com/photo-1632759145351-1d592919f522?auto=format&fit=crop&w=1400&q=80',
+    metal: 'https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?auto=format&fit=crop&w=1400&q=80',
+    stone: 'https://images.unsplash.com/photo-1588854337236-6889d631faa8?auto=format&fit=crop&w=1400&q=80',
+    joinery: 'https://images.unsplash.com/photo-1611021061285-16c871740efa?auto=format&fit=crop&w=1400&q=80',
+    coordination: 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1400&q=80',
+    cost: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1400&q=80',
   },
   careers: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=2000&q=80',
   about: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2000&q=80',
@@ -284,7 +313,7 @@ function Plate({ src, label, sublabel, toneKey = '', tone, ratio = '', className
       )}
       {showImage && (
         <img
-          src={src}
+          {...fit(src, large ? '100vw' : '(min-width: 1024px) 50vw, 100vw')}
           alt=""
           onError={() => { setFailed(true); onFail?.(src); }}
           loading="lazy"
@@ -453,6 +482,17 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
 
   useEffect(() => { if (count && index >= count) setIndex(0); }, [count, index]);
 
+  // Only the slide on screen and the one after it fetch their photographs, so
+  // the first paint is not queued behind every slide in the deck. Each later
+  // one starts loading a full hold before it is shown, and once fetched a
+  // photograph stays.
+  const [near, setNear] = useState(() => new Set([0, 1]));
+  useEffect(() => {
+    if (!count) return;
+    const next = (index + 1) % count;
+    setNear((prev) => (prev.has(index) && prev.has(next) ? prev : new Set([...prev, index, next])));
+  }, [index, count]);
+
   const playing = count > 1 && !held && !tabHidden && !reduced;
 
   useEffect(() => {
@@ -512,20 +552,20 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
               active ? 'visible opacity-100' : 'invisible opacity-0'
             }`}
           >
-            {photo ? (
+            {photo ? (near.has(i) && (
               // The active photograph settles from a slight enlargement over
               // the length of its hold, which marks it as the live slide.
               <img
-                src={p.coverImage}
+                {...fit(p.coverImage, '100vw')}
                 alt=""
                 decoding="async"
-                fetchPriority={i === 0 ? 'high' : undefined}
+                fetchPriority={i === 0 ? 'high' : 'low'}
                 onError={() => markBroken(p.id)}
                 className={`absolute inset-0 h-full w-full object-cover object-center transition-transform duration-[7000ms] ease-out ${
                   active ? 'scale-100' : 'scale-[1.06]'
                 }`}
               />
-            ) : (
+            )) : (
               <>
                 <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-[34%] ${tone.band}`} />
                 <span aria-hidden="true" className="absolute inset-x-0 bottom-[34%] h-px bg-current opacity-15" />
@@ -649,7 +689,7 @@ function ShowcasePanel({ project: p }) {
           // photograph's lower edge, and a plain hover:scale on the img would
           // drop the zoom the moment the pointer crossed onto the text.
           <img
-            src={p.coverImage}
+            {...fit(p.coverImage, '(min-width: 768px) 34vw, 100vw')}
             alt=""
             loading="lazy"
             decoding="async"
@@ -788,93 +828,126 @@ function ShowcaseSection({ projects, loading, error }) {
   );
 }
 
-/* The gallery, directly after the work: a quilted image list, after MUI's
-   custom ImageList, rebuilt in the grid and palette the site already uses
-   rather than pulled in with MUI, its styling engine and its white-and-black
-   defaults.
+/* The gallery, directly after the work: photographs cut into an arch, a pill,
+   a circle, a wave and plain squares. Photographs only, to look at: no
+   caption, no number, no link. The project's title stays as the alt text, for
+   anyone hearing the page rather than seeing it.
 
-   Photographs only, to look at: no link, no title, no category. Like the
-   original it is a box of fixed height that scrolls vertically inside itself,
-   through every published project with a photograph, edge to edge across the
-   page.
+   Eight frames, each with a fixed place on the grid, because the composition
+   is the point: the big arch anchors the left, the pill closes the right, and
+   the circle and the wave break the row between them. The mosaic needs all
+   eight. With fewer published photographs it would show holes, so the same
+   frames fall back to an even run instead.
 
-   Rows are a fixed height and the list runs in blocks of five: one featured
-   tile at two columns by two rows and four small ones sharing the other half.
-   The featured tile alternates sides block by block, left then right. It is
-   first in each block's DOM order and, on a right-hand block, pinned to the
-   third column at md, so the dense flow backfills the four small ones into the
-   left half beside it. On a phone the grid is two columns and a featured tile
-   is simply the full width.
+   The rounded shapes are this section's exception to the site's square
+   corners; the squares among them stay square. Below md the mosaic is two
+   columns of the same frames, each on an aspect ratio of its own. */
+const GALLERY_SLOTS = [
+  { area: 'md:[grid-area:a]', shape: 'arch', size: 'col-span-2 aspect-[4/3]' },
+  { area: 'md:[grid-area:b]', shape: 'square', size: 'col-span-2 aspect-[16/9]' },
+  { area: 'md:[grid-area:c]', shape: 'pill', size: 'aspect-[3/5]' },
+  { area: 'md:[grid-area:d]', shape: 'square', size: 'aspect-[3/5]' },
+  { area: 'md:[grid-area:e]', shape: 'square', size: 'col-span-2 aspect-[16/10]' },
+  { area: 'md:[grid-area:f]', shape: 'wave', size: 'aspect-[4/5]' },
+  { area: 'md:[grid-area:g]', shape: 'circle', size: 'aspect-square' },
+  { area: 'md:[grid-area:h]', shape: 'square', size: 'col-span-2 aspect-[16/9]' },
+];
 
-   The scroll container holds no background of its own: the linen that draws
-   the hairline gaps sits on the grid inside it, so the scrollbar's gutter is
-   page cream and the thumb (`.scroll-pill`, index.css) is all that shows.
-   data-lenis-prevent hands the wheel to the list while the pointer is over
-   it; at either end the browser chains the scroll back out to the page. */
-const GALLERY_BLOCK = 5;
+// The top edge of the wave frame. Stretched to the photograph whatever its
+// size, so the swell keeps its place on the frame rather than its curvature.
+const WAVE_MASK = (() => {
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><path d='M0 16 C 10 2, 24 2, 34 12 S 58 22, 70 9 S 92 0, 100 12 V100 H0 Z'/></svg>";
+  const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  return { maskImage: url, WebkitMaskImage: url, maskSize: '100% 100%', WebkitMaskSize: '100% 100%' };
+})();
+
+const GALLERY_SHAPE = {
+  // An arch whose curve scales with the frame instead of flattening into a
+  // stadium on a wide one.
+  arch: '[border-radius:50%_50%_0_0/34%_34%_0_0]',
+  pill: 'rounded-full',
+  circle: 'rounded-full',
+  wave: '',
+  square: '',
+};
 
 function GallerySection({ projects, loading }) {
-  const items = projects.filter((p) => p.coverImage);
+  const items = projects.filter((p) => p.coverImage).slice(0, GALLERY_SLOTS.length);
+  const mosaic = items.length === GALLERY_SLOTS.length;
+
+  const heading = (
+    <div className={`col-span-2 flex flex-col items-start justify-between gap-6 ${mosaic ? 'md:[grid-area:x]' : 'lg:col-span-4'}`}>
+      <h2 className={`${HOME_HEADING_TYPE} max-w-[18ch]`}>Gallery</h2>
+      {items.length > 0 && (
+        <Link to="/projects" className={`${T.nav} ${BTN_OUTLINE}`}>
+          All work
+          <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
+        </Link>
+      )}
+    </div>
+  );
 
   return (
-    // Top-aligned rather than centred: the heading sits just under the
-    // header and the list takes whatever height is left, down to the
-    // section's foot. A fixed height rather than a minimum, so that the
-    // flex-1 below it has a definite size for the list to scroll inside.
-    <section data-snap className="flex h-svh min-h-[34rem] flex-col bg-luxury-cream px-section pb-[3svh] pt-[calc(var(--nav-h)+1svh)]">
-      <div className="pb-[2.5svh]">
-        <h2 className={`${HOME_HEADING} max-w-[24ch] md:max-w-none`}>Gallery</h2>
-      </div>
-
-      <div className="-mx-section min-h-0 flex-1">
-        {items.length > 0 ? (
-          // Focusable, so a keyboard can scroll it: it holds nothing else that
-          // takes focus now the tiles are not links.
-          <div
-            data-lenis-prevent=""
-            tabIndex={0}
-            role="region"
-            aria-label="Gallery"
-            className="scroll-pill h-full overflow-y-auto [transform:translateZ(0)] focus-visible:outline-offset-[-2px]"
-          >
-            <ul className="grid auto-rows-[9.5rem] grid-cols-2 gap-px bg-luxury-linen/60 [grid-auto-flow:dense] md:auto-rows-[clamp(11rem,22svh,15rem)] md:grid-cols-4">
-              {items.map((p, i) => (
-                <GalleryTile
-                  key={p.id}
-                  project={p}
-                  featured={i % GALLERY_BLOCK === 0}
-                  right={Math.floor(i / GALLERY_BLOCK) % 2 === 1}
-                />
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <div className="grid h-full place-items-center">
+    <section
+      data-snap
+      className="flex min-h-svh flex-col bg-luxury-cream px-section pb-[5svh] pt-[calc(var(--nav-h)+3svh)] md:h-svh md:pb-[3svh] md:pt-[calc(var(--nav-h)+1svh)]"
+    >
+      {items.length === 0 ? (
+        <>
+          <div className="grid grid-cols-2">{heading}</div>
+          <div className="grid flex-1 place-items-center">
             {loading ? <Loading label="Loading the gallery" /> : (
               <Empty>Nothing with a photograph is published yet. Add a project in the dashboard and it appears here.</Empty>
             )}
           </div>
-        )}
-      </div>
+        </>
+      ) : (
+        <ul
+          className={`grid grid-cols-2 gap-4 md:gap-[clamp(0.75rem,1.8svh,1.25rem)] ${
+            mosaic
+              ? "md:min-h-0 md:flex-1 md:grid-cols-[1.3fr_1fr_1fr_0.8fr] md:grid-rows-[0.7fr_1.25fr_1fr] md:[grid-template-areas:'x_x_b_c'_'a_d_e_c'_'f_g_h_h']"
+              : 'lg:grid-cols-4'
+          }`}
+        >
+          <li className="contents">{heading}</li>
+          {items.map((p, i) => {
+            const slot = GALLERY_SLOTS[i];
+            return (
+              <GalleryFrame
+                key={p.id}
+                project={p}
+                index={i}
+                shape={slot.shape}
+                className={mosaic ? `${slot.size} ${slot.shape === 'circle' ? '' : 'md:aspect-auto'} ${slot.area}` : `${slot.shape === 'circle' ? 'aspect-square self-center' : 'aspect-[4/5]'}`}
+              />
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
 
-function GalleryTile({ project: p, featured, right }) {
+function GalleryFrame({ project: p, index, shape, className = '' }) {
   const [failed, setFailed] = useState(false);
   const tone = toneFor(p.slug ?? p.title);
+  const circle = shape === 'circle';
 
   return (
-    <li className={`relative min-h-0 overflow-hidden ${tone.field} ${featured ? `col-span-2 row-span-2 ${right ? 'md:col-start-3' : ''}` : ''}`}>
+    <li
+      className={`relative min-h-0 min-w-0 overflow-hidden ${tone.field} ${GALLERY_SHAPE[shape]} ${className} ${
+        // A circle in a grid cell is as wide as the cell is tall, centred.
+        circle ? 'mx-auto w-full md:h-full md:w-auto md:max-w-full md:aspect-square' : ''
+      }`}
+      style={shape === 'wave' ? WAVE_MASK : undefined}
+    >
       {!failed && (
-        // A featured tile is four cells, so it asks for the full-size frame;
-        // the small ones take the 640px thumbnail. The title stays as the
-        // alt text, for anyone hearing the page rather than seeing it.
         <img
-          src={featured ? p.coverImage : thumb(p.coverImage)}
+          {...fit(p.coverImage, '(min-width: 768px) 32vw, 50vw')}
           alt={tx(p.title)}
           loading="lazy"
           decoding="async"
+          draggable="false"
           onError={() => setFailed(true)}
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
@@ -883,435 +956,542 @@ function GalleryTile({ project: p, featured, right }) {
   );
 }
 
-/**
- * A rail that loops: drag it, or page it with the arrows, and it never reaches
- * an end in either direction.
- *
- * The loop is three copies of the bays and a recentring. The rail opens on the
- * middle copy, and whenever the scroll wanders more than half a copy either
- * side of it, one copy's width is added or subtracted. What sits on both sides
- * is identical, so the jump lands on the same picture the reader was already
- * looking at and there is nothing to see. What they can do is keep going, in
- * either direction, from the first frame.
- *
- * A copy's width is measured between the first card of one copy and the first
- * card of the next, never as scrollWidth / 3: the gaps and the rail's own
- * padding do not divide evenly, and a width out by a few pixels drifts further
- * on every jump.
- *
- * Two things had to be right before any of it moved at all.
- *
- * The listeners attach through a callback ref, not through an effect reading a
- * ref object. The rail is rendered only once there are bays to put in it, so
- * on the first pass there is no element: an effect would find null, attach
- * nothing, and never run again, because the records arriving change no
- * dependency it has.
- *
- * And the drag begins by cancelling dragstart. Every card is a link wrapped
- * around an image, both natively draggable, so pressing one starts the
- * browser's own drag-and-drop and the pointer stream stops before a pixel of
- * scrolling happens.
- *
- * Touch is left alone: a finger already scrolls it natively with real inertia.
- * Lenis is not involved either, since it acts on vertical gestures, so the page
- * still scrolls normally while the pointer is over the rail.
- *
- * A drag that travelled swallows the click that follows, or letting go over a
- * card opens it.
- */
-const RAIL_COPIES = 3;
+/* A second gallery, set under the mosaic so the two can be compared: one
+   photograph at a time, whole, with a dock of every photograph beneath it.
 
-function useLoopRail() {
-  const el = useRef(null);
-  const detach = useRef(null);
-  const [dragging, setDragging] = useState(false);
-  const drag = useRef({ down: false, startX: 0, startLeft: 0, moved: 0 });
-  const SLOP = 4;
+   The photograph fills the full width between the gutters and as much height
+   as the dock leaves, cropped from its centre, so it is as large as the
+   screen allows rather than letterboxed. The dock is after the macOS one: a frosted bar of
+   rounded thumbnails that swell under the pointer, the nearest most and its
+   neighbours less, with a dot under the one showing. The show moves on by
+   itself, one photograph every few seconds, while the section is on screen;
+   it holds while the pointer is on the dock or keyboard focus is in it, and does not run at
+   all for a reader who has asked for reduced motion.
 
-  // The distance from one copy to the next, taken off the laid-out cards.
-  const copyWidth = useCallback((node) => {
-    const count = Number(node.dataset.count || 0);
-    const cards = node.children;
-    if (!count || cards.length < count + 1) return 0;
-    return cards[count].offsetLeft - cards[0].offsetLeft;
+   The swell is set straight on each thumbnail's style from the pointer
+   position, not through state, so moving the pointer re-renders nothing. */
+const DOCK_MS = 3800;
+const DOCK_BASE = 32; // a thumbnail at rest, in px: h-8 w-8 below
+const DOCK_PEAK = 64; // the one under the pointer
+const DOCK_REACH = 120; // how far, in px, the swell spreads either side
+
+function GalleryDock({ projects, loading }) {
+  // A photograph that fails to load leaves the show rather than holding an
+  // empty frame on screen for its turn.
+  const [broken, setBroken] = useState(() => new Set());
+  const items = projects.filter((p) => p.coverImage && !broken.has(p.id));
+  const count = items.length;
+  const [index, setIndex] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [onScreen, setOnScreen] = useState(false);
+  const [reduced] = useState(prefersReducedMotion);
+  const section = useRef(null);
+  const thumbs = useRef([]);
+  const at = count ? Math.min(index, count - 1) : 0;
+
+  // The photograph showing and the one after it are fetched; the rest wait
+  // their turn, so opening the page does not download the whole show. Keyed
+  // by id, because a broken photograph leaving the list shifts every index.
+  const [near, setNear] = useState(() => new Set());
+  const nowId = items[at]?.id;
+  const nextId = items[(at + 1) % (count || 1)]?.id;
+  useEffect(() => {
+    if (nowId == null) return;
+    setNear((prev) => (prev.has(nowId) && prev.has(nextId) ? prev : new Set([...prev, nowId, nextId])));
+  }, [nowId, nextId]);
+
+  // Only runs while the section is actually being looked at.
+  useEffect(() => {
+    const node = section.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { threshold: 0.5 });
+    io.observe(node);
+    return () => io.disconnect();
   }, []);
 
-  // Position changes that must not animate, snap, or be seen.
-  const silently = useCallback((node, move) => {
-    const snap = node.style.scrollSnapType;
-    const behavior = node.style.scrollBehavior;
-    node.style.scrollSnapType = 'none';
-    node.style.scrollBehavior = 'auto';
-    move();
-    node.style.scrollSnapType = snap;
-    node.style.scrollBehavior = behavior;
-  }, []);
+  useEffect(() => {
+    if (reduced || held || !onScreen || count < 2) return undefined;
+    const id = window.setTimeout(() => setIndex((i) => (i + 1) % count), DOCK_MS);
+    return () => window.clearTimeout(id);
+  }, [reduced, held, onScreen, count, at]);
 
-  const recentre = useCallback((node) => {
-    const width = copyWidth(node);
-    if (!width) return;
-    const delta = node.scrollLeft < width * 0.5
-      ? width
-      : node.scrollLeft > width * 1.5 ? -width : 0;
-    if (!delta) return;
-    silently(node, () => { node.scrollLeft += delta; });
-    // A drag measures against where it began, so that origin moves too.
-    if (drag.current.down) drag.current.startLeft += delta;
-  }, [copyWidth, silently]);
-
-  const page = useCallback((dir) => {
-    const node = el.current;
-    if (!node) return;
-    const card = node.firstElementChild;
-    const step = card ? card.getBoundingClientRect().width + 32 : node.clientWidth * 0.8;
-    node.scrollBy({ left: dir * step, behavior: 'smooth' });
-  }, []);
-
-  const ref = useCallback((node) => {
-    if (detach.current) { detach.current(); detach.current = null; }
-    el.current = node;
-    if (!node) return;
-
-    const onScroll = () => recentre(node);
-    const onDragStart = (e) => e.preventDefault();
-
-    const onDown = (e) => {
-      if (e.pointerType === 'touch' || e.button !== 0) return;
-      drag.current = { down: true, startX: e.clientX, startLeft: node.scrollLeft, moved: 0 };
-      node.style.scrollSnapType = 'none';
-      node.style.scrollBehavior = 'auto';
-      setDragging(true);
-    };
-
-    const onMove = (e) => {
-      if (!drag.current.down) return;
-      const dx = e.clientX - drag.current.startX;
-      drag.current.moved = Math.max(drag.current.moved, Math.abs(dx));
-      if (drag.current.moved <= SLOP) return;
-      node.scrollLeft = drag.current.startLeft - dx;
-    };
-
-    const onUp = () => {
-      if (!drag.current.down) return;
-      const travelled = drag.current.moved > SLOP;
-      drag.current.down = false;
-      node.style.scrollSnapType = '';
-      node.style.scrollBehavior = '';
-      setDragging(false);
-      if (!travelled) return;
-      const swallow = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
-      node.addEventListener('click', swallow, { capture: true, once: true });
-      // If no click follows, the listener would sit there and eat the next
-      // real one, so it comes off at the end of the same task either way.
-      setTimeout(() => node.removeEventListener('click', swallow, { capture: true }), 0);
-    };
-
-    node.addEventListener('dragstart', onDragStart);
-    node.addEventListener('pointerdown', onDown);
-    node.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-    window.addEventListener('resize', onScroll);
-
-    // Open on the middle copy, a frame later, once the cards have been laid
-    // out and a copy can be measured.
-    const opened = requestAnimationFrame(() => {
-      const width = copyWidth(node);
-      if (width) silently(node, () => { node.scrollLeft = width; });
+  const swell = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    thumbs.current.forEach((el) => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const d = Math.abs(e.clientX - (r.left + r.width / 2));
+      const t = Math.max(0, 1 - d / DOCK_REACH);
+      // A cosine falloff, so the swell is round at the top like the original.
+      const size = DOCK_BASE + (DOCK_PEAK - DOCK_BASE) * (0.5 - 0.5 * Math.cos(Math.PI * t));
+      el.style.transitionDuration = '90ms';
+      el.style.width = `${size}px`;
+      el.style.height = `${size}px`;
     });
+  };
+  const settle = () => {
+    thumbs.current.forEach((el) => {
+      if (!el) return;
+      el.style.transitionDuration = '';
+      el.style.width = '';
+      el.style.height = '';
+    });
+  };
 
-    detach.current = () => {
-      cancelAnimationFrame(opened);
-      node.removeEventListener('dragstart', onDragStart);
-      node.removeEventListener('pointerdown', onDown);
-      node.removeEventListener('scroll', onScroll);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, [copyWidth, recentre, silently]);
+  return (
+    <section
+      ref={section}
+      data-snap
+      onFocusCapture={() => setHeld(true)}
+      onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false); }}
+      className="flex h-svh min-h-[30rem] flex-col bg-luxury-creamSoft px-section pb-[2svh] pt-[calc(var(--nav-h)+1svh)]"
+    >
+      <h2 className={`${HOME_HEADING_TYPE} shrink-0 pb-[clamp(0.75rem,2svh,1.25rem)]`}>Gallery</h2>
 
-  useEffect(() => () => { if (detach.current) detach.current(); }, []);
+      {count === 0 ? (
+        <div className="grid flex-1 place-items-center">
+          {loading ? <Loading label="Loading the gallery" /> : (
+            <Empty>Nothing with a photograph is published yet. Add a project in the dashboard and it appears here.</Empty>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* Every photograph is in the markup and only its opacity changes,
+              so a switch never waits on a download it could have started. */}
+          <div className="relative min-h-0 flex-1 overflow-hidden bg-luxury-travertine">
+            {items.map((p, i) => (near.has(p.id) || i === at) && (
+              <img
+                key={p.id}
+                {...fit(p.coverImage, '100vw')}
+                alt={i === at ? tx(p.title) : ''}
+                aria-hidden={i === at ? undefined : true}
+                loading="lazy"
+                decoding="async"
+                draggable="false"
+                onError={() => setBroken((b) => new Set(b).add(p.id))}
+                className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[900ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${
+                  i === at && !broken.has(p.id) ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            ))}
 
-  return { ref, dragging, page };
+          {/* The dock floats on the photograph's lower edge, small at rest.
+              The bar keeps a fixed height, so a swelling thumbnail rises out
+              of it, as on the Mac, without resizing the bar. */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-[clamp(0.75rem,2.5svh,1.5rem)] flex justify-center px-3">
+            <div
+              role="tablist"
+              aria-label="Choose a photograph"
+              onPointerEnter={() => setHeld(true)}
+              onPointerMove={swell}
+              onPointerLeave={() => { settle(); setHeld(false); }}
+              className="pointer-events-auto flex h-[46px] max-w-full items-end gap-1.5 overflow-x-auto rounded-[15px] border border-luxury-cream/40 bg-luxury-cream/55 px-2 pb-[7px] pt-[7px] shadow-[0_8px_24px_rgba(28,26,23,0.22)] backdrop-blur-md [scrollbar-width:none] md:overflow-visible [&::-webkit-scrollbar]:hidden [@media(prefers-reduced-transparency:reduce)]:bg-luxury-cream"
+            >
+              {items.map((p, i) => {
+                const on = i === at;
+                return (
+                  <div key={p.id} className="relative flex shrink-0 flex-col items-center">
+                    <button
+                      ref={(el) => { thumbs.current[i] = el; }}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      aria-label={`Show ${tx(p.title)}`}
+                      onClick={() => setIndex(i)}
+                      className={`h-8 w-8 overflow-hidden rounded-[8px] border bg-luxury-travertine transition-[width,height,border-color] duration-[260ms] ease-out ${
+                        on ? 'border-luxury-velvet/60' : 'border-luxury-linen'
+                      }`}
+                    >
+                      {!broken.has(p.id) && (
+                        <img src={thumb(p.coverImage)} alt="" loading="lazy" decoding="async" draggable="false" className="h-full w-full object-cover" />
+                      )}
+                    </button>
+                    {/* The running-app dot. */}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute -bottom-[5px] h-[3px] w-[3px] rounded-full bg-luxury-velvet transition-opacity duration-300 ${on ? 'opacity-100' : 'opacity-0'}`}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
 }
 
-// A rail control: square like everything else on the public site, filling on
+// A step control: square like everything else on the public site, filling on
 // hover the way the outline button does.
 const RAIL_BTN =
   'grid h-12 w-12 place-items-center border border-luxury-velvet text-luxury-velvet transition-colors duration-[420ms] hover:bg-luxury-velvet hover:text-luxury-cream';
 
-/* Services, directly beneath the hero: each bay as a photograph with its name
-   and a short line under it, in one even row. Four at most here, because a
-   fifth would either crowd the row or leave a hole in it; the Expertise page
-   carries the full chapters. Each card lands on its own bay there. */
+/* Services, directly beneath the hero: the bays as a numbered list beside one
+   photograph under an arch.
+
+   Each row is a link to that bay's chapter on the Expertise page. Pointing at
+   a bay, focusing it or stepping to it with the arrows makes it the current
+   one: its row fills, the arch crossfades to its photograph, and its line
+   appears under the list. Behind the arch, turned off true like a drawing left on the
+   table, is the next bay's photograph, and a loupe on the arch's lower edge
+   holds a closer crop of the current one.
+
+   Every photograph is in the markup from the start and only its opacity
+   changes, so a crossfade never waits on a download.
+
+   Grid areas place the heading, the list and the arch: one column below lg,
+   heading then arch then list, so the photograph a tap changes is never off
+   screen; two at lg, with the arch beside both. */
 function ServicesSection({ services, loading, error }) {
-  const shown = services;
-  const { ref: rail, dragging, page } = useLoopRail();
+  const [active, setActive] = useState(0);
+  const count = services.length;
+  const at = count ? Math.min(active, count - 1) : 0;
+  const bay = services[at];
+  const figureId = useId();
+
+  const step = (d) => setActive((i) => (((Math.min(i, count - 1) + d) % count) + count) % count);
+  const photo = (b, i) => b.image || STOCK.bays[bayNumber(i)];
+
+  // The stacks hold a photograph per bay and show one. Until the section is
+  // on screen only the showing bay and the next are fetched; the rest follow
+  // when a reader arrives, ahead of any hover that would call for them.
+  const sectionRef = useRef(null);
+  const [warm, setWarm] = useState(false);
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (warm || !node) return undefined;
+    if (typeof IntersectionObserver === 'undefined') { setWarm(true); return undefined; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setWarm(true); }, { threshold: 0.2 });
+    io.observe(node);
+    return () => io.disconnect();
+  }, [warm]);
+  const show = (i) => warm || i === at || i === (at + 1) % count;
 
   return (
     <section
+      ref={sectionRef}
       data-snap
-      className="flex min-h-svh flex-col bg-luxury-cream px-section pb-[3svh] pt-[calc(var(--nav-h)+3svh)] md:h-svh md:pb-0 md:pt-[var(--nav-h)]"
+      className="flex min-h-svh flex-col justify-center bg-luxury-cream px-section pb-[5svh] pt-[calc(var(--nav-h)+3svh)] md:h-svh md:pb-[3svh] md:pt-[calc(var(--nav-h)+2svh)]"
     >
-      {/* Split like the work section: a fifth of the screen for the heading
-          and the controls, four fifths for the rail. Twenty and eighty are the
-          whole hundred, so at md the section carries no vertical padding and
-          the two bands meet with no seam, each centring its own contents.
+      <div className="grid gap-x-20 gap-y-10 md:gap-y-[3svh] [grid-template-areas:'head'_'fig'_'list'] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:[grid-template-areas:'head_fig'_'list_fig']">
+        <h2 className={`${HOME_HEADING_TYPE} max-w-[22ch] [grid-area:head]`}>Our specialty is making utility feel premium.</h2>
 
-          The heading shares its band with the way out of the section and the
-          rail's own arrows. One size down from a page title, on a wider
-          measure, so it lands in two lines instead of reading as a
-          paragraph. */}
-      <div className="flex min-h-[20svh] flex-wrap items-center justify-between gap-x-10 gap-y-6 md:h-1/5 md:flex-nowrap">
-        <h2 className={`${HOME_HEADING} max-w-[26ch]`}>Our specialty is making utility feel premium.</h2>
-
-        <div className="flex shrink-0 flex-wrap items-center gap-3">
-          {services.length > 0 && (
-            <Link to="/expertise" className={`${T.nav} ${BTN_OUTLINE}`}>
-              All expertise
-              <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
-            </Link>
+        <div className="[grid-area:list]">
+          {loading && <Loading label="Loading what we carry" />}
+          {error && <Failed error={error} />}
+          {!loading && !error && count === 0 && (
+            <Empty>Nothing here yet. Add a bay in the dashboard and it appears here.</Empty>
           )}
 
-          {shown.length > 1 && (
+          {count > 0 && (
             <>
-              <button type="button" onClick={() => page(-1)} aria-label="Show the previous bays" className={RAIL_BTN}>
-                <ArrowLeft size={16} strokeWidth={STROKE} aria-hidden="true" />
-              </button>
-              <button type="button" onClick={() => page(1)} aria-label="Show the next bays" className={RAIL_BTN}>
-                <ArrowRight size={16} strokeWidth={STROKE} aria-hidden="true" />
-              </button>
+              <ul className="border-t border-luxury-linen">
+                {services.map((b, i) => {
+                  const on = i === at;
+                  return (
+                    <li key={b.id} className="border-b border-luxury-linen">
+                      <Link
+                        to={`/expertise#bay-${bayNumber(i)}`}
+                        onFocus={() => setActive(i)}
+                        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setActive(i); }}
+                        className={`flex w-full items-baseline gap-3 px-4 py-[clamp(0.3rem,1.1svh,0.85rem)] text-left font-serif text-[clamp(1.05rem,min(1.9vw,3.1svh),1.6rem)] font-light leading-[1.2] transition-colors duration-[420ms] ${
+                          on ? 'bg-luxury-travertine text-luxury-velvet' : 'text-luxury-velvet/80 hover:bg-luxury-creamSoft hover:text-luxury-velvet'
+                        }`}
+                      >
+                        <span className={`shrink-0 whitespace-nowrap tabular-nums ${on ? 'text-luxury-velvet/70' : 'text-luxury-velvet/50'}`}>{bayNumber(i)} /</span>
+                        <span className="min-w-0">{tx(b.title)}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {/* Keyed on the bay, so the line arrives with a short fade each
+                  time rather than snapping over the last one. */}
+              <p key={bay.id} className={`${MID} ${T.body} mt-[clamp(0.75rem,2.5svh,1.5rem)] line-clamp-3 max-w-[52ch] animate-fade motion-reduce:animate-none lg:line-clamp-2`}>
+                {tx(bay.body)}
+              </p>
+
+              <div className="mt-[clamp(0.75rem,2.5svh,1.5rem)] flex flex-wrap items-center gap-3">
+                <Link to={`/expertise#bay-${bayNumber(at)}`} className={`${T.nav} ${BTN_OUTLINE} mr-auto`}>
+                  Explore
+                  <ArrowRight size={13} strokeWidth={STROKE} aria-hidden="true" />
+                </Link>
+                {count > 1 && (
+                  <>
+                    <button type="button" onClick={() => step(-1)} aria-controls={figureId} aria-label="Show the previous bay" className={RAIL_BTN}>
+                      <ArrowLeft size={16} strokeWidth={STROKE} aria-hidden="true" />
+                    </button>
+                    <button type="button" onClick={() => step(1)} aria-controls={figureId} aria-label="Show the next bay" className={RAIL_BTN}>
+                      <ArrowRight size={16} strokeWidth={STROKE} aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+              </div>
             </>
           )}
         </div>
-      </div>
 
-      {/* The cards keep their own height rather than being stretched to the
-          band: a 4:3 plate over two lines of text has a shape, and the band's
-          is not it. They sit centred in the four fifths instead. */}
-      <div className="mt-8 flex flex-col justify-center md:mt-0 md:h-4/5">
-        {loading && <Loading label="Loading what we carry" />}
-        {error && <Failed error={error} />}
-        {!loading && !error && services.length === 0 && (
-          <Empty>Nothing here yet. Add a bay in the dashboard and it appears here.</Empty>
-        )}
-
-        {/* A rail rather than a grid, because there are more bays than a row
-            will hold and the alternative is either four of them and a link to
-            the rest, or cards too small to carry a photograph.
-
-            -mx-section with px-section back on the inside lets the rail run to
-            both screen edges while the first card still starts on the gutter,
-            and scroll-padding puts a snapped card on that same line rather
-            than hard against the edge. The native scrollbar is hidden: the
-            part-visible next card is the affordance, and every card holds a
-            link, so tabbing through them scrolls the rail without it.
-
-            The bays are laid out three times over for the loop. Only the
-            middle copy is real as far as the tab order and a screen reader are
-            concerned; the outer two are its scenery, hidden from both, so the
-            list is announced once. */}
-        {shown.length > 0 && (
-          <div
-            ref={rail}
-            data-count={shown.length}
-            role="region"
-            aria-label="What we carry, as a scrollable row"
-            className={`-mx-section flex snap-x snap-mandatory gap-8 overflow-x-auto px-section [scroll-padding-left:8vw] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-              dragging ? 'cursor-grabbing select-none' : 'cursor-grab'
-            }`}
-          >
-            {Array.from({ length: RAIL_COPIES }, (_, c) => c).flatMap((copy) => shown.map((bay, i) => (
-              <article
-                key={`${copy}-${bay.id}`}
-                aria-hidden={copy === 1 ? undefined : true}
-                className="w-[76vw] shrink-0 snap-start sm:w-[42vw] lg:w-[22rem]"
-              >
-                <Link
-                  to={`/expertise#bay-${bayNumber(i)}`}
-                  tabIndex={copy === 1 ? undefined : -1}
-                  className="group block h-full border border-luxury-linen bg-luxury-creamSoft p-2"
+        {count > 0 && (
+          <figure id={figureId} className="relative mx-auto w-full max-w-[22rem] [grid-area:fig] md:max-w-[16rem] lg:max-w-none lg:self-center">
+            <div className="relative mx-auto aspect-[4/5] w-full lg:h-[min(calc(100svh-var(--nav-h)-5svh-5.5rem),36rem)] lg:w-auto">
+              {/* The next bay, set down behind the arch at an angle. */}
+              {count > 1 && (
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-[22%] top-[14%] hidden aspect-[3/4] w-[52%] -rotate-[7deg] border border-luxury-linen bg-luxury-creamSoft p-2 md:block"
                 >
-                  {/* At rest the card is a photograph and a name. The line
-                      about the bay rides up over the plate on hover, rather
-                      than growing the card downward: these sit in one flex
-                      row, so a card that got taller would take the whole rail
-                      and every other card with it.
+                  <div className={`relative h-full overflow-hidden ${TONES[(at + 1) % TONES.length].field}`}>
+                    {services.map((b, i) => show(i) && (
+                      <img
+                        key={b.id}
+                        src={thumb(photo(b, i))}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className={`absolute inset-0 h-full w-full object-cover grayscale-[35%] transition-opacity duration-[700ms] motion-reduce:transition-none ${
+                          i === (at + 1) % count ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
 
-                      A touch screen cannot hover, so there it simply stays
-                      open, and keyboard focus on the card opens it too. */}
-                  <div className="relative overflow-hidden">
-                    <Plate
-                      src={bay.image || STOCK.bays[bayNumber(i)]}
-                      label={tx(bay.title)}
-                      tone={i}
-                      ratio="aspect-[4/3]"
-                      bare
-                    />
-                    <div className="absolute inset-x-0 bottom-0 translate-y-full bg-luxury-velvet/90 px-4 py-4 transition-transform duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0 group-focus-visible:translate-y-0 [@media(hover:none)]:translate-y-0">
-                      <p className="line-clamp-4 text-[0.8125rem] leading-[1.7] text-luxury-cream">{tx(bay.body)}</p>
-                    </div>
-                  </div>
-                  <div className="px-3 pb-3 pt-4">
-                    <h3 className={T.d4}><span className={TLINK}>{tx(bay.title)}</span></h3>
-                  </div>
-                </Link>
-              </article>
-            )))}
-          </div>
+              {/* The hairline arch drawn just outside the photograph. */}
+              <span aria-hidden="true" className="pointer-events-none absolute -inset-3 rounded-t-full border border-luxury-linen" />
+
+              <div className={`relative h-full overflow-hidden rounded-t-full ${TONES[at % TONES.length].field}`}>
+                {services.map((b, i) => show(i) && (
+                  <img
+                    key={b.id}
+                    {...fit(photo(b, i), '(min-width: 1024px) 32vw, 90vw')}
+                    alt={i === at ? tx(b.title) : ''}
+                    aria-hidden={i === at ? undefined : true}
+                    loading="lazy"
+                    decoding="async"
+                    className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                      i === at ? 'scale-100 opacity-100' : 'scale-[1.04] opacity-0'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              {/* A closer look at the same photograph, as a loupe. */}
+              <div
+                aria-hidden="true"
+                className="absolute -right-[9%] bottom-[9%] aspect-square w-[32%] overflow-hidden rounded-full border-[6px] border-luxury-cream bg-luxury-travertine"
+              >
+                {services.map((b, i) => show(i) && (
+                  <img
+                    key={b.id}
+                    src={thumb(photo(b, i))}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className={`absolute inset-0 h-full w-full scale-[2.2] object-cover object-[62%_70%] transition-opacity duration-[900ms] motion-reduce:transition-none ${
+                      i === at ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <figcaption className="mx-auto mt-6 flex items-baseline gap-3 border-b border-luxury-linen pb-3 font-serif text-[clamp(1.15rem,1.6vw,1.4rem)] font-light text-luxury-velvet lg:mt-[2svh] lg:w-[min(calc((100svh-var(--nav-h)-5svh-5.5rem)*0.8),28.8rem)]">
+              <span className="shrink-0 whitespace-nowrap tabular-nums text-luxury-velvet/55">{bayNumber(at)} /</span>
+              <span key={bay.id} className="animate-fade motion-reduce:animate-none">{tx(bay.title)}</span>
+            </figcaption>
+          </figure>
         )}
-
       </div>
     </section>
   );
 }
 
-/* What we carry, in two parts: a screen that states it, and the capabilities
-   as a stack of cards sitting on that statement until the page scrolls them
-   off it.
+/* What we carry ourselves: the capabilities as a row of spines, one open.
 
-   The stack is a pinned run three screens tall driven by GSAP, imported
-   dynamically the way the gallery and Lenis are, so gsap and ScrollTrigger
-   stay out of the main bundle and never reach the SSR pass. Until the chunk
-   lands, and on a server render, the same capabilities are listed plainly
-   instead. A touch screen, and a reader who has asked for reduced motion, get
-   the spread already resolved into a grid rather than a run of scrubbed
-   animations; the component handles both itself.
+   A closed capability is a narrow block in one of the palette's four fields
+   with its number and name running up it. Pointing at one, focusing it or
+   tapping it opens it to a photograph of the trade and its line, and the one
+   that was open closes into a spine again. Only flex-grow is animated.
 
-   The run carries no data-snap. It is deliberately taller than a screen and
-   pinned, and a snap point inside it would fight the scrub that drives it. */
+   Below md the row turns into a column: the closed ones are rows of their own
+   with the name read the ordinary way, and the open one shows its photograph
+   at a fixed ratio. */
+const SPINES = [
+  { field: 'bg-luxury-velvet', ink: 'text-luxury-cream', soft: 'text-luxury-cream/65' },
+  { field: 'bg-luxury-travertine', ink: 'text-luxury-velvet', soft: 'text-luxury-velvet/65' },
+  { field: 'bg-luxury-linen', ink: 'text-luxury-velvet', soft: 'text-luxury-velvet/65' },
+  { field: 'bg-luxury-cream', ink: 'text-luxury-velvet', soft: 'text-luxury-velvet/65' },
+];
+
 function SkillsSection({ published }) {
   const years = new Date().getFullYear() - CONTACT.established;
-  const [Stack, setStack] = useState(null);
-  // Read on the first render, not in an effect, so the component is built with
-  // the right behaviour rather than switching to it a frame later.
-  const [reduced] = useState(prefersReducedMotion);
-
-  useEffect(() => {
-    let alive = true;
-    import('../components/skills/SkillsStack.jsx')
-      .then((m) => { if (alive) setStack(() => m.default); })
-      .catch(() => {});
-    return () => { alive = false; };
-  }, []);
+  const [open, setOpen] = useState(0);
+  const baseId = useId();
 
   return (
-    <>
-      {/* The plain version, and the only one a server render or a browser
-          without the chunk ever sees. Once the stack is in, it is the
-          section: the heading, the two figures and the capabilities all
-          travel in the run, so keeping this above it would state everything
-          twice. */}
-      {!Stack && (
-      <section data-snap className={`${SECTION_FULL} bg-luxury-cream`}>
-        <div className="grid gap-16 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
+    <section
+      data-snap
+      className="flex min-h-svh flex-col justify-center bg-luxury-creamSoft px-section pb-[5svh] pt-[calc(var(--nav-h)+3svh)] md:h-svh md:justify-start md:pb-[4svh]"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-[clamp(1.5rem,3svh,2.5rem)]">
+        <div className="max-w-[50ch]">
+          <h2 className={`${HOME_HEADING_TYPE} max-w-[16ch] lg:max-w-none`}>What we carry ourselves.</h2>
+          <p className={`${MID} ${T.body} mt-[clamp(0.75rem,2svh,1.25rem)]`}>{SKILLS_LEDE}</p>
+        </div>
+
+        <div className="flex gap-12">
           <div>
-            <h2 className={`${HOME_HEADING} max-w-[16ch]`}>What we carry ourselves.</h2>
-            <div className="mt-16 grid gap-12 sm:grid-cols-2 lg:grid-cols-1">
-              <div>
-                <span className={`${T.num} ${INK} block`}>{years}</span>
-                <p className={`${SOFT} mt-4 max-w-[24ch] text-[0.9375rem] leading-[1.7]`}>
-                  Years continuously on site, since {CONTACT.established}.
-                </p>
-              </div>
-              <div>
-                <span className={`${T.num} ${INK} block`}>{published}</span>
-                <p className={`${SOFT} mt-4 max-w-[24ch] text-[0.9375rem] leading-[1.7]`}>
-                  Projects published, every one managed in the studio dashboard.
-                </p>
-              </div>
-            </div>
+            <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-light leading-none`}>{years}</span>
+            <p className={`${SOFT} mt-3 max-w-[20ch] text-[0.8125rem] leading-[1.6]`}>Years continuously on site, since {CONTACT.established}.</p>
           </div>
-
-          <div className="lg:pt-4">
-            <p className={`${MID} ${T.lede} max-w-[52ch]`}>{SKILLS_LEDE}</p>
-
-            <ul className="mt-14 grid gap-x-14 sm:grid-cols-2">
-              {SKILLS.map((skill) => (
-                <li key={skill.id} className={`${INK} border-b border-luxury-linen py-5 text-[0.9375rem]`}>
-                  {skill.line}
-                </li>
-              ))}
-            </ul>
+          <div>
+            <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-light leading-none`}>{published}</span>
+            <p className={`${SOFT} mt-3 max-w-[20ch] text-[0.8125rem] leading-[1.6]`}>Projects published, every one managed in the studio dashboard.</p>
           </div>
         </div>
-      </section>
-      )}
+      </div>
 
-      {Stack && (
-        <Stack
-          items={SKILLS}
-          title="What we carry ourselves."
-          stats={[
-            { value: years, label: `Years continuously on site, since ${CONTACT.established}.` },
-            { value: published, label: 'Projects published, every one managed in the studio dashboard.' },
-          ]}
-          lede={SKILLS_LEDE}
-          reduced={reduced}
-        />
-      )}
-    </>
+      <ul className="mt-10 flex flex-col gap-1.5 md:mt-[clamp(1.25rem,3.5svh,2.5rem)] md:min-h-0 md:flex-1 md:flex-row">
+        {SKILLS.map((skill, i) => {
+          const on = i === open;
+          const s = SPINES[i % SPINES.length];
+          const panel = `${baseId}-${skill.id}`;
+          return (
+            <li
+              key={skill.id}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOpen(i); }}
+              className={`relative flex min-h-0 min-w-0 flex-col overflow-hidden border border-luxury-linen ${s.field} ${s.ink} transition-[flex-grow] duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:min-w-[3.5rem] ${
+                on ? 'md:grow-[7]' : 'md:grow'
+              } md:basis-0`}
+            >
+              <h3 className={on ? '' : 'md:absolute md:inset-0'}>
+                <button
+                  type="button"
+                  aria-expanded={on}
+                  aria-controls={panel}
+                  onClick={() => setOpen(i)}
+                  onFocus={() => setOpen(i)}
+                  className={`flex w-full items-baseline gap-2 px-5 py-4 text-left font-serif text-[clamp(1.1rem,1.5vw,1.35rem)] font-light leading-tight ${
+                    on
+                      ? ''
+                      : 'md:h-full md:items-center md:[writing-mode:vertical-rl] md:rotate-180'
+                  }`}
+                >
+                  <span className={`shrink-0 whitespace-nowrap tabular-nums ${s.soft}`}>{bayNumber(i)} /</span>
+                  <span className="whitespace-nowrap">{skill.label}</span>
+                </button>
+              </h3>
+
+              <div id={panel} hidden={!on} className="flex min-h-0 flex-1 flex-col px-5 pb-5 animate-fade motion-reduce:animate-none">
+                <div className={`relative aspect-[16/10] overflow-hidden md:aspect-auto md:min-h-0 md:flex-1 ${TONES[(i + 2) % TONES.length].field}`}>
+                  <img
+                    {...fit(STOCK.skills[skill.id], '(min-width: 768px) 60vw, 100vw')}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                </div>
+                <p className="mt-4 font-serif text-[clamp(1.2rem,1.7vw,1.5rem)] font-light leading-snug">{skill.line}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
-/* The practice: half a screen of photograph over half a screen of why.
+/* The previous skills section, kept under the spines for comparison: the
+   capabilities as cards laid open on two rails either side of the statement.
+   A still screen, with no pin and no scroll animation; the component lays
+   itself out as a grid below md. */
+function SkillsStackSection({ published }) {
+  const years = new Date().getFullYear() - CONTACT.established;
+  return (
+    <SkillsStack
+      items={SKILLS}
+      title="What we carry ourselves."
+      stats={[
+        { value: years, label: `Years continuously on site, since ${CONTACT.established}.` },
+        { value: published, label: 'Projects published, every one managed in the studio dashboard.' },
+      ]}
+      lede={SKILLS_LEDE}
+    />
+  );
+}
 
-   Stacked rather than side by side, so the picture keeps the full width of the
-   page and the text underneath can use it too. Inside the lower half the
-   heading and the copy take a column each, because a band half a screen tall
-   has width to spare and not much height, and a single measure running down it
-   would run out of room before the buttons did.
+/* The practice: a photograph beside what the practice does.
 
-   Below md the halves stop being halves: the picture takes a fixed share of
-   the screen and the text takes what it needs, since two exact halves of a
-   phone leave the copy nowhere to go. */
+   The photograph takes the left column and the copy the right, with a short
+   rule under the heading to start the text. A card on the photograph's lower
+   corner says how long the practice has been doing this, the one fact here
+   the reader cannot get from the copy alone. It sits on cream, not over the
+   image, so it stays legible whatever the photograph does behind it.
+
+   Below md the columns stack, photograph first, and the card stays pinned to
+   the photograph's corner.
+
+   Not SECTION_FULL: that centres the content in the screen below a generous
+   top margin, which left this section sitting low. It starts right under the
+   header instead, with the photograph and the heading sharing one top edge,
+   and the photograph is capped so the whole section still fits a laptop
+   screen. */
 function AboutSection() {
   return (
     <section
       data-snap
-      className="flex min-h-svh flex-col bg-luxury-creamSoft pt-[var(--nav-h)] md:h-svh"
+      className="flex min-h-svh flex-col justify-start bg-luxury-creamSoft px-section pb-[max(2.5rem,4vw)] pt-[var(--nav-h)]"
     >
-      {/* Three fifths of the screen, centred, so the picture sits as a plate on
-          the page rather than as a band across it. Wider on a phone, where
-          three fifths of the width is a column too narrow to read a room in. */}
-      <div className="relative mx-auto h-[38svh] w-[82vw] shrink-0 overflow-hidden bg-luxury-travertine md:h-1/2 md:w-[60vw]">
-        <img
-          src={STOCK.about}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 h-full w-full object-cover object-center"
-        />
-      </div>
-
-      <div className="flex w-full flex-col justify-center px-section py-[5svh] md:h-1/2 md:py-0">
-        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-20">
-          <h2 className={`${HOME_HEADING_TYPE} max-w-[18ch]`}>The practice behind the work.</h2>
-
-          <div>
-            <p className={`${MID} ${T.body} max-w-[54ch]`}>
-              An architect resolves a room on paper. Somebody has to hold that resolution while the
-              building argues with it. We take the drawing set, survey what is really there, and
-              carry the design through demolition, structure, services and finish without letting it
-              drift.
+      <div className="grid items-start gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20">
+        <div className="relative aspect-[4/3] overflow-hidden bg-luxury-travertine md:aspect-auto md:h-[min(64svh,42rem)]">
+          <img
+            {...fit(STOCK.about, '(min-width: 768px) 50vw, 100vw')}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <div className="absolute bottom-5 left-5 max-w-[17rem] border border-luxury-linen bg-luxury-cream px-5 py-4 md:bottom-8 md:left-8">
+            <p className={T.d4}>Since {CONTACT.established}</p>
+            <p className={`${SOFT} mt-1 text-[0.875rem] leading-[1.5]`}>
+              On site alongside the practices whose names sit on the drawings.
             </p>
-            <p className={`${SOFT} ${T.body} mt-5 max-w-[54ch]`}>
-              Our own supervisors run the site, so accountability never fragments across vendors.
-            </p>
+          </div>
+        </div>
 
-            <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Link to="/about" className={`${T.nav} ${BTN_OUTLINE}`}>
-                About the practice
-                <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
-              </Link>
-              <Link to="/careers" className={`${T.nav} ${BTN_OUTLINE}`}>
-                Join us
-                <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
-              </Link>
-            </div>
+        <div className="max-w-[54ch]">
+          <h2 className={HOME_HEADING_TYPE}>What we do.</h2>
+          <div className="mt-6 h-px w-24 bg-luxury-velvet" aria-hidden="true" />
+
+          <p className={`${MID} ${T.body} mt-8`}>
+            An architect resolves a room on paper. Somebody has to hold that resolution while the
+            building argues with it. We take the drawing set, survey what is really there, and carry
+            the design through demolition, structure, services and finish without letting it drift.
+          </p>
+          <p className={`${SOFT} ${T.body} mt-5`}>
+            Most of what decides a room is settled before anything is visible: a slab cut cleanly,
+            the fall of a floor set before tiling, waterproofing applied as a system rather than a
+            coat.
+          </p>
+          <p className={`${SOFT} ${T.body} mt-5`}>
+            Our own supervisors run the site, so accountability never fragments across vendors.
+          </p>
+
+          <div className="mt-9 flex flex-wrap items-center gap-3">
+            <Link to="/about" className={`${T.nav} ${BTN_OUTLINE}`}>
+              About the practice
+              <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
+            </Link>
+            <Link to="/careers" className={`${T.nav} ${BTN_OUTLINE}`}>
+              Join us
+              <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </div>
@@ -1391,7 +1571,7 @@ function MarqueeRow({ clients, back = false, reduced }) {
         <div
           key={`${copy}-${client.name}`}
           aria-hidden={copy === 0 ? undefined : true}
-          className="flex w-[18rem] shrink-0 items-center gap-5 border-r border-luxury-linen px-8 py-9"
+          className="flex w-[18rem] shrink-0 items-center gap-5 px-8 py-6"
         >
           {/* The mark the data can produce: the client's initials, set as type
               rather than drawn as a logo nobody supplied. */}
@@ -1452,10 +1632,10 @@ function ClientsMarquee({ projects, loading, error }) {
   return (
     <section data-snap className="flex min-h-svh flex-col bg-luxury-cream pt-[var(--nav-h)] md:h-svh">
       {/* Top half: who the work was for. */}
-      <div className="flex flex-col justify-center px-section py-[5svh] md:h-1/2 md:py-0">
+      <div className="flex flex-col justify-center px-section py-[5svh] md:min-h-0 md:flex-1 md:py-[3svh]">
         <h2 className={`${HOME_HEADING} max-w-[24ch]`}>Who we build for.</h2>
 
-        <div className="mt-8">
+        <div className="mt-8 md:mt-[clamp(1rem,3svh,2rem)]">
           {loading && <Loading label="Loading the client list" />}
           {error && <Failed error={error} />}
           {!loading && !error && clients.length === 0 && (
@@ -1466,7 +1646,7 @@ function ClientsMarquee({ projects, loading, error }) {
           )}
 
           {clients.length > 0 && (
-            <div className="-mx-section flex flex-col gap-px bg-luxury-linen/60">
+            <div className="-mx-section flex flex-col">
               {rows.map((row, i) => (
                 <MarqueeRow key={i} clients={row} back={i % 2 === 1} reduced={reduced} />
               ))}
@@ -1476,18 +1656,22 @@ function ClientsMarquee({ projects, loading, error }) {
       </div>
 
       {/* Bottom half: the page has said everything it has to say, so it asks.
-          The line and the button carry the same pull out of the gutter as the
-          heading above them, so all three stand on one left edge. */}
-      <div className="flex flex-col justify-center border-t border-luxury-linen px-section py-[8svh] md:h-1/2 md:py-0">
-        <p className={`${HOME_HEADING} max-w-[22ch]`}>Bring us in at the drawing.</p>
+          Centred on the page with no rule above it, so it reads as the close
+          rather than another row; centred, it drops the heading's gutter pull. */}
+      <div className="flex flex-col items-center justify-center px-section py-[8svh] text-center md:h-[clamp(9rem,32svh,22rem)] md:justify-start md:pb-[3svh] md:pt-[1svh]">
+        <p className={`${HOME_HEADING_TYPE} max-w-[22ch]`}>Bring us in at the drawing.</p>
 
-        {/* Opens the reader's mail app with the enquiry already started
-            (lib/contact.js), rather than sending them to a form. */}
-        <a href={ENQUIRY_HREF} className={`${T.nav} ${BTN_OUTLINE} -ml-[6vw] mt-10 self-start`}>
+        {/* Opens the enquiry as a Gmail draft in a new tab, already addressed
+            and started (lib/contact.js), rather than sending them to a form. */}
+        <a
+          href={ENQUIRY_GMAIL_HREF}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${T.nav} ${BTN_OUTLINE} mt-10 md:mt-[clamp(1.25rem,4svh,2.5rem)]`}
+        >
           Make an enquiry
           <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
         </a>
-        <GmailFallback className="mt-5" />
       </div>
     </section>
   );
@@ -1531,7 +1715,9 @@ function HomeView({ go, services, servicesLoading, servicesError }) {
       <ServicesSection services={services} loading={servicesLoading} error={servicesError} />
       <ShowcaseSection projects={featured} loading={loading} error={error} />
       <GallerySection projects={projects} loading={loading} />
+      <GalleryDock projects={projects} loading={loading} />
       <SkillsSection published={published} />
+      <SkillsStackSection published={published} />
       <AboutSection />
       <ClientsMarquee projects={projects} loading={loading} error={error} />
     </div>
@@ -1590,7 +1776,7 @@ function PortfolioView() {
           {banner && (
             <img
               key={banner}
-              src={banner}
+              {...fit(banner, '100vw')}
               alt=""
               loading="eager"
               decoding="async"
@@ -1920,12 +2106,13 @@ function ExpertiseView({ services, loading, error }) {
           const lines = Array.isArray(bay.lines) ? bay.lines : [];
           return (
             // The id is what the navigation menu's Expertise entries land on.
-            // scroll-mt clears the floating pill when the browser handles the
-            // jump itself, before Lenis has loaded.
+            // It lands flush with the top of the screen: the section's own
+            // top padding is deeper than the floating pill, so the title
+            // clears it without a scroll margin.
             <section
               key={bay.id}
               id={`bay-${n}`}
-              className={`scroll-mt-32 ${SECTION} ${i % 2 === 0 ? 'bg-luxury-creamSoft' : 'bg-luxury-cream'}`}
+              className={`${SECTION} ${i % 2 === 0 ? 'bg-luxury-creamSoft' : 'bg-luxury-cream'}`}
             >
               <div className={`grid gap-12 lg:gap-20 ${i % 2 === 1 ? 'lg:grid-cols-[0.85fr_1.15fr]' : 'lg:grid-cols-[1.15fr_0.85fr]'}`}>
                 <div className={i % 2 === 1 ? 'lg:order-2' : ''}>
@@ -2334,27 +2521,9 @@ function JobDetailView({ slug }) {
 /* ---------------------------------------------------------------- contact */
 
 /**
- * The second way to send the enquiry, under each Make an enquiry button. A
- * mailto link does nothing at all on a machine with no mail app behind it,
- * which on Windows is common, so the same message is offered as a Gmail
- * compose window in a new tab (ENQUIRY_GMAIL_HREF, lib/contact.js).
- */
-function GmailFallback({ className = '' }) {
-  return (
-    <p className={`${SOFT} text-[0.875rem] ${className}`}>
-      Nothing opened?{' '}
-      <a href={ENQUIRY_GMAIL_HREF} target="_blank" rel="noopener noreferrer" className={`${TLINK} ${INK}`}>
-        Open it in Gmail
-      </a>
-      {' '}or write to {CONTACT.email}.
-    </p>
-  );
-}
-
-/**
  * The /contact page's content. There is no form: the enquiry is an email the
- * reader sends from their own mail app, opened already addressed and started
- * (ENQUIRY_HREF, lib/contact.js). The details on the left stay for anyone who
+ * reader sends, opened as a Gmail draft already addressed and started
+ * (ENQUIRY_GMAIL_HREF, lib/contact.js). The details on the left stay for anyone who
  * would rather call or visit. The caller supplies the gutter.
  */
 function ContactBlock({ heading, id }) {
@@ -2383,15 +2552,40 @@ function ContactBlock({ heading, id }) {
           <Meta className={SOFT}>Enquiry</Meta>
           <p className={`${T.d3} mt-4 max-w-[24ch]`}>Tell us about the project in an email.</p>
           <p className={`${SOFT} mt-6 max-w-[42ch] text-[0.9375rem] leading-[1.7]`}>
-            The button opens your mail app with the enquiry already started: the name of your
+            The button opens a Gmail draft with the enquiry already started: the name of your
             practice, where the project sits and a line on its scope is all we need to begin. We
             reply within two working days.
           </p>
-          <a href={ENQUIRY_HREF} className={`${T.nav} ${BTN_SOLID} mt-10`}>
+          <a
+            href={ENQUIRY_GMAIL_HREF}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${T.nav} ${BTN_SOLID} mt-10`}
+          >
             Make an enquiry
             <ArrowUpRight size={14} strokeWidth={STROKE} aria-hidden="true" />
           </a>
-          <GmailFallback className="mt-6" />
+
+          {/* The same enquiry for readers who would rather message than write.
+              Opens a WhatsApp chat with the first line already typed
+              (WHATSAPP_HREF, lib/contact.js). */}
+          <div className="mt-16 border-t border-luxury-linen pt-8">
+            <Meta className={SOFT}>WhatsApp</Meta>
+            <p className={`${T.d3} mt-4 max-w-[24ch]`}>Or send us a message.</p>
+            <p className={`${SOFT} mt-6 max-w-[42ch] text-[0.9375rem] leading-[1.7]`}>
+              The chat opens with the first line already written. Add a photograph or a drawing
+              if you have one to hand.
+            </p>
+            <a
+              href={WHATSAPP_HREF}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${T.nav} ${BTN_OUTLINE} mt-10`}
+            >
+              Message on WhatsApp
+              <MessageCircle size={14} strokeWidth={STROKE} aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -2529,14 +2723,14 @@ function SiteHeader({ pathname, services }) {
     <header data-nav="bar" className="pointer-events-none fixed inset-x-0 top-0 z-40">
       <span
         aria-hidden="true"
-        className={`absolute inset-x-0 top-0 h-[calc(var(--nav-h)+48px)] transition-[background-color,backdrop-filter] duration-500 ease-out [mask-image:linear-gradient(to_bottom,#000_0,#000_calc(100%-112px),rgba(0,0,0,0.92)_calc(100%-90px),rgba(0,0,0,0.74)_calc(100%-68px),rgba(0,0,0,0.5)_calc(100%-46px),rgba(0,0,0,0.26)_calc(100%-26px),rgba(0,0,0,0.08)_calc(100%-10px),transparent_100%)] ${
+        className={`absolute inset-x-0 top-0 h-[calc(var(--nav-h)+36px)] transition-[background-color,backdrop-filter] duration-500 ease-out [mask-image:linear-gradient(to_bottom,#000_0,#000_calc(100%-80px),rgba(0,0,0,0.92)_calc(100%-64px),rgba(0,0,0,0.74)_calc(100%-48px),rgba(0,0,0,0.5)_calc(100%-33px),rgba(0,0,0,0.26)_calc(100%-19px),rgba(0,0,0,0.08)_calc(100%-7px),transparent_100%)] ${
           scrolled
             ? 'bg-luxury-cream/90 backdrop-blur-md [@media(prefers-reduced-transparency:reduce)]:bg-luxury-cream'
             : 'bg-luxury-cream/60 backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:bg-luxury-cream'
         }`}
       />
 
-      <div className="relative mt-4 flex h-14 items-center px-section sm:mt-5">
+      <div className="relative mt-2.5 flex h-11 items-center px-section sm:mt-3">
         <Link
           to="/"
           aria-label="Bhanu Enterprise, home"
@@ -2654,7 +2848,7 @@ function PillNav({ pathname, services }) {
   }, [open, closeAll]);
 
   return (
-    <div className="pointer-events-none absolute right-section top-4 z-10 flex justify-end sm:top-5">
+    <div className="pointer-events-none absolute right-section top-2.5 z-10 flex justify-end sm:top-3">
       {/* The menu sits inside the nav but outside the pill: the pill clips its
           own contents while it grows, which would cut a dropdown off. The gap
           between them is inside the nav's box, so crossing it keeps the hover. */}
@@ -2670,10 +2864,10 @@ function PillNav({ pathname, services }) {
         className="pointer-events-auto flex flex-col items-end"
       >
         <div
-          className={`relative isolate min-h-14 overflow-hidden border transition-[width,max-height,border-radius,box-shadow,border-color,backdrop-filter] duration-[550ms] ease-[cubic-bezier(0.34,1.3,0.64,1)] ${
+          className={`relative isolate min-h-11 overflow-hidden border transition-[width,max-height,border-radius,box-shadow,border-color,backdrop-filter] duration-[550ms] ease-[cubic-bezier(0.34,1.3,0.64,1)] ${
             open
-              ? 'w-[min(86vw,320px)] max-h-96 rounded-[28px] backdrop-blur-md border-luxury-linen/70 shadow-[0_2px_4px_rgba(28,26,23,0.05),0_10px_22px_rgba(28,26,23,0.09),0_22px_44px_rgba(28,26,23,0.07)] sm:w-[min(84vw,548px)] sm:max-h-14 sm:rounded-full'
-              : 'w-[200px] max-h-14 rounded-full border-luxury-linen/25 shadow-none backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:border-luxury-linen/45 [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-md'
+              ? 'w-[min(86vw,320px)] max-h-96 rounded-[28px] backdrop-blur-md border-luxury-linen/70 shadow-[0_2px_4px_rgba(28,26,23,0.05),0_10px_22px_rgba(28,26,23,0.09),0_22px_44px_rgba(28,26,23,0.07)] sm:w-[min(84vw,548px)] sm:max-h-11 sm:rounded-full'
+              : 'w-[200px] max-h-11 rounded-full border-luxury-linen/25 shadow-none backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:border-luxury-linen/45 [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-md'
           }`}
         >
           {/* Material: the cream ground, a lit top edge, one warm specular that
@@ -2707,7 +2901,7 @@ function PillNav({ pathname, services }) {
               accessible navigation whether or not they are visible. */}
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-x-0 top-0 grid h-14 place-items-center transition-opacity duration-300 ${open ? 'opacity-0' : 'opacity-100'}`}
+            className={`pointer-events-none absolute inset-x-0 top-0 grid h-11 place-items-center transition-opacity duration-300 ${open ? 'opacity-0' : 'opacity-100'}`}
           >
             <span key={activeLabel} className={`${PILL_LABEL_BARE} animate-label-in text-luxury-velvet`}>{activeLabel}</span>
           </span>
@@ -2720,7 +2914,7 @@ function PillNav({ pathname, services }) {
             // scanner to emit it, comment or not.)
             // pt-14 on a phone: the open card keeps its first fourteen as a
             // header line, where the collapsed label was.
-            className={`relative z-10 flex flex-col gap-1 p-2 pt-14 transition-opacity duration-300 sm:h-14 sm:flex-row sm:items-center sm:justify-center sm:gap-0 sm:p-0 sm:px-2 ${
+            className={`relative z-10 flex flex-col gap-1 p-2 pt-11 transition-opacity duration-300 sm:h-11 sm:flex-row sm:items-center sm:justify-center sm:gap-0 sm:p-0 sm:px-2 ${
               open ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >

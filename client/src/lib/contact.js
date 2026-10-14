@@ -30,10 +30,9 @@ const WHATSAPP_MESSAGE =
 
 /**
  * The enquiry, as an email already started. Every Make an enquiry button on
- * the public site opens this rather than a form: the reader's own mail
- * app, addressed, with a subject and the questions the studio asks first, so
- * they only have to fill in the blanks and send. CRLF line breaks, which is
- * what mailto bodies are specified to use.
+ * the public site opens this rather than a form, addressed, with a subject and
+ * the questions the studio asks first, so the reader only has to fill in the
+ * blanks and send.
  */
 const ENQUIRY_SUBJECT = 'Project enquiry';
 
@@ -51,15 +50,10 @@ const ENQUIRY_BODY = [
   'Thank you.',
 ].join('\r\n');
 
-export const ENQUIRY_HREF = `mailto:${CONTACT.email}?subject=${encodeURIComponent(
-  ENQUIRY_SUBJECT,
-)}&body=${encodeURIComponent(ENQUIRY_BODY)}`;
-
 /**
- * The same enquiry as a Gmail compose window, for readers whose mailto link
- * goes nowhere. On Windows a mailto is often handed to the browser, which
- * drops it unless the reader has let a webmail site handle email links, so
- * the button appears to do nothing. Opened in a new tab beside the site.
+ * Opened as a Gmail compose window in a new tab rather than a mailto link,
+ * which does nothing on a machine with no mail app set to handle it (common
+ * on Windows), so the button appeared dead.
  */
 export const ENQUIRY_GMAIL_HREF = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
   CONTACT.email,

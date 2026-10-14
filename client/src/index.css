@@ -43,12 +43,12 @@
      this to its top padding so its content starts at the bar's bottom edge
      rather than behind it. SiteHeader reads the same value for the bar. */
   :root {
-    --nav-h: 88px;
+    --nav-h: 64px;
   }
 
   @media (min-width: 640px) {
     :root {
-      --nav-h: 96px;
+      --nav-h: 68px;
     }
   }
 

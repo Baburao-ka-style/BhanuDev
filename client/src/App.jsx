@@ -1,24 +1,37 @@
+import { lazy, Suspense } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 
 import AdminLayout, { RequireAuth } from './components/admin/AdminLayout.jsx';
 
 import BhanuMonograph from './pages/BhanuMonograph.jsx';
 
+// Login is eager: it is the one admin screen a signed-out visitor reaches,
+// and the render check reads its copy on the server.
 import Login from './pages/admin/Login.jsx';
-import Dashboard from './pages/admin/Dashboard.jsx';
-import ProjectsList from './pages/admin/ProjectsList.jsx';
-import ProjectForm from './pages/admin/ProjectForm.jsx';
-import JournalList from './pages/admin/JournalList.jsx';
-import JournalForm from './pages/admin/JournalForm.jsx';
-import CareersList from './pages/admin/CareersList.jsx';
-import CareersForm from './pages/admin/CareersForm.jsx';
-import Enquiries from './pages/admin/Enquiries.jsx';
-import SlidesList from './pages/admin/SlidesList.jsx';
-import SlideForm from './pages/admin/SlideForm.jsx';
-import ExpertiseList from './pages/admin/ExpertiseList.jsx';
-import ExpertiseForm from './pages/admin/ExpertiseForm.jsx';
-import DocumentsList from './pages/admin/DocumentsList.jsx';
-import DocumentForm from './pages/admin/DocumentForm.jsx';
+
+// The dashboard's pages load on demand, so none of their code reaches a
+// visitor to the public site. RequireAuth shows its own "checking" state
+// first, so the moment a page's chunk takes to arrive is never blank.
+const Dashboard = lazy(() => import('./pages/admin/Dashboard.jsx'));
+const ProjectsList = lazy(() => import('./pages/admin/ProjectsList.jsx'));
+const ProjectForm = lazy(() => import('./pages/admin/ProjectForm.jsx'));
+const JournalList = lazy(() => import('./pages/admin/JournalList.jsx'));
+const JournalForm = lazy(() => import('./pages/admin/JournalForm.jsx'));
+const CareersList = lazy(() => import('./pages/admin/CareersList.jsx'));
+const CareersForm = lazy(() => import('./pages/admin/CareersForm.jsx'));
+const Enquiries = lazy(() => import('./pages/admin/Enquiries.jsx'));
+const SlidesList = lazy(() => import('./pages/admin/SlidesList.jsx'));
+const SlideForm = lazy(() => import('./pages/admin/SlideForm.jsx'));
+const ExpertiseList = lazy(() => import('./pages/admin/ExpertiseList.jsx'));
+const ExpertiseForm = lazy(() => import('./pages/admin/ExpertiseForm.jsx'));
+const DocumentsList = lazy(() => import('./pages/admin/DocumentsList.jsx'));
+const DocumentForm = lazy(() => import('./pages/admin/DocumentForm.jsx'));
+
+const admin = (Page) => (
+  <Suspense fallback={null}>
+    <Page />
+  </Suspense>
+);
 
 /** 404, in the public site's palette. */
 function NotFound() {
@@ -69,20 +82,20 @@ export default function App() {
           </RequireAuth>
         }
       >
-        <Route index element={<Dashboard />} />
-        <Route path="slides" element={<SlidesList />} />
-        <Route path="slides/:id" element={<SlideForm />} />
-        <Route path="projects" element={<ProjectsList />} />
-        <Route path="projects/:id" element={<ProjectForm />} />
-        <Route path="expertise" element={<ExpertiseList />} />
-        <Route path="expertise/:id" element={<ExpertiseForm />} />
-        <Route path="documents" element={<DocumentsList />} />
-        <Route path="documents/:id" element={<DocumentForm />} />
-        <Route path="journal" element={<JournalList />} />
-        <Route path="journal/:id" element={<JournalForm />} />
-        <Route path="careers" element={<CareersList />} />
-        <Route path="careers/:id" element={<CareersForm />} />
-        <Route path="enquiries" element={<Enquiries />} />
+        <Route index element={admin(Dashboard)} />
+        <Route path="slides" element={admin(SlidesList)} />
+        <Route path="slides/:id" element={admin(SlideForm)} />
+        <Route path="projects" element={admin(ProjectsList)} />
+        <Route path="projects/:id" element={admin(ProjectForm)} />
+        <Route path="expertise" element={admin(ExpertiseList)} />
+        <Route path="expertise/:id" element={admin(ExpertiseForm)} />
+        <Route path="documents" element={admin(DocumentsList)} />
+        <Route path="documents/:id" element={admin(DocumentForm)} />
+        <Route path="journal" element={admin(JournalList)} />
+        <Route path="journal/:id" element={admin(JournalForm)} />
+        <Route path="careers" element={admin(CareersList)} />
+        <Route path="careers/:id" element={admin(CareersForm)} />
+        <Route path="enquiries" element={admin(Enquiries)} />
       </Route>
 
       <Route path="*" element={<NotFound />} />

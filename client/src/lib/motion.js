@@ -10,10 +10,10 @@
  *   3. Under `prefers-reduced-motion` it is never fetched at all, and the
  *      browser's own scrolling is left exactly as the reader set it.
  *
- * The home page adds Lenis's snap plugin on top, in its gentlest setting: the
- * page settles onto a section's start only when scrolling comes to rest near
- * one. It never takes the viewport away mid-gesture, and a section taller than
- * the screen scrolls through like any other page, so nothing is ever trapped.
+ * The home page adds a section pager on top (useSectionSnap): one wheel
+ * gesture turns the page to the next section in a single eased move. A
+ * section taller than the screen scrolls through like any other page first,
+ * so nothing is ever trapped.
  */
 import { useEffect } from 'react';
 
@@ -53,51 +53,37 @@ export const LENIS_OPTIONS = {
 };
 
 /**
- * How the page settles between sections.
- *
- * `proximity` snaps only when the scroll comes to rest close to a boundary,
- * and the threshold is kept well under half a screen: stop in the middle of a
- * tall section, like the contact form or the work grid, and the page stays
- * exactly where it was put. `mandatory` would drag the viewport off it.
+ * The section pager, when one is registered (the home page). Lenis asks it
+ * about every wheel and touch event before acting on it; it answers false
+ * when it has taken the event itself.
  */
-export const SNAP_OPTIONS = {
-  type: 'proximity',
-  // Half a screen, the plugin's own default. Tighter than this and the snap
-  // almost never fires: the glide routinely comes to rest further than that
-  // from a boundary, and nothing happens. Half a screen still leaves the
-  // middle of a tall section alone, which is the part that matters.
-  distanceThreshold: '50%',
-  duration: 1,
-  easing: easeOutQuart,
-  debounce: 400,
-};
+let pager = null;
+LENIS_OPTIONS.virtualScroll = (data) => (pager ? pager(data) : true);
 
-/** The live instance, if one is running. There is only ever one. */
+/** A page turn: eases in and out, so it leaves and lands without a jolt. */
+const easeInOutCubic = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const TURN_DURATION = 0.95;
+
+/* One gesture is one page turn. A trackpad flick keeps firing inertial events
+   for a second or more after its turn, and they must be swallowed rather than
+   read as a second request. An inertial tail only ever decays, so a new
+   gesture is one of:
+     - a delta that rises sharply: a fresh swipe opens by accelerating;
+     - a pause, then a delta no weaker than the last: a mouse wheel's notches
+       are all the same size. A busy main thread can space a single flick's
+       events this far apart, which is why the pause alone is not enough;
+     - a long pause, whatever follows it. */
+const GESTURE_GAP = 450;
+const GESTURE_LONG_GAP = 1000;
+const GESTURE_RISE = 1.6;
+/* Ignore the sub-pixel noise some trackpads emit at rest. */
+const MIN_DELTA = 2;
+/* Slack, in px, for "fits the screen" and "is at its edge". */
+const SLACK = 4;
+
+/** The live instance, if one is running. There is only ever one. The pager
+    reads it per event, so it does not matter which of the two loads first. */
 let activeLenis = null;
-
-/**
- * Waits for the instance to exist, rather than for a particular promise.
- *
- * React runs effects child first, so a view registering snap points runs
- * *before* the shell's effect has created Lenis at all. Waiting on a promise
- * assigned in that later effect therefore resolves with nothing. Polling a
- * frame at a time sidesteps the ordering entirely, and gives up rather than
- * waiting forever when Lenis is never coming (reduced motion, failed chunk).
- */
-function whenLenis(timeoutMs = 4000) {
-  if (activeLenis) return Promise.resolve(activeLenis);
-  if (typeof window === 'undefined') return Promise.resolve(null);
-
-  return new Promise((resolve) => {
-    const start = Date.now();
-    const tick = () => {
-      if (activeLenis) return resolve(activeLenis);
-      if (Date.now() - start > timeoutMs) return resolve(null);
-      window.requestAnimationFrame(tick);
-    };
-    tick();
-  });
-}
 
 /**
  * Runs Lenis for as long as the calling component is mounted. Mounted once, in
@@ -154,45 +140,125 @@ export function onSmoothScroll(fn) {
 }
 
 /**
- * Lets the page settle on the start of each `[data-snap]` section.
+ * Turns the page a section at a time on the wheel, between `[data-snap]`
+ * sections.
  *
- * Registered after the sections have rendered, and again whenever `deps`
- * change, because what decides a snap position is a section's height and that
- * only settles once its content has arrived. Lenis's own ResizeObserver takes
- * care of the rest, such as photography loading in late.
+ * Lenis's snap plugin was the first attempt and read as buggy: it waits for
+ * the wheel to go quiet, lets the glide run its full course, and then moves
+ * the page a second time to the nearest boundary. Every scroll was a glide, a
+ * pause and a correction. This takes the gesture itself instead: one wheel
+ * gesture is one eased move straight to the next section, and nothing moves
+ * after it lands.
  *
- * Does nothing at all under reduced motion, where Lenis never loads.
+ * Only where it is safe to:
+ *   - A section taller than the screen scrolls freely until its edge is
+ *     reached, and only then does the next gesture turn the page, so nothing
+ *     is ever trapped or skipped.
+ *   - Outside the sections (the footer) the wheel scrolls as normal.
+ *   - Touch is left to Lenis's own inertia. On a phone the sections are
+ *     taller than the screen, and a swipe that lands where it was flung is
+ *     what a phone reader expects.
+ *   - The keyboard and the scrollbar keep their native behaviour.
+ *
+ * Sections are measured on each gesture, not cached, so content arriving
+ * late or a resize never leaves a stale boundary. Does nothing at all under
+ * reduced motion, where Lenis never loads.
  */
 export function useSectionSnap(active, deps = []) {
   useEffect(() => {
     if (!active || typeof document === 'undefined' || prefersReducedMotion()) return undefined;
 
-    let snap = null;
-    let cancelled = false;
+    let turning = false;
+    let lastEvent = 0;
+    let lastSize = 0;
+    let gestureUsed = false;
 
-    (async () => {
-      const lenis = await whenLenis();
-      if (!lenis || cancelled) return;
+    const sections = () => {
+      const y = window.scrollY;
+      return [...document.querySelectorAll('[data-snap]')].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: Math.round(r.top + y), bottom: Math.round(r.bottom + y) };
+      });
+    };
 
-      const { default: Snap } = await import('lenis/snap').catch(() => ({ default: null }));
-      if (!Snap || cancelled) return;
+    const turnTo = (lenis, target) => {
+      const limit = lenis.limit;
+      const to = Math.max(0, Math.min(target, limit));
+      if (Math.abs(to - lenis.scroll) < 1) return false;
+      turning = true;
+      lenis.scrollTo(to, {
+        duration: TURN_DURATION,
+        easing: easeInOutCubic,
+        lock: true,
+        force: true,
+        onComplete: () => { turning = false; },
+      });
+      return true;
+    };
 
-      snap = new Snap(lenis, SNAP_OPTIONS);
+    pager = ({ deltaY, event }) => {
+      if (!event.type.includes('wheel') || event.ctrlKey) return true;
+      const lenis = activeLenis;
+      // Stopped is the menu or the lightbox holding the page; Lenis handles it.
+      if (!lenis || lenis.isStopped) return true;
 
-      // One retry on the next frame: this can land in the tick before the
-      // sections themselves are in the document.
-      const register = () => {
-        if (cancelled || !snap) return 0;
-        const targets = [...document.querySelectorAll('[data-snap]')];
-        if (targets.length) snap.addElements(targets, { align: ['start'] });
-        return targets.length;
+      const now = performance.now();
+      const size = Math.abs(deltaY);
+      const gap = now - lastEvent;
+      const newGesture = gap > GESTURE_LONG_GAP
+        || size > lastSize * GESTURE_RISE + MIN_DELTA
+        || (gap > GESTURE_GAP && size >= lastSize);
+      lastEvent = now;
+      lastSize = size;
+      if (newGesture && !turning) gestureUsed = false;
+
+      const take = () => {
+        if (event.cancelable) event.preventDefault();
+        return false;
       };
-      if (!register()) window.requestAnimationFrame(register);
-    })();
+
+      // Mid-turn, or the tail of the gesture that started it: swallow.
+      if (turning || gestureUsed) return take();
+      if (Math.abs(deltaY) < MIN_DELTA) return true;
+
+      const vh = window.innerHeight;
+      const y = lenis.scroll;
+      const list = sections();
+      const down = deltaY > 0;
+      const i = list.findIndex((s) => y >= s.top - SLACK && y < s.bottom - SLACK);
+      if (i === -1) {
+        // Above the first section, or in the footer: free, except that coming
+        // up out of the footer lands on the last section rather than drifting.
+        const last = list[list.length - 1];
+        if (!down && last && y < last.bottom + vh && y > last.bottom - vh) {
+          gestureUsed = true;
+          return turnTo(lenis, Math.max(last.top, last.bottom - vh)) ? take() : true;
+        }
+        return true;
+      }
+
+      const s = list[i];
+      if (down) {
+        // Still more of a tall section below the screen: scroll it.
+        if (s.bottom > y + vh + SLACK) return true;
+        const next = list[i + 1];
+        gestureUsed = true;
+        // The next section, or past the last one onto whatever follows it.
+        return turnTo(lenis, next && next.top <= s.bottom + SLACK ? next.top : s.bottom) ? take() : true;
+      }
+
+      // Up: within a tall section, scroll; at its top, turn back a page,
+      // landing on the end of the previous section if that one is tall.
+      if (y > s.top + SLACK && s.bottom - s.top > vh + SLACK) return true;
+      gestureUsed = true;
+      if (y > s.top + SLACK) return turnTo(lenis, s.top) ? take() : true;
+      const prev = list[i - 1];
+      if (!prev) return turnTo(lenis, 0) ? take() : true;
+      return turnTo(lenis, Math.max(prev.top, prev.bottom - vh)) ? take() : true;
+    };
 
     return () => {
-      cancelled = true;
-      snap?.destroy();
+      pager = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, ...deps]);
@@ -217,13 +283,14 @@ export function scrollToTop() {
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 }
 
-/** Clearance for the floating navigation pill above a hash target. */
-const HASH_OFFSET = 112;
-
 /**
  * Scrolls to whatever element a hash names, through Lenis when it is running so
  * the two never disagree about where the page is. Falls back to the browser's
  * own anchor behaviour, and to the top of the page when the id is not there.
+ *
+ * Clearance for the floating pill is the target's own `scroll-margin-top`,
+ * which Lenis honours just as the browser does. An offset here as well would
+ * count it twice and stop the page short of the target.
  */
 export function scrollToHash(hash) {
   if (typeof document === 'undefined') return;
@@ -236,7 +303,7 @@ export function scrollToHash(hash) {
   }
 
   if (activeLenis) {
-    activeLenis.scrollTo(target, { offset: -HASH_OFFSET });
+    activeLenis.scrollTo(target);
     return;
   }
   target.scrollIntoView({ block: 'start' });

@@ -125,12 +125,14 @@ console.log('');
 
 a11yCheck('nav marks the current page', home.includes('aria-current="page"') || render('/about').includes('aria-current="page"'));
 a11yCheck('main is focusable for route changes', home.includes('tabindex="-1"'));
-// Enquiries are an email the reader sends from their own mail app, opened
-// already addressed and started, not a form. The apply form on a role page is
+// Enquiries are an email the reader sends, opened as a Gmail draft already
+// addressed and started, not a form. The apply form on a role page is
 // the site's only form now, and it renders from a record, so SSR never sees it.
 siteCheck('contact page carries no form', !/<form/.test(contact));
-siteCheck('contact opens a prefilled enquiry email', /href="mailto:[^"]+\?subject=[^"]+&amp;body=/.test(contact));
-siteCheck('home enquiry button opens the same email', /href="mailto:[^"]+\?subject=[^"]+&amp;body=/.test(home));
+const GMAIL_DRAFT = /href="https:\/\/mail\.google\.com\/mail\/\?view=cm[^"]*&amp;su=[^"]+&amp;body=[^"]+" target="_blank"/;
+siteCheck('contact opens a prefilled Gmail draft', GMAIL_DRAFT.test(contact));
+siteCheck('home enquiry button opens the same draft', GMAIL_DRAFT.test(home));
+siteCheck('contact offers a prefilled WhatsApp chat', /href="https:\/\/wa\.me\/\d+\?text=[^"]+" target="_blank"/.test(contact));
 // The home and expertise plates are records now, so a server render has none.
 // These two pages still draw a plate without any: the founder portrait and the
 // careers banner.
