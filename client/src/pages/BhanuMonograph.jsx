@@ -672,7 +672,7 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
  * Hover and keyboard focus only deepen it, and every step is mirrored on
  * `group-focus-visible` so the two agree.
  */
-function ShowcasePanel({ project: p }) {
+function ShowcasePanel({ project: p, height = 'h-[60svh] min-h-[22rem] md:h-full md:min-h-0', heading: Heading = 'h3' }) {
   const [failed, setFailed] = useState(false);
   const photo = Boolean(p.coverImage) && !failed;
   const tone = toneFor(p.slug ?? p.title);
@@ -682,7 +682,7 @@ function ShowcasePanel({ project: p }) {
     <article>
       <Link
         to={`/projects/${p.slug}`}
-        className={`group relative block h-[60svh] min-h-[22rem] w-full overflow-hidden md:h-full md:min-h-0 ${tone.field} ${tone.ink}`}
+        className={`group relative block w-full overflow-hidden ${height} ${tone.field} ${tone.ink}`}
       >
         {photo ? (
           // Keyed to the panel, not the image: the caption sits over the
@@ -716,9 +716,9 @@ function ShowcasePanel({ project: p }) {
         />
 
         <div className="absolute inset-x-0 bottom-0 px-6 pb-9 text-center transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-focus-visible:-translate-y-1.5">
-          <h3 className="font-serif text-[clamp(1.3rem,1.9vw,1.75rem)] font-light leading-[1.15] text-luxury-cream">
+          <Heading className="font-serif text-[clamp(1.3rem,1.9vw,1.75rem)] font-light leading-[1.15] text-luxury-cream">
             {tx(p.title)}
-          </h3>
+          </Heading>
           {meta && <p className={`${T.meta} mt-3 text-luxury-cream/75`}>{meta}</p>}
           {/* A rule drawn out from the centre. The row's one moving part that
               says which panel is live without borrowing a cursor. */}
@@ -1726,6 +1726,39 @@ function HomeView({ go, services, servicesLoading, servicesError }) {
 
 /* -------------------------------------------------------------- portfolio */
 
+/**
+ * The pause between the portfolio's header and its work, drawn the way a
+ * plan dimensions a wall: a hairline between two extension lines, each
+ * crossed by the 45 degree slash a draughtsman uses instead of an arrowhead.
+ * Where the measurement would be written sits one short line, the brief every
+ * room below was answering.
+ *
+ * Keyed by the caller on the filter, so choosing a discipline draws it again
+ * out from the quotation.
+ */
+function DimensionLine() {
+  const tick = (
+    <span aria-hidden="true" className="relative block h-3.5 w-px shrink-0 bg-current">
+      <span className="absolute left-1/2 top-1/2 h-2.5 w-px -translate-x-1/2 -translate-y-1/2 rotate-45 bg-current" />
+    </span>
+  );
+  const half = 'h-px min-w-6 flex-1 bg-current animate-draw motion-reduce:animate-none';
+
+  return (
+    <div className={`${GUTTER} py-8 lg:py-10`}>
+      <div className="flex items-center text-luxury-velvet/40">
+        {tick}
+        <span aria-hidden="true" className={`${half} origin-right`} />
+        <blockquote className="animate-fade px-4 text-center font-serif text-[clamp(1.4rem,2.4vw,2rem)] font-light italic leading-[1.2] text-luxury-velvet sm:px-6">
+          God is in the details.
+        </blockquote>
+        <span aria-hidden="true" className={`${half} origin-left`} />
+        {tick}
+      </div>
+    </div>
+  );
+}
+
 function PortfolioView() {
   const { data, error, loading, reload } = useApi('/projects?limit=60');
   const projects = data?.items ?? [];
@@ -1747,8 +1780,6 @@ function PortfolioView() {
   );
   const shown = filter === 'All' ? projects : projects.filter((p) => p.discipline === filter);
 
-  const ratios = ['aspect-[4/5]', 'aspect-[4/3]', 'aspect-[3/4]'];
-
   // What stands behind the title, and what changes when a chip is pressed: the
   // cover of the first project in whatever is on screen. Taken from the shown
   // list rather than from a table of one image per discipline, so a discipline
@@ -1764,9 +1795,9 @@ function PortfolioView() {
 
   return (
     <div className="animate-rise">
-      {/* The title sits on the work rather than above it. The photograph is
-          full bleed and the heading rides over it, so the page opens on the
-          discipline being looked at.
+      {/* A short band, not a cover: the heading and the filters share one
+          row so the first projects are on screen without scrolling. The
+          photograph behind it is the discipline being looked at.
 
           Ink is cream over a velvet scrim rather than the page's velvet: a
           cover can be any photograph, and only a scrim of our own guarantees
@@ -1789,11 +1820,11 @@ function PortfolioView() {
           />
         </div>
 
-        <div className={`${GUTTER} flex min-h-[52svh] flex-col justify-end pb-12 pt-36 lg:min-h-[58svh] lg:pt-44`}>
-          <h1 className={`${T.d1} max-w-[18ch] text-luxury-cream`}>Built work, plate by plate.</h1>
+        <div className={`${GUTTER} flex flex-wrap items-end justify-between gap-x-12 gap-y-6 pb-8 pt-[calc(var(--nav-h)+2.5rem)]`}>
+          <h1 className={`${T.d3} text-luxury-cream`}>Built work, plate by plate.</h1>
 
           {categories.length > 1 && (
-            <div className="mt-12 flex flex-wrap items-center gap-x-10 gap-y-4">
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
               {categories.map((c) => (
                 <button
                   key={c}
@@ -1810,63 +1841,37 @@ function PortfolioView() {
         </div>
       </header>
 
-      <div className={`${GUTTER} pt-16 lg:pt-20`}>
+      {shown.length > 0 && (
+        <DimensionLine key={filter} />
+      )}
 
+      {/* The same windows as the home page's Projects row, edge to edge with a
+          hairline between them, continuing for as many rows as there is work. */}
       <div>
-        {loading && <Loading label="Loading the work" />}
-        {error && <Failed error={error} onRetry={reload} />}
-        {!loading && !error && projects.length === 0 && (
-          <Empty>Nothing is published yet. Add a project in the dashboard and it appears here.</Empty>
-        )}
-
-        {shown.length > 0 && (
-          <div className="grid grid-cols-1 gap-x-10 gap-y-16 md:grid-cols-2 lg:grid-cols-3">
-            {shown.map((p, i) => (
-              <article key={p.id} className={`${i % 3 === 1 ? 'lg:mt-20' : ''} ${i % 3 === 2 ? 'lg:mt-8' : ''}`}>
-                <Link to={`/projects/${p.slug}`} className="group block">
-                  <div className="border border-luxury-linen bg-luxury-creamSoft p-2">
-                    <div className="relative overflow-hidden">
-                      <Plate
-                        src={p.coverImage}
-                        label={tx(p.title)}
-                        sublabel={tx(p.location)}
-                        toneKey={p.slug}
-                        ratio={ratios[i % ratios.length]}
-                      />
-                      {/* Metadata panel: hover and focus reveal it, touch shows it always. */}
-                      <div className="absolute inset-x-0 bottom-0 translate-y-[101%] bg-luxury-cream px-6 py-6 transition-transform duration-[760ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0 group-focus-visible:translate-y-0 [@media(hover:none)]:translate-y-0">
-                        <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
-                          {[
-                            ['Discipline', p.discipline],
-                            ['Location', p.location],
-                            ['Year', p.year],
-                            ['Client', p.client],
-                          ].filter(([, v]) => v).map(([k, v]) => (
-                            <div key={k}>
-                              <dt className={`${T.meta} ${SOFT}`}>{k}</dt>
-                              <dd className={`${INK} mt-1.5 text-[0.875rem]`}>{tx(v)}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-5 px-1">
-                    <h2 className={T.d4}><span className={TLINK}>{tx(p.title)}</span></h2>
-                    {p.summary && <p className={`${SOFT} mt-3 max-w-[42ch] text-[0.875rem] leading-[1.75]`}>{tx(p.summary)}</p>}
-                  </div>
-                </Link>
-              </article>
-            ))}
+        {shown.length === 0 && (
+          <div className={`${GUTTER} pt-16`}>
+            {loading && <Loading label="Loading the work" />}
+            {error && <Failed error={error} onRetry={reload} />}
+            {!loading && !error && projects.length === 0 && (
+              <Empty>Nothing is published yet. Add a project in the dashboard and it appears here.</Empty>
+            )}
+            {!loading && projects.length > 0 && shown.length === 0 && (
+              <Empty>No work published under that category yet.</Empty>
+            )}
           </div>
         )}
 
-        {!loading && projects.length > 0 && shown.length === 0 && (
-          <Empty>No work published under that category yet.</Empty>
+        {shown.length > 0 && (
+          <div className="grid grid-cols-1 gap-[2px] bg-luxury-linen/60 md:grid-cols-2 lg:grid-cols-3">
+            {shown.map((p) => (
+              <ShowcasePanel key={p.id} project={p} height="h-[60svh] min-h-[22rem] md:h-[62svh]" heading="h2" />
+            ))}
+          </div>
         )}
       </div>
 
-        <p className={`${SOFT} mt-20 max-w-[62ch] text-[0.8125rem] leading-[1.8]`}>
+      <div className={GUTTER}>
+        <p className={`${SOFT} mt-16 max-w-[62ch] text-[0.8125rem] leading-[1.8]`}>
           Records without an uploaded image show a tonal plate. Upload one in the dashboard to replace it.
         </p>
       </div>

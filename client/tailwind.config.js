@@ -92,6 +92,12 @@ export default {
           from: { opacity: '0', transform: 'translateX(-8px)' },
           to: { opacity: '1', transform: 'none' },
         },
+        // The portfolio's dimension line, drawn out from its label. The
+        // element's transform-origin decides which way each half runs.
+        draw: {
+          from: { transform: 'scaleX(0)' },
+          to: { transform: 'scaleX(1)' },
+        },
 
         // The clients marquee. The track travels exactly one set of cards and
         // starts again, which lands on an identical card and shows no seam.
@@ -118,6 +124,7 @@ export default {
         'menu-in': 'menu-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both',
         'label-in': 'label-in 350ms cubic-bezier(0.4, 0, 0.2, 1) both',
         'pill-item': 'pill-item 300ms ease-out both',
+        draw: 'draw 1100ms cubic-bezier(0.22, 1, 0.36, 1) both',
 
         // Linear, because a marquee that eases is a marquee that visibly
         // restarts. The duration is per row, through a custom property.
