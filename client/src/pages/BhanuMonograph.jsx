@@ -51,7 +51,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Mail, MapPin, MessageCircle, Phone, Plus } from 'lucide-react';
 
 import { api } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
@@ -74,7 +74,6 @@ const CAROUSEL_MS = 6200;
 // px-section is the 8vw token from tailwind.config.js, identical to px-[8vw].
 // Vertical rhythm is 8vw too, with a 5rem floor: 8vw of a phone is barely 30px.
 const GUTTER = 'px-section';
-const SECTION = 'px-section py-[max(5rem,8vw)]';
 
 // A home section fills the screen and centres what it holds. Its top padding
 // carries the fixed header's height (--nav-h, index.css) as well, so the
@@ -127,11 +126,12 @@ const SOFT = 'text-luxury-velvet/65';
 const TLINK =
   'bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-0.5 box-decoration-clone transition-[background-size] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[length:0%_1px] group-hover:bg-[length:0%_1px]';
 
-// Colour pairs are fixed here, so a hover can never paint ink on ink.
-const BTN_OUTLINE =
-  'inline-flex items-center gap-3 border border-luxury-velvet px-8 py-4 text-luxury-velvet transition-colors duration-[420ms] hover:bg-luxury-velvet hover:text-luxury-cream active:translate-y-px';
+// Every button is the navigation pill's material (`.btn-pill` in index.css),
+// with the pill's own label weight and tracking. The two differ only in
+// layout: a solid one is the form's submit, full width on a phone.
+const BTN_OUTLINE = 'btn-pill inline-flex items-center gap-3 px-7 py-3.5 font-medium! tracking-[0.18em]!';
 const BTN_SOLID =
-  'flex w-full items-center justify-between gap-12 border border-luxury-velvet bg-luxury-velvet px-8 py-5 text-luxury-cream transition-colors duration-[420ms] hover:bg-luxury-velvet/85 active:translate-y-px disabled:opacity-55 sm:w-fit';
+  'btn-pill flex w-full items-center justify-between gap-12 px-8 py-4 font-medium! tracking-[0.18em]! sm:w-fit';
 
 const FILTER = `${T.nav} border-b border-transparent pb-1 text-luxury-velvet/65 transition-colors duration-[380ms] hover:text-luxury-velvet aria-pressed:border-luxury-velvet aria-pressed:text-luxury-velvet`;
 
@@ -142,8 +142,7 @@ const BACK_LINK = `${T.nav} ${TLINK} ${MID} inline-flex items-center gap-2`;
 
 const PROSE_P = `mb-6 last:mb-0 ${MID} ${T.lede}`;
 
-const LB_CTL =
-  'border border-luxury-cream/35 text-luxury-cream transition-colors duration-300 hover:border-luxury-cream hover:bg-luxury-cream/10 focus-visible:outline-luxury-cream';
+const LB_CTL = 'btn-pill font-medium! tracking-[0.18em]! focus-visible:outline-luxury-cream';
 
 /* ----------------------------------------------------------------- helpers */
 
@@ -672,7 +671,7 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
  * Hover and keyboard focus only deepen it, and every step is mirrored on
  * `group-focus-visible` so the two agree.
  */
-function ShowcasePanel({ project: p, height = 'h-[60svh] min-h-[22rem] md:h-full md:min-h-0', heading: Heading = 'h3' }) {
+function ShowcasePanel({ project: p, to, height = 'h-[60svh] min-h-[22rem] md:h-full md:min-h-0', heading: Heading = 'h3' }) {
   const [failed, setFailed] = useState(false);
   const photo = Boolean(p.coverImage) && !failed;
   const tone = toneFor(p.slug ?? p.title);
@@ -681,7 +680,7 @@ function ShowcasePanel({ project: p, height = 'h-[60svh] min-h-[22rem] md:h-full
   return (
     <article>
       <Link
-        to={`/projects/${p.slug}`}
+        to={to ?? `/projects/${p.slug}`}
         className={`group relative block w-full overflow-hidden ${height} ${tone.field} ${tone.ink}`}
       >
         {photo ? (
@@ -732,42 +731,6 @@ function ShowcasePanel({ project: p, height = 'h-[60svh] min-h-[22rem] md:h-full
   );
 }
 
-/**
- * A link that arrives open and closes under the pointer, leaving the arrow.
- * The same button as the reference it came from, running backwards: there the
- * box is a w-12 circle that widens to w-32 on hover while the label fades in;
- * here it rests open and narrows to the circle, so the state with the words in
- * it is the one you get without doing anything. The arrow is absolute against
- * the right edge in both, which is what lets the box change width without the
- * arrow appearing to slide.
- *
- * w-44 rather than the reference's w-32: its label is one short word and this
- * one is three, and the arrow needs its 34px at the right kept clear.
- *
- * The hover target is the outer link, fixed at the open size. Inverting the
- * animation inverts a bug with it: a box that shrinks under the pointer takes
- * its own edge out from under the cursor, drops the hover, reopens, catches
- * the cursor again and flickers. Only the inner box moves.
- *
- * Only hover closes it. A touch screen cannot hover and stays open, which is
- * the state carrying the words, and keyboard focus is deliberately left out of
- * it: focus must not hide the label that says where the link goes.
- */
-function ShrinkLink({ to, className = '', children }) {
-  return (
-    <Link to={to} className={`group block h-12 w-44 ${className}`}>
-      <span className="relative inline-flex h-12 w-44 items-center justify-center overflow-hidden rounded-full border-2 border-luxury-velvet bg-linear-to-r from-luxury-velvet to-luxury-velvet/85 text-luxury-cream transition-all duration-300 group-hover:w-12 group-active:translate-y-px">
-        <span className={`${T.nav} inline-flex -translate-x-3 whitespace-nowrap opacity-100 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-0`}>
-          {children}
-        </span>
-        <span aria-hidden="true" className="absolute right-3.5">
-          <ArrowRight size={20} strokeWidth={STROKE} />
-        </span>
-      </span>
-    </Link>
-  );
-}
-
 /* Selected work, between the bays and the count. Three photographs edge to
    edge: this is the page's widest moment, so the row escapes the 8vw gutter
    with -mx-section instead of sitting inside it. Three and not four, because
@@ -803,7 +766,10 @@ function ShowcaseSection({ projects, loading, error }) {
         <h2 className={`${HOME_HEADING} max-w-[24ch] md:max-w-none`}>Projects</h2>
 
         {projects.length > 0 && (
-          <ShrinkLink to="/projects" className="shrink-0">See all work</ShrinkLink>
+          <Link to="/projects" className={`${T.nav} ${BTN_OUTLINE} shrink-0`}>
+            See all work
+            <ArrowRight size={13} strokeWidth={STROKE} aria-hidden="true" />
+          </Link>
         )}
       </div>
 
@@ -820,7 +786,16 @@ function ShowcaseSection({ projects, loading, error }) {
             so the gap width is what sets its thickness. */}
         {shown.length > 0 && (
           <div className="-mx-section grid grid-cols-1 gap-[2px] bg-luxury-linen/60 md:h-full md:grid-cols-3">
-            {shown.map((p) => <ShowcasePanel key={p.id} project={p} />)}
+            {/* On the home page a panel opens its discipline on the portfolio,
+                the same link the nav's Portfolio menu uses, rather than the one
+                project. A project with no discipline still opens itself. */}
+            {shown.map((p) => (
+              <ShowcasePanel
+                key={p.id}
+                project={p}
+                to={p.discipline ? `/projects?discipline=${encodeURIComponent(p.discipline)}` : undefined}
+              />
+            ))}
           </div>
         )}
       </div>
@@ -1125,8 +1100,7 @@ function GalleryDock({ projects, loading }) {
 
 // A step control: square like everything else on the public site, filling on
 // hover the way the outline button does.
-const RAIL_BTN =
-  'grid h-12 w-12 place-items-center border border-luxury-velvet text-luxury-velvet transition-colors duration-[420ms] hover:bg-luxury-velvet hover:text-luxury-cream';
+const RAIL_BTN = 'btn-pill grid h-12 w-12 place-items-center';
 
 /* Services, directly beneath the hero: the bays as a numbered list beside one
    photograph under an arch.
@@ -1501,22 +1475,13 @@ function AboutSection() {
 
 /* Clients, as a marquee.
 
-   Driven by the client field on published projects, the same way every other
-   section on this page is driven by its records. Nothing here is typed into
-   the markup: a clients strip is a claim about who the practice has worked
-   for, and a name invented to fill a row is a claim that is not true.
+   Driven by Client records from the dashboard (Clients), the same way every
+   other section on this page is driven by its records. Nothing here is typed
+   into the markup: a clients strip is a claim about who the practice has
+   worked for, and a name invented to fill a row is a claim that is not true.
 
-   "Private client" and the like are filtered out. They are legitimate values
-   of the field and the dashboard should go on accepting them, but they are a
-   way of declining to name the client, so a row of them is not a client list.
-
-   There are no logos because there is nowhere to keep one. The model has a
-   client name and no client mark, and an uploaded logo would need a column, a
-   migration and a field in the project form. Each card carries a monogram of
-   the name instead, set in the same serif as everything else, which is a mark
-   the data can actually produce. */
-const CLIENT_PLACEHOLDERS = new Set(['private client', 'private', 'confidential', 'undisclosed']);
-
+   A client can carry an uploaded logo. One without shows a monogram of its
+   name instead, set in the same serif as everything else. */
 // Card width and the gap-free border are one number, because the track's
 // travel is computed from it rather than measured off the DOM.
 const CLIENT_CARD_REM = 18;
@@ -1528,6 +1493,37 @@ const initialsOf = (name) => name
   .map((word) => word[0])
   .join('')
   .toUpperCase();
+
+/* The square at the head of a card. A logo that fails to load falls back to
+   the initials rather than leaving a broken image in a moving row. */
+function ClientMark({ client }) {
+  const [failed, setFailed] = useState(false);
+  const box = 'grid h-12 w-12 shrink-0 place-items-center border border-luxury-velvet/20 bg-luxury-creamSoft';
+
+  if (client.logo && !failed) {
+    return (
+      <span aria-hidden="true" className={`${box} overflow-hidden p-1.5`}>
+        <img
+          src={client.logo}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-contain"
+        />
+      </span>
+    );
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`${box} font-serif text-[1.0625rem] font-light tracking-[0.06em] text-luxury-velvet`}
+    >
+      {initialsOf(client.name)}
+    </span>
+  );
+}
 
 /* One row of the marquee.
  *
@@ -1569,21 +1565,16 @@ function MarqueeRow({ clients, back = false, reduced }) {
     for (const client of clients) {
       cards.push(
         <div
-          key={`${copy}-${client.name}`}
+          key={`${copy}-${client.id}`}
           aria-hidden={copy === 0 ? undefined : true}
           className="flex w-[18rem] shrink-0 items-center gap-5 px-8 py-6"
         >
-          {/* The mark the data can produce: the client's initials, set as type
-              rather than drawn as a logo nobody supplied. */}
-          <span
-            aria-hidden="true"
-            className="grid h-12 w-12 shrink-0 place-items-center border border-luxury-velvet/20 bg-luxury-creamSoft font-serif text-[1.0625rem] font-light tracking-[0.06em] text-luxury-velvet"
-          >
-            {initialsOf(client.name)}
-          </span>
+          {/* The client's logo when one was uploaded, otherwise its initials
+              set as type rather than a mark nobody supplied. */}
+          <ClientMark client={client} />
           <span className="min-w-0">
             <span className={`${T.d4} ${INK} block truncate`}>{client.name}</span>
-            {client.meta && <span className={`${T.meta} ${SOFT} mt-2 block truncate`}>{client.meta}</span>}
+            {client.caption && <span className={`${T.meta} ${SOFT} mt-2 block truncate`}>{client.caption}</span>}
           </span>
         </div>,
       );
@@ -1610,19 +1601,16 @@ function MarqueeRow({ clients, back = false, reduced }) {
   );
 }
 
-function ClientsMarquee({ projects, loading, error }) {
+function ClientsMarquee() {
   const [reduced] = useState(prefersReducedMotion);
+  const { data, error, loading } = useApi('/clients?limit=100');
 
-  const clients = useMemo(() => {
-    const seen = new Map();
-    for (const p of projects) {
-      const name = tx(p.client ?? '').trim();
-      if (!name || CLIENT_PLACEHOLDERS.has(name.toLowerCase())) continue;
-      if (seen.has(name)) continue;
-      seen.set(name, { name, meta: [p.discipline, p.location].filter(Boolean).map(tx).join('. ') });
-    }
-    return [...seen.values()];
-  }, [projects]);
+  const clients = useMemo(
+    () => (data?.items ?? [])
+      .map((c) => ({ id: c.id, name: tx(c.name ?? '').trim(), caption: tx(c.caption ?? '').trim(), logo: c.logo ?? '' }))
+      .filter((c) => c.name),
+    [data],
+  );
 
   // Two rows only once each can hold its own; below that one row reads better
   // than a short row above an even shorter one.
@@ -1640,8 +1628,7 @@ function ClientsMarquee({ projects, loading, error }) {
           {error && <Failed error={error} />}
           {!loading && !error && clients.length === 0 && (
             <Empty>
-              No client is named yet. Fill in the client field on a project in the dashboard and it
-              appears here.
+              No client is listed yet. Add one under Clients in the dashboard and it appears here.
             </Empty>
           )}
 
@@ -1719,7 +1706,7 @@ function HomeView({ go, services, servicesLoading, servicesError }) {
       <SkillsSection published={published} />
       <SkillsStackSection published={published} />
       <AboutSection />
-      <ClientsMarquee projects={projects} loading={loading} error={error} />
+      <ClientsMarquee />
     </div>
   );
 }
@@ -2105,47 +2092,252 @@ function ExpertiseView({ services, loading, error }) {
         )}
       </div>
 
-      <div className="mt-20 lg:mt-28">
-        {services.map((bay, i) => {
-          const n = bayNumber(i);
-          const lines = Array.isArray(bay.lines) ? bay.lines : [];
-          return (
-            // The id is what the navigation menu's Expertise entries land on.
-            // It lands flush with the top of the screen: the section's own
-            // top padding is deeper than the floating pill, so the title
-            // clears it without a scroll margin.
-            <section
-              key={bay.id}
-              id={`bay-${n}`}
-              className={`${SECTION} ${i % 2 === 0 ? 'bg-luxury-creamSoft' : 'bg-luxury-cream'}`}
-            >
-              <div className={`grid gap-12 lg:gap-20 ${i % 2 === 1 ? 'lg:grid-cols-[0.85fr_1.15fr]' : 'lg:grid-cols-[1.15fr_0.85fr]'}`}>
-                <div className={i % 2 === 1 ? 'lg:order-2' : ''}>
-                  <div className="flex items-baseline gap-6">
-                    <span className={`${T.d3} ${SOFT}`}>{n}</span>
-                    <h2 className={T.d2}>{tx(bay.title)}</h2>
+      {services.length > 0 && <BayScroller services={services} />}
+
+      <ProcessSection />
+      <TestimonialsSection />
+      <FaqSection />
+    </div>
+  );
+}
+
+/* How a project runs, in the order it runs. Numbered like the bays rather than
+   labelled "Phase 1", which the render check rejects as a generic step label;
+   the number is a figure and the name says what happens. */
+const PROCESS = [
+  {
+    title: 'Discovery & Consultation',
+    body: 'We walk through your home, evaluate its structural potential, define your aesthetic goals, and establish a clear budget framework.',
+  },
+  {
+    title: 'Design Concept & Development',
+    body: 'We present comprehensive spatial floor plans, curated material swatches, and custom mood boards to lock in the creative vision.',
+  },
+  {
+    title: 'Detailed Sourcing & Specification',
+    body: 'Our team designs detailed cabinetry drawings, selects exact fixtures, and renders 3D views so you can visualize every final detail.',
+  },
+  {
+    title: 'Construction Oversight & Installation',
+    body: 'We coordinate directly with builders, manage freight logistics, and handle full-service white-glove installation right up to reveal day.',
+  },
+];
+
+function ProcessSection() {
+  return (
+    <section className={`${EXP_SCREEN} bg-luxury-creamSoft`} aria-labelledby="process">
+      <h2 id="process" className={`${EXP_HEADING} max-w-[20ch]`}>The signature process.</h2>
+
+      {/* The rules between phases are the list's own background showing
+          through a one pixel gap, so they meet cleanly at every breakpoint. */}
+      <ol className="mt-[5svh] grid gap-px border border-luxury-linen bg-luxury-linen md:min-h-0 md:flex-1 md:grid-cols-2 md:grid-rows-2 lg:grid-cols-4 lg:grid-rows-1">
+        {PROCESS.map((phase, i) => (
+          <li key={phase.title} className="flex flex-col bg-luxury-creamSoft px-[clamp(1.25rem,2.2vw,2rem)] py-[3.5svh]">
+            <span className={`${SOFT} font-serif text-[clamp(1.4rem,4.5svh,2.2rem)] font-light leading-none`}>{bayNumber(i)}</span>
+            <h3 className="mt-[3svh] font-serif text-[clamp(1.1rem,3.2svh,1.5rem)] font-light leading-[1.2] md:mt-auto">{phase.title}</h3>
+            <p className={`${MID} mt-[1.6svh] text-[clamp(0.8125rem,2.2svh,0.9375rem)] leading-[1.65]`}>{phase.body}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/* Clients' own words, from the dashboard (Testimonials). Nothing is typed into
+   the markup: a testimonial nobody gave is a review that is not true. With
+   none published the section is left out entirely rather than apologising for
+   being empty, because an empty testimonial block reads as a missing one. */
+function TestimonialsSection() {
+  const { data, error, loading } = useApi('/testimonials?limit=12');
+  // Three at most: the section is one screen, and three is what it holds.
+  const items = (data?.items ?? []).slice(0, 3);
+
+  if (error || (!loading && items.length === 0)) return null;
+
+  return (
+    <section className={EXP_SCREEN} aria-labelledby="testimonials">
+      <h2 id="testimonials" className={`${EXP_HEADING} max-w-[20ch]`}>In our clients&apos; words.</h2>
+
+      {loading && <div className="mt-[5svh]"><Loading label="Loading the testimonials" /></div>}
+
+      {items.length > 0 && (
+        <div className="mt-[6svh] grid content-center gap-x-12 gap-y-[5svh] md:min-h-0 md:flex-1 md:grid-cols-2 lg:grid-cols-3">
+          {items.map((t) => (
+            <figure key={t.id} className="flex min-h-0 flex-col border-t border-luxury-velvet pt-[3.5svh]">
+              {/* Clamped as a last resort only: a quote long enough to need it
+                  is better shortened in the dashboard. */}
+              <blockquote className={`${INK} font-serif text-[clamp(1rem,3svh,1.375rem)] font-light leading-[1.45]`}>
+                <p className="md:line-clamp-[7]">&ldquo;{tx(t.quote)}&rdquo;</p>
+              </blockquote>
+              <figcaption className="mt-[3svh]">
+                <span className={`${T.d4} block`}>{tx(t.name)}</span>
+                {t.context && <span className={`${T.meta} ${SOFT} mt-2 block`}>{tx(t.context)}</span>}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const FAQS = [
+  {
+    q: 'When should I bring you onto the project?',
+    a: 'The earlier, the better. Hiring us before or alongside your architect ensures spatial layouts and electrical planning align perfectly with your interior goals.',
+  },
+  {
+    q: 'Do you work with my preferred contractor?',
+    a: 'Absolutely. We regularly collaborate with external builders, architects, and trades, providing comprehensive design documentation to make their jobs easier.',
+  },
+  {
+    q: 'How do you charge for your design services?',
+    a: 'Depending on the scope, we utilize a flat design fee based on square footage or a transparent hourly rate for custom consultations. We outline all costs clearly in our initial proposal.',
+  },
+];
+
+/* Native <details>, so the answers are in the server render, open without
+   script, and the browser handles the keyboard and the expanded state. */
+function FaqSection() {
+  return (
+    <section className={`${EXP_SCREEN} justify-center bg-luxury-creamSoft`} aria-labelledby="faq">
+      <div className="grid gap-[5svh] lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
+        <h2 id="faq" className={`${EXP_HEADING} max-w-[14ch]`}>Questions, answered.</h2>
+
+        <div className="border-t border-luxury-linen">
+          {FAQS.map((item) => (
+            <details key={item.q} className="group border-b border-luxury-linen">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-8 py-[3svh] [&::-webkit-details-marker]:hidden">
+                <span className="font-serif text-[clamp(1.1rem,3.2svh,1.5rem)] font-light leading-[1.25]">{item.q}</span>
+                <Plus
+                  size={18}
+                  strokeWidth={STROKE}
+                  aria-hidden="true"
+                  className="shrink-0 transition-transform duration-[420ms] ease-out group-open:rotate-45"
+                />
+              </summary>
+              <p className={`${MID} max-w-[60ch] pb-[3svh] text-[clamp(0.8125rem,2.3svh,0.9375rem)] leading-[1.7]`}>{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// The sticky frame and a bay card share one height, so a card standing at the
+// frame's top fills exactly the space beside the photograph it belongs to.
+const BAY_FRAME_TOP = 'top-[calc(var(--nav-h)+2rem)]';
+const BAY_FRAME_H = 'h-[calc(100svh-var(--nav-h)-4rem)]';
+
+// Each section added around the bays is exactly one screen from md up: the
+// header's height is paid for in the top padding, the rest of the spacing is
+// in svh, and the content shares what is left. Phones stack too much to fit a
+// screen, so there it is at least one and grows with what it holds.
+const EXP_SCREEN = 'flex min-h-svh flex-col px-section pt-[calc(var(--nav-h)+5svh)] pb-[6svh] md:h-svh md:min-h-0 md:overflow-hidden';
+// Display type that also answers to the screen's height, so a short laptop
+// window shrinks the heading instead of pushing the content off the bottom.
+const EXP_HEADING = 'font-serif font-light text-[clamp(1.8rem,min(3.3vw,6.5svh),2.8rem)] leading-[1.1] tracking-[-0.014em] text-balance';
+
+/* The bays as a scroll-driven pair of columns.
+ *
+ * At lg the photograph holds still on the left while the cards pass on the
+ * right, and it crossfades to whichever bay is crossing the middle of the
+ * screen. That card stands at full strength, its neighbours at half, the rest
+ * further back, so the eye always knows which text the picture belongs to.
+ *
+ * Below lg there is no room for two columns: each card carries its own
+ * photograph above its text and nothing fades.
+ *
+ * The active bay is read with an IntersectionObserver on a line through the
+ * middle of the viewport. Lenis scrolls the window itself, so the observer sees
+ * its scrolling as native scrolling. Before hydration, and in the SSR pass,
+ * the first bay is the active one. */
+function BayScroller({ services }) {
+  const [active, setActive] = useState(0);
+  const cards = useRef([]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActive(Number(entry.target.dataset.index));
+        }
+      },
+      { rootMargin: '-50% 0px -50% 0px' },
+    );
+    for (const el of cards.current) if (el) observer.observe(el);
+    return () => observer.disconnect();
+  }, [services.length]);
+
+  const fade = (i) => {
+    if (i === active) return 'lg:opacity-100';
+    if (Math.abs(i - active) === 1) return 'lg:opacity-50';
+    return 'lg:opacity-25';
+  };
+
+  return (
+    <div className={`${GUTTER} mt-20 pb-[max(5rem,8vw)] lg:mt-28`}>
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+        {/* The photograph. Every bay's plate is stacked in the one frame and
+            only the active one is shown, so the change is a crossfade rather
+            than a reload. */}
+        <div className="hidden lg:block">
+          <div className={`sticky ${BAY_FRAME_TOP} ${BAY_FRAME_H} border border-luxury-linen bg-luxury-creamSoft p-2`}>
+            <div className="relative h-full">
+              {services.map((bay, i) => {
+                const n = bayNumber(i);
+                return (
+                  <div
+                    key={bay.id}
+                    aria-hidden={i === active ? undefined : true}
+                    className={`absolute inset-0 transition-opacity duration-[700ms] ease-out ${i === active ? 'opacity-100' : 'opacity-0'}`}
+                  >
+                    <Plate src={bay.image || STOCK.bays[n]} label={tx(bay.title)} sublabel={`Bay ${n}`} tone={i} ratio="h-full" />
                   </div>
-                  <p className={`${MID} ${T.lede} mt-12 max-w-[54ch]`}>{tx(bay.body)}</p>
-                  {lines.length > 0 && (
-                    <ul className="mt-12 grid gap-x-10 gap-y-3 sm:grid-cols-2">
-                      {lines.map((line) => (
-                        <li key={line} className={`${SOFT} border-b border-luxury-linen pb-3 text-[0.9375rem]`}>{tx(line)}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {bay.material && (
-                    <p className={`${MID} mt-10 max-w-[48ch] font-serif text-[1.25rem] font-light italic leading-[1.5]`}>{tx(bay.material)}</p>
-                  )}
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-8">
+          {services.map((bay, i) => {
+            const n = bayNumber(i);
+            const lines = Array.isArray(bay.lines) ? bay.lines : [];
+            return (
+              // The id is what the navigation menu's Expertise entries land
+              // on; the scroll margin sets the card down at the frame's top.
+              <article
+                key={bay.id}
+                id={`bay-${n}`}
+                data-index={i}
+                ref={(el) => { cards.current[i] = el; }}
+                className={`scroll-mt-[calc(var(--nav-h)+2rem)] bg-luxury-creamSoft px-8 py-12 transition-opacity duration-[600ms] ease-out md:px-12 md:py-14 lg:flex lg:min-h-[calc(100svh-var(--nav-h)-4rem)] lg:flex-col lg:justify-center ${fade(i)}`}
+              >
+                <div className="mb-10 border border-luxury-linen bg-luxury-cream p-2 lg:hidden">
+                  <Plate src={bay.image || STOCK.bays[n]} label={tx(bay.title)} sublabel={`Bay ${n}`} tone={i} ratio="aspect-[4/3]" />
                 </div>
-                <div className={i % 2 === 1 ? 'lg:order-1' : ''}>
-                  <div className="border border-luxury-linen bg-luxury-cream p-2">
-                    <Plate src={bay.image || STOCK.bays[n]} label={tx(bay.title)} sublabel={`Bay ${n}`} tone={i} ratio="aspect-[4/3]" />
-                  </div>
+
+                <div className="flex items-baseline gap-6">
+                  <span className={`${T.d3} ${SOFT}`}>{n}</span>
+                  <h2 className={T.d2}>{tx(bay.title)}</h2>
                 </div>
-              </div>
-            </section>
-          );
-        })}
+                <p className={`${MID} ${T.lede} mt-10 max-w-[54ch]`}>{tx(bay.body)}</p>
+                {lines.length > 0 && (
+                  <ul className="mt-10 grid gap-x-10 gap-y-3 sm:grid-cols-2">
+                    {lines.map((line) => (
+                      <li key={line} className={`${SOFT} border-b border-luxury-linen pb-3 text-[0.9375rem]`}>{tx(line)}</li>
+                    ))}
+                  </ul>
+                )}
+                {bay.material && (
+                  <p className={`${MID} mt-10 max-w-[48ch] font-serif text-[1.25rem] font-light italic leading-[1.5]`}>{tx(bay.material)}</p>
+                )}
+              </article>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -2243,6 +2435,19 @@ function AboutView() {
           </ul>
         )}
       </section>
+
+      <div className="mx-auto mt-24 flex max-w-[54ch] flex-col items-center text-center lg:mt-32">
+        <h2 className={T.d3}>Work with us.</h2>
+        <p className={`${MID} ${T.body} mt-6`}>
+          We look for site engineers, supervisors and craftspeople who care about the half of the job
+          nobody sees. You learn on live sites, next to people who have done it for years, and you
+          are trusted with the detail as soon as you show you can hold it.
+        </p>
+        <Link to="/careers" className={`${T.nav} ${BTN_OUTLINE} mt-9`}>
+          Join us
+          <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
+        </Link>
+      </div>
     </div>
   );
 }

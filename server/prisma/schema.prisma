@@ -78,6 +78,47 @@ model Document {
   @@map("documents")
 }
 
+/// One card in the home page's client marquee. Its own record rather than the
+/// client field on a project, so the practice decides who is named, in what
+/// order, and with which mark, without that following from the portfolio.
+model Client {
+  id        Int           @id @default(autoincrement())
+  name      String        @db.VarChar(150)
+  slug      String        @unique @db.VarChar(200)
+  /// The small line under the name, e.g. "Hospitality. Goa".
+  caption   String        @default("") @db.VarChar(150)
+  /// Optional mark. Without one the card shows the name's initials.
+  logo      String        @default("") @db.VarChar(1000)
+  status    ContentStatus @default(draft)
+  /// `order` is reserved in SQL, so the column is named sort_order
+  order     Int           @default(0) @map("sort_order")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, order])
+  @@map("clients")
+}
+
+/// A client's words on the expertise page, under the process. Only what a
+/// client actually said: the site never fills this section with copy of its own.
+model Testimonial {
+  id        Int           @id @default(autoincrement())
+  /// Who said it, as it should be printed.
+  name      String        @db.VarChar(120)
+  slug      String        @unique @db.VarChar(200)
+  /// The line under the name, e.g. "Homeowner, Ahmedabad".
+  context   String        @default("") @db.VarChar(150)
+  quote     String        @db.Text
+  status    ContentStatus @default(draft)
+  /// `order` is reserved in SQL, so the column is named sort_order
+  order     Int           @default(0) @map("sort_order")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, order])
+  @@map("testimonials")
+}
+
 enum ContentStatus {
   draft
   published

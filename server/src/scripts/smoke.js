@@ -53,7 +53,7 @@ async function run() {
   const server = createApp().listen(PORT);
   await new Promise((r) => server.once('listening', r));
 
-  const made = { projectId: null, blogId: null, jobId: null, enquiryId: null };
+  const made = { projectId: null, blogId: null, jobId: null, enquiryId: null, clientId: null };
 
   try {
     console.log('\nhealth + auth');
@@ -183,6 +183,43 @@ async function run() {
     check('admin still sees the closed role', adminSees.body.items?.some((j) => j.id === made.jobId));
     check('admin sees it flagged isClosed', adminSees.body.items?.find((j) => j.id === made.jobId)?.isClosed === true);
 
+    console.log('\nclients');
+    const cl = await api('POST', '/api/admin/clients', { name: 'Smoke Test Client', caption: 'Workplace. Pune' });
+    made.clientId = cl.body.item?.id;
+    check('create client -> 201', cl.status === 201, cl.body);
+    check('client slug auto-generated', cl.body.item?.slug === 'smoke-test-client', cl.body.item?.slug);
+    check('client defaults to draft', cl.body.item?.status === 'draft');
+    check('client logo defaults empty', cl.body.item?.logo === '');
+
+    const clientsPublic = await api('GET', '/api/clients?limit=100');
+    check('draft client hidden publicly', !clientsPublic.body.items?.some((c) => c.id === made.clientId));
+
+    const clPub = await api('PATCH', `/api/admin/clients/${made.clientId}`, { status: 'published', logo: '/uploads/mark.png' });
+    check('client update -> 200', clPub.status === 200, clPub.body);
+    check('partial update keeps caption', clPub.body.item?.caption === 'Workplace. Pune', clPub.body.item?.caption);
+    const clientsPublic2 = await api('GET', '/api/clients?limit=100');
+    check('published client appears publicly', clientsPublic2.body.items?.some((c) => c.id === made.clientId));
+
+    const noName = await api('POST', '/api/admin/clients', { name: '' });
+    check('empty client name -> 422', noName.status === 422, noName.body);
+
+    console.log('\ntestimonials');
+    const tm = await api('POST', '/api/admin/testimonials', {
+      name: 'Smoke Tester',
+      context: 'Homeowner, Pune',
+      quote: 'A temporary quote created by the smoke test.',
+    });
+    made.testimonialId = tm.body.item?.id;
+    check('create testimonial -> 201', tm.status === 201, tm.body);
+    check('testimonial defaults to draft', tm.body.item?.status === 'draft');
+    const tmPublic = await api('GET', '/api/testimonials?limit=100');
+    check('draft testimonial hidden publicly', !tmPublic.body.items?.some((t) => t.id === made.testimonialId));
+    await api('PATCH', `/api/admin/testimonials/${made.testimonialId}`, { status: 'published' });
+    const tmPublic2 = await api('GET', '/api/testimonials?limit=100');
+    check('published testimonial appears publicly', tmPublic2.body.items?.some((t) => t.id === made.testimonialId));
+    const noQuote = await api('POST', '/api/admin/testimonials', { name: 'X', quote: '' });
+    check('empty quote -> 422', noQuote.status === 422, noQuote.body);
+
     console.log('\nenquiries');
     const enq = await api('POST', '/api/enquiries', {
       name: 'Smoke Tester',
@@ -228,6 +265,8 @@ async function run() {
     if (made.blogId) await api('DELETE', `/api/admin/blogs/${made.blogId}`);
     if (made.jobId) await api('DELETE', `/api/admin/jobs/${made.jobId}`);
     if (made.enquiryId) await api('DELETE', `/api/admin/enquiries/${made.enquiryId}`);
+    if (made.clientId) await api('DELETE', `/api/admin/clients/${made.clientId}`);
+    if (made.testimonialId) await api('DELETE', `/api/admin/testimonials/${made.testimonialId}`);
     await prisma.enquiry.deleteMany({ where: { email: { in: ['smoke@example.com', 'bot@example.com'] } } });
     console.log('  removed test rows');
 

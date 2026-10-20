@@ -406,6 +406,26 @@ const DOCUMENTS = [
   updatedAt: PUBLISHED,
 }));
 
+/* The home page's client marquee: the named clients behind the projects
+   above, in the order a practice would list them. */
+const CLIENTS = [
+  { name: 'Kothari Family', caption: 'Residential. Ahmedabad' },
+  { name: 'Amrai Hospitality', caption: 'Hospitality. Udaipur' },
+  { name: 'Vistaar Workspaces', caption: 'Workplace. Ahmedabad' },
+  { name: 'Casa Aldona', caption: 'Hospitality. Goa' },
+  { name: 'Rukmini Retail', caption: 'Retail. Mumbai' },
+  { name: 'Fennel Hospitality', caption: 'Hospitality. Ahmedabad' },
+].map((c, i) => ({
+  id: i + 1,
+  slug: slugOf(c.name),
+  ...c,
+  logo: '',
+  status: 'published',
+  order: i,
+  createdAt: PUBLISHED,
+  updatedAt: PUBLISHED,
+}));
+
 /** Mirrors the server's slugify({ lower: true, strict: true }) for these titles. */
 function slugOf(title) {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -433,6 +453,9 @@ const COLLECTIONS = {
   slides: { rows: SLIDES, filter: () => true },
   services: { rows: SERVICES, filter: () => true },
   documents: { rows: DOCUMENTS, filter: () => true },
+  clients: { rows: CLIENTS, filter: () => true },
+  // Testimonials are a client's own words, so the demo has none to show.
+  testimonials: { rows: [], filter: () => true },
 };
 
 /**
@@ -456,7 +479,7 @@ export function demoGet(path) {
   const params = url.searchParams;
   const search = (params.get('q') ?? '').toLowerCase();
   const rows = source.rows.filter(
-    (row) => source.filter(row, params) && (!search || row.title.toLowerCase().includes(search)),
+    (row) => source.filter(row, params) && (!search || (row.title ?? row.name).toLowerCase().includes(search)),
   );
   const limit = Math.min(100, Math.max(1, Number(params.get('limit')) || 12));
   const page = Math.max(1, Number(params.get('page')) || 1);

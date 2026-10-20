@@ -441,6 +441,21 @@ async function seedContent() {
     await prisma.document.upsert({ where: { slug }, update: data, create: data });
   }
 
+  // The marquee's clients: the named ones behind the sample projects, once
+  // each. "Private client" is a way of declining to name one, so it is left out.
+  const CLIENTS = [...new Map(
+    PROJECTS
+      .filter((p) => p.client && p.client !== 'Private client')
+      .map((p) => [p.client, { name: p.client, caption: [p.discipline, p.location].filter(Boolean).join('. ') }]),
+  ).values()];
+
+  for (const [i, c] of CLIENTS.entries()) {
+    const slug = slugFor(c.name);
+    const existing = await prisma.client.findUnique({ where: { slug } });
+    const data = { ...c, slug, logo: existing?.logo ?? '', status: 'published', order: i };
+    await prisma.client.upsert({ where: { slug }, update: data, create: data });
+  }
+
   for (const [i, j] of JOBS.entries()) {
     const slug = slugFor(j.title);
     const data = { ...j, slug, status: 'published', publishedAt: new Date(), order: i };
@@ -449,7 +464,7 @@ async function seedContent() {
 
   console.log(
     `[seed] ${PROJECTS.length} projects, ${JOURNAL.length} journal entries, ${SLIDES.length} slide, `
-    + `${SERVICES.length} services, ${DOCUMENTS.length} download and ${JOBS.length} roles upserted`,
+    + `${SERVICES.length} services, ${DOCUMENTS.length} download, ${CLIENTS.length} clients and ${JOBS.length} roles upserted`,
   );
   console.log("[seed] placeholder names and stock photography — replace them in the admin");
 

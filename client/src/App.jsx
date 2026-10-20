@@ -26,6 +26,10 @@ const ExpertiseList = lazy(() => import('./pages/admin/ExpertiseList.jsx'));
 const ExpertiseForm = lazy(() => import('./pages/admin/ExpertiseForm.jsx'));
 const DocumentsList = lazy(() => import('./pages/admin/DocumentsList.jsx'));
 const DocumentForm = lazy(() => import('./pages/admin/DocumentForm.jsx'));
+const ClientsList = lazy(() => import('./pages/admin/ClientsList.jsx'));
+const ClientForm = lazy(() => import('./pages/admin/ClientForm.jsx'));
+const TestimonialsList = lazy(() => import('./pages/admin/TestimonialsList.jsx'));
+const TestimonialForm = lazy(() => import('./pages/admin/TestimonialForm.jsx'));
 
 const admin = (Page) => (
   <Suspense fallback={null}>
@@ -91,6 +95,10 @@ export default function App() {
         <Route path="expertise/:id" element={admin(ExpertiseForm)} />
         <Route path="documents" element={admin(DocumentsList)} />
         <Route path="documents/:id" element={admin(DocumentForm)} />
+        <Route path="clients" element={admin(ClientsList)} />
+        <Route path="clients/:id" element={admin(ClientForm)} />
+        <Route path="testimonials" element={admin(TestimonialsList)} />
+        <Route path="testimonials/:id" element={admin(TestimonialForm)} />
         <Route path="journal" element={admin(JournalList)} />
         <Route path="journal/:id" element={admin(JournalForm)} />
         <Route path="careers" element={admin(CareersList)} />

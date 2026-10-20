@@ -44,7 +44,7 @@ in both the install and build commands, because a bare `vite build` cannot see h
 `app.js` mounts each content type twice: a public router at `/api/<thing>` and an admin router at
 `/api/admin/<thing>` behind `requireAuth`/`requireAdmin` (httpOnly cookie session).
 
-`controllers/crudFactory.js` generates list/read/create/update/delete for all five content models. A route
+`controllers/crudFactory.js` generates list/read/create/update/delete for every content model. A route
 file supplies only what differs:
 
 - `buildWhere` — public callers see `status: 'published'` only; admins may filter either state.
@@ -76,7 +76,9 @@ Tailwind v4, configured by `client/tailwind.config.js` loaded through `@config` 
 - The `luxury` palette is the only palette. **Tailwind's gray families and `white` are removed from the
   theme**, so `bg-white` or `text-gray-500` generate nothing. Softer text is `text-luxury-velvet/65` etc.
 - Cards are separated by `border-luxury-linen` hairlines, not shadows. Radius is 0 everywhere on the public
-  site except the navigation pill and its menu cards.
+  site except the navigation pill, its menu cards, and buttons.
+- Every public button wears the nav pill's material through `.btn-pill` in `index.css` (via `BTN_OUTLINE`,
+  `BTN_SOLID`, `RAIL_BTN`, `LB_CTL`). A new button uses one of those, not its own border.
 - `ease-out`/`ease-in-out` are pinned in the config: the admin's design tokens define `--ease-out` on
   `:root`, which would otherwise silently replace Tailwind's curve.
 - The admin keeps the old dark design system (`styles/tokens/*`), scoped to `.admin-theme` on its three
@@ -104,6 +106,8 @@ plugin was tried first and replaced: it waits for the wheel to go quiet and then
 | `Slide` | Leads the hero carousel, ahead of featured projects; `startsAt`/`endsAt` schedule it |
 | `Blog` | Journal index and entry, home journal rows |
 | `Job` | Careers list and detail |
+| `Client` | The home page's client marquee (name, caption, optional logo; initials when there is no logo) |
+| `Testimonial` | `/expertise`, under the process; the section is left out entirely while none is published |
 | `Enquiry` | Written by both the contact form and role applications, into one inbox |
 
 Service bays are numbered by **position** in the published list (first published is `01`), never stored, so

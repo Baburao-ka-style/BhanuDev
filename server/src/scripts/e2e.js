@@ -87,6 +87,11 @@ async function run() {
   const jobDetail = await get('/api/jobs/junior-architect');
   check('role detail resolves by slug', JSON.parse(jobDetail.text).item.title === 'Junior architect', jobDetail.text);
 
+  const clients = await get('/api/clients?limit=100');
+  const cj = JSON.parse(clients.text);
+  check('marquee clients are returned', cj.items.length > 0, cj.total);
+  check('clients are all published', cj.items.every((c) => c.status === 'published'), cj.items.map((c) => c.status));
+
   console.log('\nadmin is sealed off');
   const stats = await get('/api/admin/stats');
   check('admin stats rejects anonymous', stats.status === 401, stats.status);
@@ -94,6 +99,8 @@ async function run() {
   check('admin projects rejects anonymous', adminProjects.status === 401, adminProjects.status);
   const adminJobs = await get('/api/admin/jobs');
   check('admin jobs rejects anonymous', adminJobs.status === 401, adminJobs.status);
+  const adminClients = await get('/api/admin/clients');
+  check('admin clients rejects anonymous', adminClients.status === 401, adminClients.status);
 
   console.log('\nassets');
   const logo = await fetch(`${CLIENT}/assets/logo-bhanu-enterprise-dark.png`);

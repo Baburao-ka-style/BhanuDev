@@ -110,6 +110,28 @@ export const documentSchema = z.object({
 
 export const documentUpdateSchema = documentSchema.partial();
 
+export const clientSchema = z.object({
+  name: trimmed(150).min(1, 'Name is required'),
+  slug: trimmed(200).optional(),
+  caption: optionalText(150),
+  logo: optionalText(1000),
+  status: statusEnum.optional().default('draft'),
+  order: z.coerce.number().int().optional().default(0),
+});
+
+export const clientUpdateSchema = clientSchema.partial();
+
+export const testimonialSchema = z.object({
+  name: trimmed(120).min(1, 'Name is required'),
+  slug: trimmed(200).optional(),
+  context: optionalText(150),
+  quote: trimmed(2000).min(1, 'Quote is required'),
+  status: statusEnum.optional().default('draft'),
+  order: z.coerce.number().int().optional().default(0),
+});
+
+export const testimonialUpdateSchema = testimonialSchema.partial();
+
 export const enquirySchema = z.object({
   name: trimmed(120).min(1, 'Name is required'),
   email: z.string().trim().toLowerCase().email('Enter a valid email address'),

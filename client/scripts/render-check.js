@@ -178,7 +178,7 @@ check('headcount', 'none published', !hit, hit && text.match(hit)[0]);
 console.log('');
 
 const demoCheck = (l, ok, d) => check('demo', l, ok, d);
-const demoLists = ['/projects?limit=24', '/blogs?limit=40', '/jobs?limit=60', '/slides?limit=20', '/services?limit=20', '/documents?limit=20'].map(demoGet);
+const demoLists = ['/projects?limit=24', '/blogs?limit=40', '/jobs?limit=60', '/slides?limit=20', '/services?limit=20', '/documents?limit=20', '/clients?limit=100'].map(demoGet);
 
 demoCheck(
   'every list answers in the API shape',
