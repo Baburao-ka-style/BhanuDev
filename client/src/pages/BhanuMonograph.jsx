@@ -113,8 +113,9 @@ const HOME_HEADING_TYPE =
 
 // The pull out of the gutter belongs to a heading that runs the width of the
 // page. One sitting in a column of its own keeps the type and drops the pull,
-// or it hangs out over whatever shares the row with it.
-const HOME_HEADING = `${HOME_HEADING_TYPE} -ml-[6vw]`;
+// or it hangs out over whatever shares the row with it. From md only: on a
+// phone the gutter is already the narrowest it can be, and 2vw is 8px.
+const HOME_HEADING = `${HOME_HEADING_TYPE} md:-ml-[6vw]`;
 
 // Ink. /65 keeps small text above 4.5:1 on both creams.
 const INK = 'text-luxury-velvet';
@@ -671,7 +672,7 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
  * Hover and keyboard focus only deepen it, and every step is mirrored on
  * `group-focus-visible` so the two agree.
  */
-function ShowcasePanel({ project: p, to, height = 'h-[60svh] min-h-[22rem] md:h-full md:min-h-0', heading: Heading = 'h3' }) {
+function ShowcasePanel({ project: p, to, height = 'h-full', heading: Heading = 'h3' }) {
   const [failed, setFailed] = useState(false);
   const photo = Boolean(p.coverImage) && !failed;
   const tone = toneFor(p.slug ?? p.title);
@@ -714,7 +715,7 @@ function ShowcasePanel({ project: p, to, height = 'h-[60svh] min-h-[22rem] md:h-
           className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-luxury-velvet/85 via-luxury-velvet/40 to-transparent opacity-90 transition-opacity duration-[700ms] ease-out group-hover:opacity-100 group-focus-visible:opacity-100"
         />
 
-        <div className="absolute inset-x-0 bottom-0 px-6 pb-9 text-center transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-focus-visible:-translate-y-1.5">
+        <div className="absolute inset-x-0 bottom-0 px-6 pb-5 text-center md:pb-9 transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-focus-visible:-translate-y-1.5">
           <Heading className="font-serif text-[clamp(1.3rem,1.9vw,1.75rem)] font-light leading-[1.15] text-luxury-cream">
             {tx(p.title)}
           </Heading>
@@ -723,7 +724,7 @@ function ShowcasePanel({ project: p, to, height = 'h-[60svh] min-h-[22rem] md:h-
               says which panel is live without borrowing a cursor. */}
           <span
             aria-hidden="true"
-            className="mx-auto mt-5 block h-px w-12 origin-center scale-x-0 bg-luxury-cream/70 transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100"
+            className="mx-auto mt-5 hidden h-px w-12 origin-center scale-x-0 md:block bg-luxury-cream/70 transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100"
           />
         </div>
       </Link>
@@ -732,8 +733,9 @@ function ShowcasePanel({ project: p, to, height = 'h-[60svh] min-h-[22rem] md:h-
 }
 
 /* Selected work, between the bays and the count. Three photographs edge to
-   edge: this is the page's widest moment, so the row escapes the 8vw gutter
-   with -mx-section instead of sitting inside it. Three and not four, because
+   edge: this is the page's widest moment, so from md the row escapes the 8vw
+   gutter with -mx-section instead of sitting inside it. Stacked on a phone the
+   panels keep the gutter, or each one reads as a page with no margin. Three and not four, because
    a fourth column turns a window into a thumbnail, and the rest of the work
    is one link away.
 
@@ -744,17 +746,15 @@ function ShowcasePanel({ project: p, to, height = 'h-[60svh] min-h-[22rem] md:h-
    section carries no vertical padding at that width and the two bands meet
    with no seam; the heading centres itself inside its own fifth instead.
 
-   Below md the padding and the seam come back, the heading and the link are
-   allowed to wrap onto separate lines with the band growing to hold them, and
-   the panels stack at their own height, since three of them cannot be a
-   screen. */
+   Below md the three panels stack and share what the band leaves of the
+   screen in equal thirds, so the whole row is still one screen. */
 function ShowcaseSection({ projects, loading, error }) {
   const shown = projects.slice(0, 3);
 
   return (
     <section
       data-snap
-      className="flex min-h-svh flex-col bg-luxury-creamSoft px-section pb-[3svh] pt-[calc(var(--nav-h)+3svh)] md:h-svh md:pb-0 md:pt-[var(--nav-h)]"
+      className="flex h-svh min-h-[34rem] flex-col bg-luxury-creamSoft px-section pb-[3svh] pt-[var(--nav-h)] md:pb-0"
     >
       {/* Heading and the way out of the section share the band, one at each
           end of it. The heading drops its measure at md, where the screen is
@@ -762,7 +762,7 @@ function ShowcaseSection({ projects, loading, error }) {
           screen and a second line would spend it twice over. Below md the two
           are allowed to wrap onto separate lines, and the band grows with
           them. */}
-      <div className="flex min-h-[20svh] flex-wrap items-center justify-between gap-x-10 gap-y-4 md:h-1/5 md:flex-nowrap">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-10 gap-y-4 py-[3svh] md:h-1/5 md:flex-nowrap md:py-0">
         <h2 className={`${HOME_HEADING} max-w-[24ch] md:max-w-none`}>Projects</h2>
 
         {projects.length > 0 && (
@@ -773,7 +773,7 @@ function ShowcaseSection({ projects, loading, error }) {
         )}
       </div>
 
-      <div className="mt-[2svh] md:mt-0 md:h-4/5">
+      <div className="min-h-0 flex-1 md:h-4/5 md:flex-none">
         {loading && <Loading label="Loading the work" />}
         {error && <Failed error={error} />}
         {!loading && !error && shown.length === 0 && (
@@ -785,7 +785,7 @@ function ShowcaseSection({ projects, loading, error }) {
             the line being the grid's own background showing through the gap,
             so the gap width is what sets its thickness. */}
         {shown.length > 0 && (
-          <div className="-mx-section grid grid-cols-1 gap-[2px] bg-luxury-linen/60 md:h-full md:grid-cols-3">
+          <div className="grid h-full auto-rows-fr grid-cols-1 gap-[2px] bg-luxury-linen/60 md:-mx-section md:grid-cols-3">
             {/* On the home page a panel opens its discipline on the portfolio,
                 the same link the nav's Portfolio menu uses, rather than the one
                 project. A project with no discipline still opens itself. */}
@@ -1117,7 +1117,11 @@ const RAIL_BTN = 'btn-pill grid h-12 w-12 place-items-center';
 
    Grid areas place the heading, the list and the arch: one column below lg,
    heading then arch then list, so the photograph a tap changes is never off
-   screen; two at lg, with the arch beside both. */
+   screen; two at lg, with the arch beside both.
+
+   One screen at every width. Below lg the arch takes whatever height the
+   heading and the list leave, sizing its width from that, so the section fits
+   the phone it is on instead of running past the bottom of it. */
 function ServicesSection({ services, loading, error }) {
   const [active, setActive] = useState(0);
   const count = services.length;
@@ -1147,9 +1151,9 @@ function ServicesSection({ services, loading, error }) {
     <section
       ref={sectionRef}
       data-snap
-      className="flex min-h-svh flex-col justify-center bg-luxury-cream px-section pb-[5svh] pt-[calc(var(--nav-h)+3svh)] md:h-svh md:pb-[3svh] md:pt-[calc(var(--nav-h)+2svh)]"
+      className="flex h-svh min-h-[36rem] flex-col justify-center bg-luxury-cream px-section pb-[4svh] pt-[calc(var(--nav-h)+2svh)] md:pb-[3svh]"
     >
-      <div className="grid gap-x-20 gap-y-10 md:gap-y-[3svh] [grid-template-areas:'head'_'fig'_'list'] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:[grid-template-areas:'head_fig'_'list_fig']">
+      <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-x-20 gap-y-[3svh] [grid-template-areas:'head'_'fig'_'list'] lg:flex-none lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:[grid-template-areas:'head_fig'_'list_fig']">
         <h2 className={`${HOME_HEADING_TYPE} max-w-[22ch] [grid-area:head]`}>Our specialty is making utility feel premium.</h2>
 
         <div className="[grid-area:list]">
@@ -1184,7 +1188,7 @@ function ServicesSection({ services, loading, error }) {
 
               {/* Keyed on the bay, so the line arrives with a short fade each
                   time rather than snapping over the last one. */}
-              <p key={bay.id} className={`${MID} ${T.body} mt-[clamp(0.75rem,2.5svh,1.5rem)] line-clamp-3 max-w-[52ch] animate-fade motion-reduce:animate-none lg:line-clamp-2`}>
+              <p key={bay.id} className={`${MID} ${T.body} mt-[clamp(0.75rem,2.5svh,1.5rem)] max-w-[52ch] line-clamp-2 max-md:[@media(max-height:720px)]:hidden md:line-clamp-3 animate-fade motion-reduce:animate-none lg:line-clamp-2`}>
                 {tx(bay.body)}
               </p>
 
@@ -1209,8 +1213,8 @@ function ServicesSection({ services, loading, error }) {
         </div>
 
         {count > 0 && (
-          <figure id={figureId} className="relative mx-auto w-full max-w-[22rem] [grid-area:fig] md:max-w-[16rem] lg:max-w-none lg:self-center">
-            <div className="relative mx-auto aspect-[4/5] w-full lg:h-[min(calc(100svh-var(--nav-h)-5svh-5.5rem),36rem)] lg:w-auto">
+          <figure id={figureId} className="relative flex min-h-0 justify-center pt-3 [grid-area:fig] lg:block lg:self-center lg:pt-0">
+            <div className="relative aspect-[4/5] h-full max-h-[22rem] w-auto lg:mx-auto lg:h-[min(calc(100svh-var(--nav-h)-5svh-5.5rem),36rem)] lg:max-h-none">
               {/* The next bay, set down behind the arch at an angle. */}
               {count > 1 && (
                 <div
@@ -1273,7 +1277,9 @@ function ServicesSection({ services, loading, error }) {
               </div>
             </div>
 
-            <figcaption className="mx-auto mt-6 flex items-baseline gap-3 border-b border-luxury-linen pb-3 font-serif text-[clamp(1.15rem,1.6vw,1.4rem)] font-light text-luxury-velvet lg:mt-[2svh] lg:w-[min(calc((100svh-var(--nav-h)-5svh-5.5rem)*0.8),28.8rem)]">
+            {/* From lg only: below it the list sits right under the arch with
+                the same bay highlighted, and the arch needs the height. */}
+            <figcaption className="mx-auto mt-6 hidden items-baseline lg:flex gap-3 border-b border-luxury-linen pb-3 font-serif text-[clamp(1.15rem,1.6vw,1.4rem)] font-light text-luxury-velvet lg:mt-[2svh] lg:w-[min(calc((100svh-var(--nav-h)-5svh-5.5rem)*0.8),28.8rem)]">
               <span className="shrink-0 whitespace-nowrap tabular-nums text-luxury-velvet/55">{bayNumber(at)} /</span>
               <span key={bay.id} className="animate-fade motion-reduce:animate-none">{tx(bay.title)}</span>
             </figcaption>
@@ -1291,9 +1297,12 @@ function ServicesSection({ services, loading, error }) {
    tapping it opens it to a photograph of the trade and its line, and the one
    that was open closes into a spine again. Only flex-grow is animated.
 
-   Below md the row turns into a column: the closed ones are rows of their own
-   with the name read the ordinary way, and the open one shows its photograph
-   at a fixed ratio. */
+   Below md the row turns into a column: the closed ones are compact rows of
+   their own with the name read the ordinary way, and the open one takes the
+   height they leave for its photograph, so the section is still one screen.
+   The lede gives way on a phone, where it would push the list off the bottom,
+   and on a short one the figures and the open line do too: the figures are
+   repeated in the section that follows. */
 const SPINES = [
   { field: 'bg-luxury-velvet', ink: 'text-luxury-cream', soft: 'text-luxury-cream/65' },
   { field: 'bg-luxury-travertine', ink: 'text-luxury-velvet', soft: 'text-luxury-velvet/65' },
@@ -1309,15 +1318,15 @@ function SkillsSection({ published }) {
   return (
     <section
       data-snap
-      className="flex min-h-svh flex-col justify-center bg-luxury-creamSoft px-section pb-[5svh] pt-[calc(var(--nav-h)+3svh)] md:h-svh md:justify-start md:pb-[4svh]"
+      className="flex h-svh min-h-[36rem] flex-col bg-luxury-creamSoft px-section pb-[3svh] pt-[calc(var(--nav-h)+2svh)] md:min-h-0 md:pb-[4svh] md:pt-[calc(var(--nav-h)+3svh)]"
     >
-      <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-[clamp(1.5rem,3svh,2.5rem)]">
+      <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-[clamp(1rem,2.5svh,2.5rem)]">
         <div className="max-w-[50ch]">
           <h2 className={`${HOME_HEADING_TYPE} max-w-[16ch] lg:max-w-none`}>What we carry ourselves.</h2>
-          <p className={`${MID} ${T.body} mt-[clamp(0.75rem,2svh,1.25rem)]`}>{SKILLS_LEDE}</p>
+          <p className={`${MID} ${T.body} mt-[clamp(0.75rem,2svh,1.25rem)] hidden md:block`}>{SKILLS_LEDE}</p>
         </div>
 
-        <div className="flex gap-12">
+        <div className="flex gap-12 max-md:[@media(max-height:760px)]:hidden">
           <div>
             <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-light leading-none`}>{years}</span>
             <p className={`${SOFT} mt-3 max-w-[20ch] text-[0.8125rem] leading-[1.6]`}>Years continuously on site, since {CONTACT.established}.</p>
@@ -1329,7 +1338,7 @@ function SkillsSection({ published }) {
         </div>
       </div>
 
-      <ul className="mt-10 flex flex-col gap-1.5 md:mt-[clamp(1.25rem,3.5svh,2.5rem)] md:min-h-0 md:flex-1 md:flex-row">
+      <ul className="mt-[clamp(1rem,3svh,2.5rem)] flex min-h-0 flex-1 flex-col gap-1 md:mt-[clamp(1.25rem,3.5svh,2.5rem)] md:gap-1.5 md:flex-row">
         {SKILLS.map((skill, i) => {
           const on = i === open;
           const s = SPINES[i % SPINES.length];
@@ -1339,7 +1348,7 @@ function SkillsSection({ published }) {
               key={skill.id}
               onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOpen(i); }}
               className={`relative flex min-h-0 min-w-0 flex-col overflow-hidden border border-luxury-linen ${s.field} ${s.ink} transition-[flex-grow] duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:min-w-[3.5rem] ${
-                on ? 'md:grow-[7]' : 'md:grow'
+                on ? 'grow md:grow-[7]' : 'shrink-0 md:shrink md:grow'
               } md:basis-0`}
             >
               <h3 className={on ? '' : 'md:absolute md:inset-0'}>
@@ -1349,7 +1358,7 @@ function SkillsSection({ published }) {
                   aria-controls={panel}
                   onClick={() => setOpen(i)}
                   onFocus={() => setOpen(i)}
-                  className={`flex w-full items-baseline gap-2 px-5 py-4 text-left font-serif text-[clamp(1.1rem,1.5vw,1.35rem)] font-light leading-tight ${
+                  className={`flex w-full items-baseline gap-2 px-4 py-2 text-left font-serif text-[clamp(1.05rem,1.5vw,1.35rem)] md:px-5 md:py-4 font-light leading-tight ${
                     on
                       ? ''
                       : 'md:h-full md:items-center md:[writing-mode:vertical-rl] md:rotate-180'
@@ -1360,8 +1369,8 @@ function SkillsSection({ published }) {
                 </button>
               </h3>
 
-              <div id={panel} hidden={!on} className="flex min-h-0 flex-1 flex-col px-5 pb-5 animate-fade motion-reduce:animate-none">
-                <div className={`relative aspect-[16/10] overflow-hidden md:aspect-auto md:min-h-0 md:flex-1 ${TONES[(i + 2) % TONES.length].field}`}>
+              <div id={panel} hidden={!on} className="flex min-h-0 flex-1 flex-col px-4 pb-4 animate-fade md:px-5 md:pb-5 motion-reduce:animate-none">
+                <div className={`relative min-h-0 flex-1 overflow-hidden ${TONES[(i + 2) % TONES.length].field}`}>
                   <img
                     {...fit(STOCK.skills[skill.id], '(min-width: 768px) 60vw, 100vw')}
                     alt=""
@@ -1371,7 +1380,7 @@ function SkillsSection({ published }) {
                     className="absolute inset-0 h-full w-full object-cover"
                   />
                 </div>
-                <p className="mt-4 font-serif text-[clamp(1.2rem,1.7vw,1.5rem)] font-light leading-snug">{skill.line}</p>
+                <p className="mt-3 font-serif text-[clamp(1.05rem,1.7vw,1.5rem)] font-light leading-snug max-md:[@media(max-height:760px)]:hidden md:mt-4">{skill.line}</p>
               </div>
             </li>
           );
@@ -1572,9 +1581,12 @@ function MarqueeRow({ clients, back = false, reduced }) {
           {/* The client's logo when one was uploaded, otherwise its initials
               set as type rather than a mark nobody supplied. */}
           <ClientMark client={client} />
+          {/* Name and caption wrap rather than truncate: the card's width is
+              fixed for the marquee's arithmetic, and an ellipsis cut the
+              caption mid-word. */}
           <span className="min-w-0">
-            <span className={`${T.d4} ${INK} block truncate`}>{client.name}</span>
-            {client.caption && <span className={`${T.meta} ${SOFT} mt-2 block truncate`}>{client.caption}</span>}
+            <span className={`${T.d4} ${INK} block`}>{client.name}</span>
+            {client.caption && <span className={`${T.meta} ${SOFT} mt-2 block leading-[1.7]`}>{client.caption}</span>}
           </span>
         </div>,
       );
@@ -1833,10 +1845,12 @@ function PortfolioView() {
       )}
 
       {/* The same windows as the home page's Projects row, edge to edge with a
-          hairline between them, continuing for as many rows as there is work. */}
-      <div>
+          hairline between them, continuing for as many rows as there is work.
+          Edge to edge from md; stacked on a phone they keep the gutter, as on
+          the home page. */}
+      <div className={`${GUTTER} md:px-0`}>
         {shown.length === 0 && (
-          <div className={`${GUTTER} pt-16`}>
+          <div className="pt-16 md:px-section">
             {loading && <Loading label="Loading the work" />}
             {error && <Failed error={error} onRetry={reload} />}
             {!loading && !error && projects.length === 0 && (
@@ -3077,7 +3091,7 @@ function PillNav({ pathname, services }) {
           className={`relative isolate min-h-11 overflow-hidden border transition-[width,max-height,border-radius,box-shadow,border-color,backdrop-filter] duration-[550ms] ease-[cubic-bezier(0.34,1.3,0.64,1)] ${
             open
               ? 'w-[min(86vw,320px)] max-h-96 rounded-[28px] backdrop-blur-md border-luxury-linen/70 shadow-[0_2px_4px_rgba(28,26,23,0.05),0_10px_22px_rgba(28,26,23,0.09),0_22px_44px_rgba(28,26,23,0.07)] sm:w-[min(84vw,548px)] sm:max-h-11 sm:rounded-full'
-              : 'w-[200px] max-h-11 rounded-full border-luxury-linen/25 shadow-none backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:border-luxury-linen/45 [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-md'
+              : 'w-36 sm:w-[200px] max-h-11 rounded-full border-luxury-linen/25 shadow-none backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:border-luxury-linen/45 [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-md'
           }`}
         >
           {/* Material: the cream ground, a lit top edge, one warm specular that
