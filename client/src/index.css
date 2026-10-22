@@ -44,6 +44,10 @@
      rather than behind it. SiteHeader reads the same value for the bar. */
   :root {
     --nav-h: 64px;
+    /* The footer's height. The home page's last section is at least a screen
+       less this, so the two together fill one screen. Footer overwrites it
+       with its measured height; this is the server render's starting value. */
+    --footer-h: 10rem;
   }
 
   @media (min-width: 640px) {

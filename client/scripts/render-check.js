@@ -83,8 +83,12 @@ const slopCheck = (l, ok, d) => check('anti-slop', l, ok, d);
 console.log('');
 
 siteCheck('the public site paints the cream ground', /id="bhm-root" class="[^"]*\bbg-luxury-cream\b/.test(home));
-siteCheck('primary nav is the floating pill', home.includes('data-nav="pill"'));
-siteCheck('the pill states the current page when collapsed', /data-nav="pill"[\s\S]*?Portfolio/.test(render('/projects')));
+siteCheck('primary nav is the centred bar', home.includes('data-nav="links"'));
+siteCheck('contact is the button at the right of the bar', /data-nav="contact"[^>]*>Contact</.test(home));
+siteCheck(
+  'the bar marks the current page',
+  /data-nav="links"[\s\S]*?<a[^>]*aria-current="page"[^>]*>Portfolio</.test(render('/projects')),
+);
 // Portfolio's menu is the fixed list of disciplines, so it is in the server
 // render. Expertise's is the published bays, which arrive with the data.
 siteCheck('the nav carries a menu', (home.match(/aria-expanded="false"/g) ?? []).length >= 1);
@@ -105,7 +109,7 @@ siteCheck('no retired palette hexes', !/#F9F8F5|#1E1E1E|#5C5A54|#3A3A37|#4E4D47/
 // Journal and careers are deliberately out of the navigation pill, but both
 // must stay reachable from the page.
 const headerNav = home.match(/aria-label="Primary"[\s\S]*?<\/nav>/)?.[0] ?? '';
-siteCheck('journal and careers are not in the nav pill', Boolean(headerNav) && !/Journal|Careers/.test(headerNav));
+siteCheck('journal and careers are not in the nav', Boolean(headerNav) && !/Journal|Careers/.test(headerNav));
 siteCheck(
   'journal and careers are still linked from the page',
   home.includes('href="/journal"') && home.includes('href="/careers"'),

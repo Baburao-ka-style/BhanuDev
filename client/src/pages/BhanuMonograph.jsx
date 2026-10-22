@@ -51,7 +51,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Mail, MapPin, MessageCircle, Phone, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, MapPin, MessageCircle, Plus } from 'lucide-react';
 
 import { api } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
@@ -514,6 +514,8 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
     return (
       <section
         data-snap
+        data-hero
+        data-hero-ink="dark"
         className={`flex w-full items-end bg-luxury-creamSoft px-section pb-[max(4rem,6vw)] ${
           loading ? 'h-screen min-h-[34rem] supports-[height:100svh]:h-svh' : 'min-h-[60vh] pt-40'
         }`}
@@ -526,10 +528,19 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
   }
 
   const current = slides[Math.min(index, count - 1)];
+  // Whether the header, which floats over the top of this slide with no ground
+  // of its own, should set its type light: over any photograph (the top of
+  // which is shaded for it below) and over the velvet plate.
+  const headerInk = (Boolean(current.coverImage) && !brokenCovers.has(current.id))
+    || toneFor(current.slug ?? current.title).ink === 'text-luxury-cream'
+    ? 'light'
+    : 'dark';
 
   return (
     <section
       data-snap
+      data-hero
+      data-hero-ink={headerInk}
       aria-roledescription="carousel"
       aria-label="Selected work"
       onFocusCapture={() => setHeld(true)}
@@ -552,7 +563,8 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
               active ? 'visible opacity-100' : 'invisible opacity-0'
             }`}
           >
-            {photo ? (near.has(i) && (
+            {photo ? (<>
+              {near.has(i) && (
               // The active photograph settles from a slight enlargement over
               // the length of its hold, which marks it as the live slide.
               <img
@@ -565,7 +577,11 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
                   active ? 'scale-100' : 'scale-[1.06]'
                 }`}
               />
-            )) : (
+              )}
+              {/* A faint shade down from the top edge, so the header's light
+                  type holds over a bright sky as well as a dark interior. */}
+              <span aria-hidden="true" className="absolute inset-x-0 top-0 h-44 bg-linear-to-b from-luxury-velvet/45 to-transparent" />
+            </>) : (
               <>
                 <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-[34%] ${tone.band}`} />
                 <span aria-hidden="true" className="absolute inset-x-0 bottom-[34%] h-px bg-current opacity-15" />
@@ -576,12 +592,12 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
         );
       })}
 
-      {/* The lower frame dissolves into the page's own cream, so velvet type
-          reads over any photograph and the hero runs straight into the
-          section below without a seam. */}
+      {/* The lower frame dissolves into creamSoft, the ground of the showcase
+          that follows, so velvet type reads over any photograph and the hero
+          runs straight into the section below without a seam. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] bg-linear-to-t from-luxury-cream via-luxury-cream/70 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] bg-linear-to-t from-luxury-creamSoft via-luxury-creamSoft/70 to-transparent"
       />
 
       <div className="absolute inset-x-0 bottom-0 grid gap-10 px-section pb-[max(3rem,5vw)] md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-16">
@@ -663,23 +679,30 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
 }
 
 /**
- * One project in the showcase row. A tall photograph carrying its own name
- * inside it, so the row reads as three windows cut into the page rather than
- * three cards sitting on it.
+ * One project in the showcase grid. A photograph carrying its own name
+ * inside it, so the grid reads as windows cut into the page rather than
+ * cards sitting on it.
  *
  * The caption is legible before the pointer arrives: a touch screen never
  * hovers, and a photograph nobody can name is a photograph nobody can file.
  * Hover and keyboard focus only deepen it, and every step is mirrored on
  * `group-focus-visible` so the two agree.
  */
-function ShowcasePanel({ project: p, to, height = 'h-full', heading: Heading = 'h3' }) {
+function ShowcasePanel({
+  project: p,
+  to,
+  height = 'h-full',
+  heading: Heading = 'h3',
+  className = '',
+  sizes = '(min-width: 768px) 34vw, 100vw',
+}) {
   const [failed, setFailed] = useState(false);
   const photo = Boolean(p.coverImage) && !failed;
   const tone = toneFor(p.slug ?? p.title);
   const meta = tx(p.discipline || p.location);
 
   return (
-    <article>
+    <article className={`min-h-0 ${className}`}>
       <Link
         to={to ?? `/projects/${p.slug}`}
         className={`group relative block w-full overflow-hidden ${height} ${tone.field} ${tone.ink}`}
@@ -689,7 +712,7 @@ function ShowcasePanel({ project: p, to, height = 'h-full', heading: Heading = '
           // photograph's lower edge, and a plain hover:scale on the img would
           // drop the zoom the moment the pointer crossed onto the text.
           <img
-            {...fit(p.coverImage, '(min-width: 768px) 34vw, 100vw')}
+            {...fit(p.coverImage, sizes)}
             alt=""
             loading="lazy"
             decoding="async"
@@ -715,7 +738,7 @@ function ShowcasePanel({ project: p, to, height = 'h-full', heading: Heading = '
           className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-luxury-velvet/85 via-luxury-velvet/40 to-transparent opacity-90 transition-opacity duration-[700ms] ease-out group-hover:opacity-100 group-focus-visible:opacity-100"
         />
 
-        <div className="absolute inset-x-0 bottom-0 px-6 pb-5 text-center md:pb-9 transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-focus-visible:-translate-y-1.5">
+        <div className="absolute inset-x-0 bottom-0 px-3 pb-4 text-center sm:px-6 sm:pb-5 md:pb-9 transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-focus-visible:-translate-y-1.5">
           <Heading className="font-serif text-[clamp(1.3rem,1.9vw,1.75rem)] font-light leading-[1.15] text-luxury-cream">
             {tx(p.title)}
           </Heading>
@@ -732,24 +755,22 @@ function ShowcasePanel({ project: p, to, height = 'h-full', heading: Heading = '
   );
 }
 
-/* Selected work, between the bays and the count. Three photographs edge to
-   edge: this is the page's widest moment, so from md the row escapes the 8vw
-   gutter with -mx-section instead of sitting inside it. Stacked on a phone the
-   panels keep the gutter, or each one reads as a page with no margin. Three and not four, because
-   a fourth column turns a window into a thumbnail, and the rest of the work
-   is one link away.
+/* Selected work, directly after the hero. Four photographs as two rows of
+   two, at every width: from md the grid escapes the 8vw gutter with
+   -mx-section and runs edge to edge; on a phone it keeps the gutter, or each
+   tile reads as a page with no margin.
 
    Measured against the screen rather than against its own contents. At md
-   the section is exactly one screen split in two: a fifth for the heading and
-   the link, which share the band and sit at either end of it, and four fifths
-   for the photographs. Twenty and eighty are the whole hundred, so the
-   section carries no vertical padding at that width and the two bands meet
-   with no seam; the heading centres itself inside its own fifth instead.
+   the section is exactly one screen: a narrow band for the heading and the
+   link, which sit at either end of it close under the header, and the rest
+   for the photographs. 14 and 86 are the whole hundred, so the section
+   carries no vertical padding at that width and the two meet with no seam.
 
-   Below md the three panels stack and share what the band leaves of the
-   screen in equal thirds, so the whole row is still one screen. */
+   With three published the first tile takes both rows of the left column,
+   so the grid never shows a hole; with two they stand side by side, and one
+   fills the band alone. */
 function ShowcaseSection({ projects, loading, error }) {
-  const shown = projects.slice(0, 3);
+  const shown = projects.slice(0, 4);
 
   return (
     <section
@@ -757,12 +778,9 @@ function ShowcaseSection({ projects, loading, error }) {
       className="flex h-svh min-h-[34rem] flex-col bg-luxury-creamSoft px-section pb-[3svh] pt-[var(--nav-h)] md:pb-0"
     >
       {/* Heading and the way out of the section share the band, one at each
-          end of it. The heading drops its measure at md, where the screen is
-          wide enough to hold it on one line: the band is a fixed tenth of the
-          screen and a second line would spend it twice over. Below md the two
-          are allowed to wrap onto separate lines, and the band grows with
-          them. */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-10 gap-y-4 py-[3svh] md:h-1/5 md:flex-nowrap md:py-0">
+          end of it. Below md the two are allowed to wrap onto separate lines,
+          and the band grows with them. */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-10 gap-y-3 py-[2svh] md:h-[14%] md:flex-nowrap md:py-0">
         <h2 className={`${HOME_HEADING} max-w-[24ch] md:max-w-none`}>Projects</h2>
 
         {projects.length > 0 && (
@@ -773,7 +791,7 @@ function ShowcaseSection({ projects, loading, error }) {
         )}
       </div>
 
-      <div className="min-h-0 flex-1 md:h-4/5 md:flex-none">
+      <div className="min-h-0 flex-1 md:h-[86%] md:flex-none">
         {loading && <Loading label="Loading the work" />}
         {error && <Failed error={error} />}
         {!loading && !error && shown.length === 0 && (
@@ -785,14 +803,20 @@ function ShowcaseSection({ projects, loading, error }) {
             the line being the grid's own background showing through the gap,
             so the gap width is what sets its thickness. */}
         {shown.length > 0 && (
-          <div className="grid h-full auto-rows-fr grid-cols-1 gap-[2px] bg-luxury-linen/60 md:-mx-section md:grid-cols-3">
+          <div
+            className={`grid h-full gap-[2px] bg-luxury-linen/60 md:-mx-section ${
+              shown.length > 1 ? 'grid-cols-2' : 'grid-cols-1'
+            } ${shown.length > 2 ? 'grid-rows-2' : 'grid-rows-1'}`}
+          >
             {/* On the home page a panel opens its discipline on the portfolio,
                 the same link the nav's Portfolio menu uses, rather than the one
                 project. A project with no discipline still opens itself. */}
-            {shown.map((p) => (
+            {shown.map((p, i) => (
               <ShowcasePanel
                 key={p.id}
                 project={p}
+                className={shown.length === 3 && i === 0 ? 'row-span-2' : ''}
+                sizes="(min-width: 768px) 50vw, 42vw"
                 to={p.discipline ? `/projects?discipline=${encodeURIComponent(p.discipline)}` : undefined}
               />
             ))}
@@ -865,7 +889,7 @@ function GallerySection({ projects, loading }) {
   return (
     <section
       data-snap
-      className="flex min-h-svh flex-col bg-luxury-cream px-section pb-[5svh] pt-[calc(var(--nav-h)+3svh)] md:h-svh md:pb-[3svh] md:pt-[calc(var(--nav-h)+1svh)]"
+      className="flex min-h-svh flex-col bg-luxury-creamSoft px-section pb-[5svh] pt-[calc(var(--nav-h)+3svh)] md:h-svh md:pb-[3svh] md:pt-[calc(var(--nav-h)+1svh)]"
     >
       {items.length === 0 ? (
         <>
@@ -1019,7 +1043,7 @@ function GalleryDock({ projects, loading }) {
       data-snap
       onFocusCapture={() => setHeld(true)}
       onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false); }}
-      className="flex h-svh min-h-[30rem] flex-col bg-luxury-creamSoft px-section pb-[2svh] pt-[calc(var(--nav-h)+1svh)]"
+      className="flex h-svh min-h-[30rem] flex-col bg-luxury-cream px-section pb-[2svh] pt-[calc(var(--nav-h)+1svh)]"
     >
       <h2 className={`${HOME_HEADING_TYPE} shrink-0 pb-[clamp(0.75rem,2svh,1.25rem)]`}>Gallery</h2>
 
@@ -1102,7 +1126,7 @@ function GalleryDock({ projects, loading }) {
 // hover the way the outline button does.
 const RAIL_BTN = 'btn-pill grid h-12 w-12 place-items-center';
 
-/* Services, directly beneath the hero: the bays as a numbered list beside one
+/* Services, between the showcase and the gallery: the bays as a numbered list beside one
    photograph under an arch.
 
    Each row is a link to that bay's chapter on the Expertise page. Pointing at
@@ -1493,7 +1517,7 @@ function AboutSection() {
    name instead, set in the same serif as everything else. */
 // Card width and the gap-free border are one number, because the track's
 // travel is computed from it rather than measured off the DOM.
-const CLIENT_CARD_REM = 18;
+const CLIENT_CARD_REM = 14;
 
 const initialsOf = (name) => name
   .split(/\s+/)
@@ -1507,11 +1531,11 @@ const initialsOf = (name) => name
    the initials rather than leaving a broken image in a moving row. */
 function ClientMark({ client }) {
   const [failed, setFailed] = useState(false);
-  const box = 'grid h-12 w-12 shrink-0 place-items-center border border-luxury-velvet/20 bg-luxury-creamSoft';
+  const box = 'grid h-9 w-9 shrink-0 place-items-center border border-luxury-velvet/20 bg-luxury-creamSoft';
 
   if (client.logo && !failed) {
     return (
-      <span aria-hidden="true" className={`${box} overflow-hidden p-1.5`}>
+      <span aria-hidden="true" className={`${box} overflow-hidden p-1`}>
         <img
           src={client.logo}
           alt=""
@@ -1527,7 +1551,7 @@ function ClientMark({ client }) {
   return (
     <span
       aria-hidden="true"
-      className={`${box} font-serif text-[1.0625rem] font-light tracking-[0.06em] text-luxury-velvet`}
+      className={`${box} font-serif text-[0.875rem] font-light tracking-[0.06em] text-luxury-velvet`}
     >
       {initialsOf(client.name)}
     </span>
@@ -1576,7 +1600,7 @@ function MarqueeRow({ clients, back = false, reduced }) {
         <div
           key={`${copy}-${client.id}`}
           aria-hidden={copy === 0 ? undefined : true}
-          className="flex w-[18rem] shrink-0 items-center gap-5 px-8 py-6"
+          className="flex w-[14rem] shrink-0 items-center gap-3.5 px-5 py-3"
         >
           {/* The client's logo when one was uploaded, otherwise its initials
               set as type rather than a mark nobody supplied. */}
@@ -1585,8 +1609,8 @@ function MarqueeRow({ clients, back = false, reduced }) {
               fixed for the marquee's arithmetic, and an ellipsis cut the
               caption mid-word. */}
           <span className="min-w-0">
-            <span className={`${T.d4} ${INK} block`}>{client.name}</span>
-            {client.caption && <span className={`${T.meta} ${SOFT} mt-2 block leading-[1.7]`}>{client.caption}</span>}
+            <span className={`font-serif text-[1.0625rem] font-light leading-[1.2] ${INK} block`}>{client.name}</span>
+            {client.caption && <span className={`${T.meta} ${SOFT} mt-1 block text-[9px] leading-[1.6]`}>{client.caption}</span>}
           </span>
         </div>,
       );
@@ -1630,12 +1654,21 @@ function ClientsMarquee() {
   const rows = clients.length >= 6 ? [clients.slice(0, half), clients.slice(half)] : [clients];
 
   return (
-    <section data-snap className="flex min-h-svh flex-col bg-luxury-cream pt-[var(--nav-h)] md:h-svh">
-      {/* Top half: who the work was for. */}
-      <div className="flex flex-col justify-center px-section py-[5svh] md:min-h-0 md:flex-1 md:py-[3svh]">
+    // The last section is at least a screen less the footer's measured height
+    // (--footer-h, kept current by Footer), so when the pager settles here the
+    // footer is in view beneath it and the two read as one closing screen. At
+    // least, not exactly: on a short laptop screen the content may need more,
+    // and the section grows rather than clipping it; the pager then scrolls it
+    // freely, as it does any section taller than the screen.
+    //
+    // Short screens (768px wide and up, 760px tall or less) also set the
+    // closing line beside its button rather than above it, to save a row.
+    <section data-snap className="flex flex-col bg-luxury-cream pt-[var(--nav-h)] md:min-h-[calc(100svh-var(--footer-h))]">
+      {/* Top: who the work was for. */}
+      <div className="flex flex-col justify-center px-section py-[4svh] md:min-h-0 md:flex-1 md:py-[2svh]">
         <h2 className={`${HOME_HEADING} max-w-[24ch]`}>Who we build for.</h2>
 
-        <div className="mt-8 md:mt-[clamp(1rem,3svh,2rem)]">
+        <div className="mt-6 md:mt-[clamp(0.75rem,2svh,1.5rem)]">
           {loading && <Loading label="Loading the client list" />}
           {error && <Failed error={error} />}
           {!loading && !error && clients.length === 0 && (
@@ -1654,11 +1687,12 @@ function ClientsMarquee() {
         </div>
       </div>
 
-      {/* Bottom half: the page has said everything it has to say, so it asks.
+      {/* Bottom: the page has said everything it has to say, so it asks.
           Centred on the page with no rule above it, so it reads as the close
-          rather than another row; centred, it drops the heading's gutter pull. */}
-      <div className="flex flex-col items-center justify-center px-section py-[8svh] text-center md:h-[clamp(9rem,32svh,22rem)] md:justify-start md:pb-[3svh] md:pt-[1svh]">
-        <p className={`${HOME_HEADING_TYPE} max-w-[22ch]`}>Bring us in at the drawing.</p>
+          rather than another row; centred, it drops the heading's gutter pull.
+          A size under the section headings, so it closes rather than opens. */}
+      <div className="flex shrink-0 flex-col items-center justify-center px-section pb-[5svh] pt-[3svh] text-center md:pb-[4svh] md:pt-[1svh] md:[@media(max-height:760px)]:flex-row md:[@media(max-height:760px)]:gap-10 md:[@media(max-height:760px)]:pb-[3svh]">
+        <p className="max-w-[22ch] text-balance font-serif text-[clamp(1.35rem,2.1vw,1.8rem)] font-light leading-[1.15] tracking-[-0.01em]">Bring us in at the drawing.</p>
 
         {/* Opens the enquiry as a Gmail draft in a new tab, already addressed
             and started (lib/contact.js), rather than sending them to a form. */}
@@ -1666,7 +1700,7 @@ function ClientsMarquee() {
           href={ENQUIRY_GMAIL_HREF}
           target="_blank"
           rel="noopener noreferrer"
-          className={`${T.nav} ${BTN_OUTLINE} mt-10 md:mt-[clamp(1.25rem,4svh,2.5rem)]`}
+          className={`${T.nav} ${BTN_OUTLINE} mt-5 md:mt-[clamp(0.75rem,2.5svh,1.5rem)] md:[@media(max-height:760px)]:mt-0`}
         >
           Make an enquiry
           <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
@@ -1676,9 +1710,10 @@ function ClientsMarquee() {
   );
 }
 
-/* Beneath the hero, sections alternate cream and creamSoft, starting with the
-   cream the hero dissolves into: services, work, gallery, skills, about,
-   clients. */
+/* Beneath the hero, sections alternate creamSoft and cream, starting with the
+   creamSoft the hero dissolves into: work, services, gallery, its dock,
+   skills, about, clients. The clients section and the footer share the last
+   screen. */
 function HomeView({ go, services, servicesLoading, servicesError }) {
   const { data, error, loading } = useApi('/projects?limit=24');
   const projects = data?.items ?? [];
@@ -1711,8 +1746,8 @@ function HomeView({ go, services, servicesLoading, servicesError }) {
   return (
     <div className="animate-rise">
       <Carousel projects={hero} loading={loading} onOpen={(slug) => go('/projects/' + slug)} onNavigate={go} />
-      <ServicesSection services={services} loading={servicesLoading} error={servicesError} />
       <ShowcaseSection projects={featured} loading={loading} error={error} />
+      <ServicesSection services={services} loading={servicesLoading} error={servicesError} />
       <GallerySection projects={projects} loading={loading} />
       <GalleryDock projects={projects} loading={loading} />
       <SkillsSection published={published} />
@@ -2916,8 +2951,9 @@ const PILL_LABEL_BARE =
   'font-sans text-[11px] font-semibold uppercase tracking-[0.18em] whitespace-nowrap [text-shadow:0_0_14px_rgba(255,253,248,0.95),0_0_5px_rgba(255,253,248,0.9),0_1px_0_rgba(255,253,248,0.95)]';
 
 /**
- * The main navigation bar: the practice's logo on the left, the pill on the
- * right. Fixed, with a light frosted cream ground at the top of the page, so
+ * The main navigation bar: the practice's logo on the left, the links in the
+ * middle (BarNav), and Contact as a button on the right. Fixed, with a frosted travertine ground (a shade under the cream and
+ * creamSoft sections, so it still reads over them) at the top of the page, so
  * the home hero still reads through it but the logo keeps a surface to sit on
  * whatever the photograph is doing; once the page has moved the ground
  * thickens. It has no bottom edge: a mask fades the ground (and its blur)
@@ -2927,81 +2963,141 @@ const PILL_LABEL_BARE =
  *
  * The logo is the inline mark plus the name set in type, not the supplied
  * PNG: that file's "enterprise" is cream, drawn for a dark ground, and would
- * vanish on this one. The name drops to "Bhanu" on a phone, where the
- * collapsed pill leaves it a little over a hundred pixels.
+ * vanish on this one. The full name shows at every width; on a
+ * phone it is set a size smaller and a little tighter so it clears the
+ * hamburger down to a 320px screen.
  *
- * The bar's ground is pointer-events-none, and only the logo and the pill
- * take the pointer, so the strip between them never blocks the page.
+ * Over the home hero (`[data-hero]`) there is no ground at all: the carousel
+ * runs clear to the top edge, and the ground fades in once the hero's bottom
+ * has passed under the bar. Pages without a hero keep it from the start.
+ * With no ground, the type takes its ink from the slide under it (BAR_INK):
+ * cream over a photograph or the velvet plate, velvet over the light plates.
+ *
+ * The bar's ground is pointer-events-none, and only the logo, the links and
+ * the button take the pointer, so the strip between them never blocks the page.
  */
 function SiteHeader({ pathname, services }) {
   const [scrolled, setScrolled] = useState(false);
+  const [overHero, setOverHero] = useState(pathname === '/');
+  // The hero says on `data-hero-ink` whether its current slide wants light
+  // type over it. It changes with every slide, not with the scroll, so an
+  // observer picks it up as well as the scroll handler.
+  const [heroInk, setHeroInk] = useState('dark');
+  const barRef = useRef(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    const sync = () => {
+      setScrolled(window.scrollY > 24);
+      const hero = document.querySelector('[data-hero]');
+      const barBottom = barRef.current ? barRef.current.getBoundingClientRect().bottom : 0;
+      setOverHero(Boolean(hero) && hero.getBoundingClientRect().bottom > barBottom);
+      setHeroInk(hero?.getAttribute('data-hero-ink') === 'light' ? 'light' : 'dark');
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-hero-ink'] });
+    window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
+    };
+  }, [pathname]);
+
+  const ink = overHero && heroInk === 'light' ? BAR_INK.photo : BAR_INK.page;
 
   return (
     <header data-nav="bar" className="pointer-events-none fixed inset-x-0 top-0 z-40">
       <span
         aria-hidden="true"
-        className={`absolute inset-x-0 top-0 h-[calc(var(--nav-h)+36px)] transition-[background-color,backdrop-filter] duration-500 ease-out [mask-image:linear-gradient(to_bottom,#000_0,#000_calc(100%-80px),rgba(0,0,0,0.92)_calc(100%-64px),rgba(0,0,0,0.74)_calc(100%-48px),rgba(0,0,0,0.5)_calc(100%-33px),rgba(0,0,0,0.26)_calc(100%-19px),rgba(0,0,0,0.08)_calc(100%-7px),transparent_100%)] ${
-          scrolled
-            ? 'bg-luxury-cream/90 backdrop-blur-md [@media(prefers-reduced-transparency:reduce)]:bg-luxury-cream'
-            : 'bg-luxury-cream/60 backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:bg-luxury-cream'
+        className={`absolute inset-x-0 top-0 h-[calc(var(--nav-h)+36px)] transition-[opacity,background-color,backdrop-filter] duration-500 ease-out [mask-image:linear-gradient(to_bottom,#000_0,#000_calc(100%-80px),rgba(0,0,0,0.92)_calc(100%-64px),rgba(0,0,0,0.74)_calc(100%-48px),rgba(0,0,0,0.5)_calc(100%-33px),rgba(0,0,0,0.26)_calc(100%-19px),rgba(0,0,0,0.08)_calc(100%-7px),transparent_100%)] ${
+          overHero
+            ? 'opacity-0'
+            : scrolled
+            ? 'bg-luxury-travertine/95 backdrop-blur-md [@media(prefers-reduced-transparency:reduce)]:bg-luxury-travertine'
+            : 'bg-luxury-travertine/75 backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:bg-luxury-travertine'
         }`}
       />
 
-      <div className="relative mt-2.5 flex h-11 items-center px-section sm:mt-3">
+      <div ref={barRef} className="relative mt-2.5 grid h-11 grid-cols-[1fr_auto] items-center gap-2 px-section sm:mt-3 lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
         <Link
           to="/"
           aria-label="Bhanu Enterprise, home"
-          className="pointer-events-auto flex items-center gap-3 py-1 text-luxury-velvet"
+          className="pointer-events-auto flex items-center gap-3 justify-self-start py-1"
         >
-          <LogoMark className="h-[30px] w-[36px] shrink-0 text-brand [filter:drop-shadow(0_0_3px_rgba(255,253,248,1))_drop-shadow(0_0_12px_rgba(255,253,248,0.95))]" />
-          <span aria-hidden="true" className={`${PILL_LABEL_BARE} text-[15px] tracking-[0.2em]`}>
-            Bhanu<span className="hidden font-normal text-luxury-velvet/70 sm:inline"> Enterprise</span>
+          <LogoMark className={`h-[30px] w-[36px] shrink-0 text-brand ${ink.mark}`} />
+          <span aria-hidden="true" className={`${BAR_TYPE} ${ink.halo} ${ink.strong} text-[14px] tracking-[0.16em] transition-colors duration-500 sm:text-[15px] sm:tracking-[0.2em]`}>
+            Bhanu<span className={`font-normal ${ink.soft}`}> Enterprise</span>
           </span>
         </Link>
+
+        <BarNav pathname={pathname} services={services} ink={ink} />
+
+        <NavLink to="/contact" data-nav="contact" className={`${NAV_BTN} pointer-events-auto hidden justify-self-end lg:inline-flex`}>
+          Contact
+        </NavLink>
       </div>
 
-      <PillNav pathname={pathname} services={services} />
+      {/* The floating pill, retired for the centred bar. Restore it by
+          uncommenting PillNav below, dropping BarNav and the Contact button
+          above, and putting the bar back to a plain flex row.
+      <PillNav pathname={pathname} services={services} /> */}
     </header>
   );
 }
 
+/* The bar's type stands on the page with no ground behind it while it is over
+   the hero, so it comes in two inks. `page` is velvet with a cream halo, for
+   the cream sections and the travertine ground. `photo` is cream with a soft
+   velvet halo, for a photograph or the velvet plate. The Contact button keeps
+   its own material either way and needs neither. */
+const BAR_TYPE = 'font-sans text-[11px] font-semibold uppercase tracking-[0.18em] whitespace-nowrap';
+const BAR_INK = {
+  page: {
+    halo: '[text-shadow:0_0_14px_rgba(255,253,248,0.95),0_0_5px_rgba(255,253,248,0.9),0_1px_0_rgba(255,253,248,0.95)]',
+    strong: 'text-luxury-velvet',
+    soft: 'text-luxury-velvet/70',
+    link: 'text-luxury-velvet/60 hover:text-luxury-velvet focus-visible:text-luxury-velvet aria-[current=page]:text-luxury-velvet',
+    mark: '[filter:drop-shadow(0_0_3px_rgba(255,253,248,1))_drop-shadow(0_0_12px_rgba(255,253,248,0.95))]',
+  },
+  photo: {
+    halo: '[text-shadow:0_0_14px_rgba(28,26,23,0.55),0_0_4px_rgba(28,26,23,0.45),0_1px_1px_rgba(28,26,23,0.5)]',
+    strong: 'text-luxury-cream',
+    soft: 'text-luxury-cream/80',
+    link: 'text-luxury-cream/75 hover:text-luxury-cream focus-visible:text-luxury-cream aria-[current=page]:text-luxury-cream',
+    mark: '[filter:drop-shadow(0_0_6px_rgba(28,26,23,0.45))]',
+  },
+};
+
+// The Contact button's label inside the pill material. Below lg there is no
+// button: Contact is the last row of the hamburger's list instead, so the
+// display is set where it is used rather than here.
+const NAV_BTN =
+  'btn-pill h-10 items-center px-5 font-sans text-[11px] font-medium uppercase tracking-[0.18em] whitespace-nowrap aria-[current=page]:border-luxury-velvet/30';
+
+// Contact has the button at the right of the bar, so the centre leaves it out.
+const BAR_NAV = PILL_NAV.filter((v) => v.to !== '/contact');
+
 /**
- * The navigation pill. It sits at the right of the header bar: collapsed it
- * is the page's name and nothing else, the lozenge itself having
- * gone, and it materialises into the full set of links on hover, on keyboard
- * focus, or on a tap.
- *
- * Adapted from a chrome-and-black-shadow original into this palette. The
- * gradient runs cream into travertine, the speculars are warm rather than
- * white, and the drop shadow is tinted velvet. The expansion is a CSS width
- * transition on a slight overshoot curve rather than a spring library, so the
- * site keeps Lenis as its only motion dependency.
- *
- * The links stay in the DOM while it is collapsed, merely transparent, so the
- * first Tab lands on one and opens the pill through the focus handler. Touch
- * screens cannot hover, so a tap opens it and a tap anywhere else closes it.
+ * The navigation in the middle of the header bar. On a wide screen it is the
+ * links in a row; Portfolio and Expertise open the same card menus the pill
+ * carried, on hover or on focus, centred under the bar. Below lg the row would
+ * crowd the logo and the Contact button, so it folds into a hamburger at the
+ * far right that drops the links as a card, with Contact as the last row in
+ * the same style (the button itself is hidden below lg).
  */
-function PillNav({ pathname, services }) {
-  const [open, setOpen] = useState(false);
-  // Which parent's menu is showing. One at a time, and only while the pill
-  // itself is open.
+function BarNav({ pathname, services, ink }) {
+  // Which parent's card menu is showing on a wide screen, and whether the
+  // phone's list is down.
   const [menu, setMenu] = useState(null);
+  const [open, setOpen] = useState(false);
   const [params] = useSearchParams();
   const navRef = useRef(null);
   const closeTimer = useRef(null);
 
-  // One request for the whole session: the pill is mounted once, outside the
-  // view that remounts on navigation. It gives each discipline card the cover
-  // of a real project and a count of the work behind it; the stock stand-ins
-  // cover the moment before it arrives, and any discipline without a
-  // photograph of its own.
+  // One request for the session, as the pill made: a cover and a count for
+  // each discipline card.
   const { data: projectData } = useApi('/projects?limit=60');
   const byDiscipline = useMemo(() => {
     const out = {};
@@ -3014,11 +3110,8 @@ function PillNav({ pathname, services }) {
     return out;
   }, [projectData]);
 
-  // The Expertise menu is whatever the dashboard publishes, numbered by
-  // position. Without any bays the item keeps its link and drops the menu,
-  // rather than opening an empty panel.
   const items = useMemo(
-    () => PILL_NAV.map((v) => (v.to !== '/expertise' ? v : {
+    () => BAR_NAV.map((v) => (v.to !== '/expertise' ? v : {
       ...v,
       children: services.length
         ? services.map((s, i) => ({
@@ -3033,11 +3126,6 @@ function PillNav({ pathname, services }) {
   );
 
   const discipline = params.get('discipline');
-  const isCurrent = (to) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`));
-  const active = items.find((v) => isCurrent(v.to)) ?? items[0];
-  // On the portfolio a chosen discipline answers "where am I" more precisely
-  // than the section's own name does.
-  const activeLabel = pathname === '/projects' && discipline ? discipline : active.label;
   const openMenu = items.find((v) => v.to === menu && v.children?.length);
 
   const cancelClose = useCallback(() => {
@@ -3045,22 +3133,16 @@ function PillNav({ pathname, services }) {
     closeTimer.current = null;
   }, []);
 
-  const closeAll = useCallback(() => { setOpen(false); setMenu(null); }, []);
+  const closeAll = useCallback(() => { setMenu(null); setOpen(false); }, []);
 
-  const openNow = () => { cancelClose(); setOpen(true); };
-  // A grace period, so the pointer can cross the pill's edge on its way to an
-  // item, or down into the menu, without the whole thing shutting underneath.
+  // A grace period, so the pointer can cross the gap down into the cards.
   const closeSoon = () => { cancelClose(); closeTimer.current = setTimeout(closeAll, 450); };
 
   useEffect(() => cancelClose, [cancelClose]);
-
-  // Arriving at the page it points at should leave it closed.
   useEffect(() => { closeAll(); }, [pathname, closeAll]);
 
-  // Touch has no pointer to move away, so a tap elsewhere closes it. Escape
-  // does the same for the keyboard.
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open && !menu) return undefined;
     const onPointerDown = (e) => { if (!navRef.current?.contains(e.target)) closeAll(); };
     const onKeyDown = (e) => { if (e.key === 'Escape') closeAll(); };
     document.addEventListener('pointerdown', onPointerDown);
@@ -3069,179 +3151,401 @@ function PillNav({ pathname, services }) {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, closeAll]);
+  }, [open, menu, closeAll]);
 
   return (
-    <div className="pointer-events-none absolute right-section top-2.5 z-10 flex justify-end sm:top-3">
-      {/* The menu sits inside the nav but outside the pill: the pill clips its
-          own contents while it grows, which would cut a dropdown off. The gap
-          between them is inside the nav's box, so crossing it keeps the hover. */}
-      <nav
-        ref={navRef}
-        data-nav="pill"
-        aria-label="Primary"
-        onMouseEnter={openNow}
-        onMouseLeave={closeSoon}
-        onFocusCapture={openNow}
-        onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) closeAll(); }}
-        onClick={() => { if (!open) setOpen(true); }}
-        className="pointer-events-auto flex flex-col items-end"
+    <nav
+      ref={navRef}
+      data-nav="links"
+      aria-label="Primary"
+      onMouseEnter={cancelClose}
+      onMouseLeave={closeSoon}
+      onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) closeAll(); }}
+      // Below lg the nav is only the hamburger, at the far right; from lg it
+      // is the row in the middle column.
+      className="pointer-events-auto relative order-last flex justify-center lg:order-none"
+    >
+      <ul className="hidden items-center lg:flex">
+        {items.map((v) => (
+          <li key={v.to} onMouseEnter={() => { cancelClose(); setMenu(v.children ? v.to : null); }}>
+            <NavLink
+              to={v.to}
+              end={v.to === '/'}
+              onClick={closeAll}
+              onFocus={() => setMenu(v.children ? v.to : null)}
+              className={`${BAR_TYPE} ${ink.halo} ${ink.link} block px-3.5 py-2 transition-colors duration-300`}
+            >
+              {v.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="bar-nav-list"
+        aria-label="Menu"
+        onClick={() => setOpen((o) => !o)}
+        className={`grid h-11 w-11 place-items-center transition-colors duration-300 lg:hidden ${ink.strong} ${ink.mark}`}
       >
-        <div
-          className={`relative isolate min-h-11 overflow-hidden border transition-[width,max-height,border-radius,box-shadow,border-color,backdrop-filter] duration-[550ms] ease-[cubic-bezier(0.34,1.3,0.64,1)] ${
-            open
-              ? 'w-[min(86vw,320px)] max-h-96 rounded-[28px] backdrop-blur-md border-luxury-linen/70 shadow-[0_2px_4px_rgba(28,26,23,0.05),0_10px_22px_rgba(28,26,23,0.09),0_22px_44px_rgba(28,26,23,0.07)] sm:w-[min(84vw,548px)] sm:max-h-11 sm:rounded-full'
-              : 'w-36 sm:w-[200px] max-h-11 rounded-full border-luxury-linen/25 shadow-none backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:border-luxury-linen/45 [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-md'
+        {/* Three bars that fold into a cross while the list is down. Drawn in
+            spans on currentColor, so they take the bar's ink and its halo
+            (a drop-shadow, since text-shadow does not reach a box). */}
+        <span aria-hidden="true" className="relative block h-3 w-5">
+          <span className={`absolute left-0 top-0 h-[1.5px] w-full bg-current transition-transform duration-300 ease-out ${open ? 'translate-y-[5.25px] rotate-45' : ''}`} />
+          <span className={`absolute left-0 top-[5.25px] h-[1.5px] w-full bg-current transition-opacity duration-200 ${open ? 'opacity-0' : ''}`} />
+          <span className={`absolute bottom-0 left-0 h-[1.5px] w-full bg-current transition-transform duration-300 ease-out ${open ? '-translate-y-[5.25px] -rotate-45' : ''}`} />
+        </span>
+      </button>
+
+      {open && (
+        <ul
+          id="bar-nav-list"
+          className="absolute right-0 top-full mt-3 grid w-[min(86vw,320px)] animate-label-in gap-1 rounded-[20px] border border-luxury-linen/70 bg-[linear-gradient(135deg,#FDFBF7_0%,#F6F1E7_55%,#EDE5D4_100%)] p-2 shadow-[0_10px_24px_rgba(28,26,23,0.10),0_20px_40px_rgba(28,26,23,0.07)] lg:hidden"
+        >
+          {[...items, { to: '/contact', label: 'Contact' }].map((v, i) => (
+            <li key={v.to} style={{ '--i': i }} className="animate-pill-item [animation-delay:calc(var(--i)_*_55ms)]">
+              <NavLink
+                to={v.to}
+                end={v.to === '/'}
+                onClick={closeAll}
+                className={`${PILL_LABEL} block rounded-[14px] px-4 py-3 text-luxury-velvet/55 transition-colors duration-200 hover:bg-luxury-cream hover:text-luxury-velvet focus-visible:text-luxury-velvet aria-[current=page]:text-luxury-velvet`}
+              >
+                {v.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {openMenu && (
+        <ul
+          data-lenis-prevent=""
+          className={`absolute left-1/2 top-full mt-3 hidden -translate-x-1/2 animate-label-in gap-3 rounded-[26px] border border-luxury-linen/70 bg-[linear-gradient(135deg,#FDFBF7_0%,#F6F1E7_55%,#EDE5D4_100%)] p-3 shadow-[0_10px_24px_rgba(28,26,23,0.10),0_20px_40px_rgba(28,26,23,0.07)] lg:grid ${
+            openMenu.children.length >= 4 ? 'w-[min(84vw,900px)] grid-cols-4' : 'w-[min(84vw,720px)] grid-cols-3'
           }`}
         >
-          {/* Material: the cream ground, a lit top edge, one warm specular that
-              stretches as the pill opens, and the ground falling away beneath.
-              All of it inert, and all of it on one opacity: at rest it is
-              down to a third, so the page reads straight through the pill and
-              only a faint ground and a light frost mark where it is, and it
-              fills in as the pill opens. The border and the blur move with it,
-              so the object thickens as one thing rather than in pieces. A
-              reader who has asked for reduced transparency keeps the solid
-              pill throughout. */}
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-[550ms] ease-out [@media(prefers-reduced-transparency:reduce)]:opacity-100 ${
-              open ? 'opacity-100' : 'opacity-30'
-            }`}
-          >
-            <span className="absolute inset-0 rounded-[inherit] bg-[linear-gradient(135deg,#FDFBF7_0%,#F8F3EA_28%,#F1EADB_55%,#EAE2D0_80%,#E6DEC9_100%)]" />
-            <span className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,253,248,0.9)_12%,rgba(255,253,248,1)_50%,rgba(255,253,248,0.9)_88%,transparent)]" />
-            <span className="absolute inset-x-0 top-0 h-[55%] rounded-[inherit] bg-[linear-gradient(180deg,rgba(255,253,248,0.55)_0%,rgba(255,253,248,0.18)_45%,transparent_100%)]" />
-            <span className="absolute inset-0 rounded-[inherit] bg-[linear-gradient(135deg,rgba(255,253,248,0.45)_0%,rgba(255,253,248,0.10)_38%,transparent_66%)]" />
-            <span
-              className={`absolute top-[15%] h-3.5 -rotate-12 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,253,248,0.8)_0%,rgba(255,253,248,0.3)_45%,transparent_72%)] blur-[4px] transition-all duration-500 ${open ? 'left-[16%] w-32' : 'left-[14%] w-14'}`}
-            />
-            <span className="absolute inset-x-0 bottom-0 h-1/2 rounded-[inherit] bg-[linear-gradient(0deg,rgba(28,26,23,0.10)_0%,rgba(28,26,23,0.04)_35%,transparent_100%)]" />
-            <span className="absolute inset-0 rounded-[inherit] shadow-[inset_0_1px_0_rgba(255,253,248,0.95),inset_0_-2px_6px_rgba(28,26,23,0.07),inset_0_0_0_1px_rgba(28,26,23,0.04)]" />
-          </span>
+          {openMenu.children.map((c, i) => {
+            const found = c.discipline ? byDiscipline[c.discipline] : null;
+            const image = thumb(found?.image || c.image);
+            const meta = c.meta ?? (found?.count ? `${found.count} ${found.count === 1 ? 'project' : 'projects'}` : null);
 
-          {/* Collapsed: the page you are on, swapped through a blur when the
-              route changes. Decorative, because the links below carry the
-              accessible navigation whether or not they are visible. */}
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-x-0 top-0 grid h-11 place-items-center transition-opacity duration-300 ${open ? 'opacity-0' : 'opacity-100'}`}
-          >
-            <span key={activeLabel} className={`${PILL_LABEL_BARE} animate-label-in text-luxury-velvet`}>{activeLabel}</span>
-          </span>
-
-          <ul
-            // The items are centred as a group rather than distributed: spacing
-            // them apart pushes all the leftover width between them, which is
-            // what opened gaps once there were five of them rather than six.
-            // (Naming the other utility here would be enough for Tailwind's
-            // scanner to emit it, comment or not.)
-            // pt-14 on a phone: the open card keeps its first fourteen as a
-            // header line, where the collapsed label was.
-            className={`relative z-10 flex flex-col gap-1 p-2 pt-11 transition-opacity duration-300 sm:h-11 sm:flex-row sm:items-center sm:justify-center sm:gap-0 sm:p-0 sm:px-2 ${
-              open ? 'opacity-100' : 'pointer-events-none opacity-0'
-            }`}
-          >
-            {items.map((v, i) => (
-              <li
-                key={v.to}
-                style={{ '--i': i }}
-                onMouseEnter={() => setMenu(v.children ? v.to : null)}
-                className={`flex items-center justify-between sm:justify-center ${
-                  open ? 'animate-pill-item [animation-delay:calc(var(--i)_*_55ms)]' : ''
-                }`}
-              >
-                <NavLink
-                  to={v.to}
-                  end={v.to === '/'}
+            return (
+              <li key={c.to} style={{ '--i': i }} className="animate-pill-item [animation-delay:calc(var(--i)_*_45ms)]">
+                <Link
+                  to={c.to}
                   onClick={closeAll}
-                  onFocus={() => setMenu(v.children ? v.to : null)}
-                  className={`${PILL_LABEL} block rounded-full px-3.5 py-3 text-center text-luxury-velvet/55 transition-colors duration-200 hover:text-luxury-velvet focus-visible:text-luxury-velvet aria-[current=page]:text-luxury-velvet sm:py-2`}
+                  aria-current={c.discipline && c.discipline === discipline && pathname === '/projects' ? 'page' : undefined}
+                  className="group block rounded-[20px] border border-luxury-linen/50 bg-luxury-cream/60 p-2 transition-colors duration-200 hover:border-luxury-linen hover:bg-luxury-cream focus-visible:bg-luxury-cream aria-[current=page]:border-luxury-velvet/30 aria-[current=page]:bg-luxury-cream"
                 >
-                  {v.label}
-                </NavLink>
+                  <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] bg-luxury-creamSoft">
+                    {image && (
+                      <img
+                        src={image}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-[900ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-105"
+                      />
+                    )}
+                  </span>
 
-                {/* Only where there is no hover to open the menu with. On a
-                    pointer device the parent opens it on hover or on focus. */}
-                {v.children && (
-                  <button
-                    type="button"
-                    aria-expanded={menu === v.to}
-                    aria-label={`${v.label} menu`}
-                    onClick={(e) => { e.stopPropagation(); setMenu(menu === v.to ? null : v.to); }}
-                    className="grid h-9 w-8 shrink-0 place-items-center text-luxury-velvet/55 transition-colors duration-200 hover:text-luxury-velvet sm:hidden"
-                  >
-                    <ChevronDown
-                      size={13}
-                      strokeWidth={STROKE}
-                      aria-hidden="true"
-                      className={`transition-transform duration-300 ${menu === v.to ? 'rotate-180' : ''}`}
-                    />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* One panel, reused. On a pointer device it is a wide dropdown holding
-            every card in a single row, sized to how many there are. On a phone,
-            where that row would leave four thumbnails 70px wide, the cards
-            stack as rows with a thumbnail and the panel scrolls if it must. */}
-        {open && openMenu && (
-          <ul
-            data-lenis-prevent=""
-            className={`mt-2 grid max-h-[46vh] w-[min(86vw,320px)] animate-label-in grid-cols-1 gap-1.5 overflow-y-auto rounded-[20px] border border-luxury-linen/70 bg-[linear-gradient(135deg,#FDFBF7_0%,#F6F1E7_55%,#EDE5D4_100%)] p-2 shadow-[0_10px_24px_rgba(28,26,23,0.10),0_20px_40px_rgba(28,26,23,0.07)] sm:max-h-none sm:gap-3 sm:overflow-visible sm:rounded-[26px] sm:p-3 ${
-              openMenu.children.length >= 4
-                ? 'sm:w-[min(84vw,900px)] sm:grid-cols-4'
-                : 'sm:w-[min(84vw,720px)] sm:grid-cols-3'
-            }`}
-          >
-            {openMenu.children.map((c, i) => {
-              const found = c.discipline ? byDiscipline[c.discipline] : null;
-              const image = thumb(found?.image || c.image);
-              const meta = c.meta ?? (found?.count ? `${found.count} ${found.count === 1 ? 'project' : 'projects'}` : null);
-
-              return (
-                <li key={c.to} style={{ '--i': i }} className="animate-pill-item [animation-delay:calc(var(--i)_*_45ms)]">
-                  <Link
-                    to={c.to}
-                    onClick={closeAll}
-                    aria-current={c.discipline && c.discipline === discipline && pathname === '/projects' ? 'page' : undefined}
-                    className="group flex items-center gap-3 rounded-[16px] border border-luxury-linen/50 bg-luxury-cream/60 p-1.5 transition-colors duration-200 hover:border-luxury-linen hover:bg-luxury-cream focus-visible:bg-luxury-cream aria-[current=page]:border-luxury-velvet/30 aria-[current=page]:bg-luxury-cream sm:block sm:rounded-[20px] sm:p-2"
-                  >
-                    <span className="relative block aspect-[4/3] w-16 shrink-0 overflow-hidden rounded-[11px] bg-luxury-creamSoft sm:w-full sm:rounded-[14px]">
-                      {image && (
-                        <img
-                          src={image}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-[900ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-105"
-                        />
-                      )}
+                  <span className="mt-3 block min-w-0 px-1.5 pb-1">
+                    <span className={`${PILL_CARD_LABEL} block text-[11px] text-luxury-velvet/80 transition-colors duration-200 group-hover:text-luxury-velvet group-aria-[current=page]:text-luxury-velvet`}>
+                      {c.label}
                     </span>
-
-                    <span className="block min-w-0 px-1 pb-0.5 sm:mt-3 sm:px-1.5 sm:pb-1">
-                      <span className={`${PILL_CARD_LABEL} block text-luxury-velvet/80 transition-colors duration-200 group-hover:text-luxury-velvet group-aria-[current=page]:text-luxury-velvet sm:text-[11px]`}>
-                        {c.label}
+                    {meta && (
+                      <span className="mt-1.5 block font-sans text-[10px] uppercase tracking-[0.2em] text-luxury-velvet/45">
+                        {meta}
                       </span>
-                      {meta && (
-                        <span className="mt-1 block font-sans text-[9px] uppercase tracking-[0.2em] text-luxury-velvet/45 sm:mt-1.5 sm:text-[10px]">
-                          {meta}
-                        </span>
-                      )}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </nav>
-    </div>
+                    )}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </nav>
   );
 }
+
+// RETIRED: the floating navigation pill, kept for a return. Uncomment this
+// whole block (strip the leading "// " from each line), then restore the
+// <PillNav /> call in SiteHeader. PILL_NAV, PILL_LABEL, PILL_CARD_LABEL and
+// PILL_LABEL_BARE are still defined, so nothing else needs bringing back.
+//
+// /**
+//  * The navigation pill. It sits at the right of the header bar: collapsed it
+//  * is the page's name and nothing else, the lozenge itself having
+//  * gone, and it materialises into the full set of links on hover, on keyboard
+//  * focus, or on a tap.
+//  *
+//  * Adapted from a chrome-and-black-shadow original into this palette. The
+//  * gradient runs cream into travertine, the speculars are warm rather than
+//  * white, and the drop shadow is tinted velvet. The expansion is a CSS width
+//  * transition on a slight overshoot curve rather than a spring library, so the
+//  * site keeps Lenis as its only motion dependency.
+//  *
+//  * The links stay in the DOM while it is collapsed, merely transparent, so the
+//  * first Tab lands on one and opens the pill through the focus handler. Touch
+//  * screens cannot hover, so a tap opens it and a tap anywhere else closes it.
+//  */
+// function PillNav({ pathname, services }) {
+//   const [open, setOpen] = useState(false);
+//   // Which parent's menu is showing. One at a time, and only while the pill
+//   // itself is open.
+//   const [menu, setMenu] = useState(null);
+//   const [params] = useSearchParams();
+//   const navRef = useRef(null);
+//   const closeTimer = useRef(null);
+//
+//   // One request for the whole session: the pill is mounted once, outside the
+//   // view that remounts on navigation. It gives each discipline card the cover
+//   // of a real project and a count of the work behind it; the stock stand-ins
+//   // cover the moment before it arrives, and any discipline without a
+//   // photograph of its own.
+//   const { data: projectData } = useApi('/projects?limit=60');
+//   const byDiscipline = useMemo(() => {
+//     const out = {};
+//     for (const p of projectData?.items ?? []) {
+//       if (!p.discipline) continue;
+//       const entry = out[p.discipline] ?? (out[p.discipline] = { count: 0, image: '' });
+//       entry.count += 1;
+//       if (!entry.image && p.coverImage) entry.image = p.coverImage;
+//     }
+//     return out;
+//   }, [projectData]);
+//
+//   // The Expertise menu is whatever the dashboard publishes, numbered by
+//   // position. Without any bays the item keeps its link and drops the menu,
+//   // rather than opening an empty panel.
+//   const items = useMemo(
+//     () => PILL_NAV.map((v) => (v.to !== '/expertise' ? v : {
+//       ...v,
+//       children: services.length
+//         ? services.map((s, i) => ({
+//           to: `/expertise#bay-${bayNumber(i)}`,
+//           label: tx(s.title),
+//           meta: `Bay ${bayNumber(i)}`,
+//           image: s.image || STOCK.bays[bayNumber(i)],
+//         }))
+//         : undefined,
+//     })),
+//     [services],
+//   );
+//
+//   const discipline = params.get('discipline');
+//   const isCurrent = (to) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`));
+//   const active = items.find((v) => isCurrent(v.to)) ?? items[0];
+//   // On the portfolio a chosen discipline answers "where am I" more precisely
+//   // than the section's own name does.
+//   const activeLabel = pathname === '/projects' && discipline ? discipline : active.label;
+//   const openMenu = items.find((v) => v.to === menu && v.children?.length);
+//
+//   const cancelClose = useCallback(() => {
+//     if (closeTimer.current) clearTimeout(closeTimer.current);
+//     closeTimer.current = null;
+//   }, []);
+//
+//   const closeAll = useCallback(() => { setOpen(false); setMenu(null); }, []);
+//
+//   const openNow = () => { cancelClose(); setOpen(true); };
+//   // A grace period, so the pointer can cross the pill's edge on its way to an
+//   // item, or down into the menu, without the whole thing shutting underneath.
+//   const closeSoon = () => { cancelClose(); closeTimer.current = setTimeout(closeAll, 450); };
+//
+//   useEffect(() => cancelClose, [cancelClose]);
+//
+//   // Arriving at the page it points at should leave it closed.
+//   useEffect(() => { closeAll(); }, [pathname, closeAll]);
+//
+//   // Touch has no pointer to move away, so a tap elsewhere closes it. Escape
+//   // does the same for the keyboard.
+//   useEffect(() => {
+//     if (!open) return undefined;
+//     const onPointerDown = (e) => { if (!navRef.current?.contains(e.target)) closeAll(); };
+//     const onKeyDown = (e) => { if (e.key === 'Escape') closeAll(); };
+//     document.addEventListener('pointerdown', onPointerDown);
+//     document.addEventListener('keydown', onKeyDown);
+//     return () => {
+//       document.removeEventListener('pointerdown', onPointerDown);
+//       document.removeEventListener('keydown', onKeyDown);
+//     };
+//   }, [open, closeAll]);
+//
+//   return (
+//     <div className="pointer-events-none absolute right-section top-2.5 z-10 flex justify-end sm:top-3">
+//       {/* The menu sits inside the nav but outside the pill: the pill clips its
+//           own contents while it grows, which would cut a dropdown off. The gap
+//           between them is inside the nav's box, so crossing it keeps the hover. */}
+//       <nav
+//         ref={navRef}
+//         data-nav="pill"
+//         aria-label="Primary"
+//         onMouseEnter={openNow}
+//         onMouseLeave={closeSoon}
+//         onFocusCapture={openNow}
+//         onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) closeAll(); }}
+//         onClick={() => { if (!open) setOpen(true); }}
+//         className="pointer-events-auto flex flex-col items-end"
+//       >
+//         <div
+//           className={`relative isolate min-h-11 overflow-hidden border transition-[width,max-height,border-radius,box-shadow,border-color,backdrop-filter] duration-[550ms] ease-[cubic-bezier(0.34,1.3,0.64,1)] ${
+//             open
+//               ? 'w-[min(86vw,320px)] max-h-96 rounded-[28px] backdrop-blur-md border-luxury-linen/70 shadow-[0_2px_4px_rgba(28,26,23,0.05),0_10px_22px_rgba(28,26,23,0.09),0_22px_44px_rgba(28,26,23,0.07)] sm:w-[min(84vw,548px)] sm:max-h-11 sm:rounded-full'
+//               : 'w-36 sm:w-[200px] max-h-11 rounded-full border-luxury-linen/25 shadow-none backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:border-luxury-linen/45 [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-md'
+//           }`}
+//         >
+//           {/* Material: the cream ground, a lit top edge, one warm specular that
+//               stretches as the pill opens, and the ground falling away beneath.
+//               All of it inert, and all of it on one opacity: at rest it is
+//               down to a third, so the page reads straight through the pill and
+//               only a faint ground and a light frost mark where it is, and it
+//               fills in as the pill opens. The border and the blur move with it,
+//               so the object thickens as one thing rather than in pieces. A
+//               reader who has asked for reduced transparency keeps the solid
+//               pill throughout. */}
+//           <span
+//             aria-hidden="true"
+//             className={`pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-[550ms] ease-out [@media(prefers-reduced-transparency:reduce)]:opacity-100 ${
+//               open ? 'opacity-100' : 'opacity-30'
+//             }`}
+//           >
+//             <span className="absolute inset-0 rounded-[inherit] bg-[linear-gradient(135deg,#FDFBF7_0%,#F8F3EA_28%,#F1EADB_55%,#EAE2D0_80%,#E6DEC9_100%)]" />
+//             <span className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,253,248,0.9)_12%,rgba(255,253,248,1)_50%,rgba(255,253,248,0.9)_88%,transparent)]" />
+//             <span className="absolute inset-x-0 top-0 h-[55%] rounded-[inherit] bg-[linear-gradient(180deg,rgba(255,253,248,0.55)_0%,rgba(255,253,248,0.18)_45%,transparent_100%)]" />
+//             <span className="absolute inset-0 rounded-[inherit] bg-[linear-gradient(135deg,rgba(255,253,248,0.45)_0%,rgba(255,253,248,0.10)_38%,transparent_66%)]" />
+//             <span
+//               className={`absolute top-[15%] h-3.5 -rotate-12 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,253,248,0.8)_0%,rgba(255,253,248,0.3)_45%,transparent_72%)] blur-[4px] transition-all duration-500 ${open ? 'left-[16%] w-32' : 'left-[14%] w-14'}`}
+//             />
+//             <span className="absolute inset-x-0 bottom-0 h-1/2 rounded-[inherit] bg-[linear-gradient(0deg,rgba(28,26,23,0.10)_0%,rgba(28,26,23,0.04)_35%,transparent_100%)]" />
+//             <span className="absolute inset-0 rounded-[inherit] shadow-[inset_0_1px_0_rgba(255,253,248,0.95),inset_0_-2px_6px_rgba(28,26,23,0.07),inset_0_0_0_1px_rgba(28,26,23,0.04)]" />
+//           </span>
+//
+//           {/* Collapsed: the page you are on, swapped through a blur when the
+//               route changes. Decorative, because the links below carry the
+//               accessible navigation whether or not they are visible. */}
+//           <span
+//             aria-hidden="true"
+//             className={`pointer-events-none absolute inset-x-0 top-0 grid h-11 place-items-center transition-opacity duration-300 ${open ? 'opacity-0' : 'opacity-100'}`}
+//           >
+//             <span key={activeLabel} className={`${PILL_LABEL_BARE} animate-label-in text-luxury-velvet`}>{activeLabel}</span>
+//           </span>
+//
+//           <ul
+//             // The items are centred as a group rather than distributed: spacing
+//             // them apart pushes all the leftover width between them, which is
+//             // what opened gaps once there were five of them rather than six.
+//             // (Naming the other utility here would be enough for Tailwind's
+//             // scanner to emit it, comment or not.)
+//             // pt-14 on a phone: the open card keeps its first fourteen as a
+//             // header line, where the collapsed label was.
+//             className={`relative z-10 flex flex-col gap-1 p-2 pt-11 transition-opacity duration-300 sm:h-11 sm:flex-row sm:items-center sm:justify-center sm:gap-0 sm:p-0 sm:px-2 ${
+//               open ? 'opacity-100' : 'pointer-events-none opacity-0'
+//             }`}
+//           >
+//             {items.map((v, i) => (
+//               <li
+//                 key={v.to}
+//                 style={{ '--i': i }}
+//                 onMouseEnter={() => setMenu(v.children ? v.to : null)}
+//                 className={`flex items-center justify-between sm:justify-center ${
+//                   open ? 'animate-pill-item [animation-delay:calc(var(--i)_*_55ms)]' : ''
+//                 }`}
+//               >
+//                 <NavLink
+//                   to={v.to}
+//                   end={v.to === '/'}
+//                   onClick={closeAll}
+//                   onFocus={() => setMenu(v.children ? v.to : null)}
+//                   className={`${PILL_LABEL} block rounded-full px-3.5 py-3 text-center text-luxury-velvet/55 transition-colors duration-200 hover:text-luxury-velvet focus-visible:text-luxury-velvet aria-[current=page]:text-luxury-velvet sm:py-2`}
+//                 >
+//                   {v.label}
+//                 </NavLink>
+//
+//                 {/* Only where there is no hover to open the menu with. On a
+//                     pointer device the parent opens it on hover or on focus. */}
+//                 {v.children && (
+//                   <button
+//                     type="button"
+//                     aria-expanded={menu === v.to}
+//                     aria-label={`${v.label} menu`}
+//                     onClick={(e) => { e.stopPropagation(); setMenu(menu === v.to ? null : v.to); }}
+//                     className="grid h-9 w-8 shrink-0 place-items-center text-luxury-velvet/55 transition-colors duration-200 hover:text-luxury-velvet sm:hidden"
+//                   >
+//                     <ChevronDown
+//                       size={13}
+//                       strokeWidth={STROKE}
+//                       aria-hidden="true"
+//                       className={`transition-transform duration-300 ${menu === v.to ? 'rotate-180' : ''}`}
+//                     />
+//                   </button>
+//                 )}
+//               </li>
+//             ))}
+//           </ul>
+//         </div>
+//
+//         {/* One panel, reused. On a pointer device it is a wide dropdown holding
+//             every card in a single row, sized to how many there are. On a phone,
+//             where that row would leave four thumbnails 70px wide, the cards
+//             stack as rows with a thumbnail and the panel scrolls if it must. */}
+//         {open && openMenu && (
+//           <ul
+//             data-lenis-prevent=""
+//             className={`mt-2 grid max-h-[46vh] w-[min(86vw,320px)] animate-label-in grid-cols-1 gap-1.5 overflow-y-auto rounded-[20px] border border-luxury-linen/70 bg-[linear-gradient(135deg,#FDFBF7_0%,#F6F1E7_55%,#EDE5D4_100%)] p-2 shadow-[0_10px_24px_rgba(28,26,23,0.10),0_20px_40px_rgba(28,26,23,0.07)] sm:max-h-none sm:gap-3 sm:overflow-visible sm:rounded-[26px] sm:p-3 ${
+//               openMenu.children.length >= 4
+//                 ? 'sm:w-[min(84vw,900px)] sm:grid-cols-4'
+//                 : 'sm:w-[min(84vw,720px)] sm:grid-cols-3'
+//             }`}
+//           >
+//             {openMenu.children.map((c, i) => {
+//               const found = c.discipline ? byDiscipline[c.discipline] : null;
+//               const image = thumb(found?.image || c.image);
+//               const meta = c.meta ?? (found?.count ? `${found.count} ${found.count === 1 ? 'project' : 'projects'}` : null);
+//
+//               return (
+//                 <li key={c.to} style={{ '--i': i }} className="animate-pill-item [animation-delay:calc(var(--i)_*_45ms)]">
+//                   <Link
+//                     to={c.to}
+//                     onClick={closeAll}
+//                     aria-current={c.discipline && c.discipline === discipline && pathname === '/projects' ? 'page' : undefined}
+//                     className="group flex items-center gap-3 rounded-[16px] border border-luxury-linen/50 bg-luxury-cream/60 p-1.5 transition-colors duration-200 hover:border-luxury-linen hover:bg-luxury-cream focus-visible:bg-luxury-cream aria-[current=page]:border-luxury-velvet/30 aria-[current=page]:bg-luxury-cream sm:block sm:rounded-[20px] sm:p-2"
+//                   >
+//                     <span className="relative block aspect-[4/3] w-16 shrink-0 overflow-hidden rounded-[11px] bg-luxury-creamSoft sm:w-full sm:rounded-[14px]">
+//                       {image && (
+//                         <img
+//                           src={image}
+//                           alt=""
+//                           loading="lazy"
+//                           decoding="async"
+//                           className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-[900ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-105"
+//                         />
+//                       )}
+//                     </span>
+//
+//                     <span className="block min-w-0 px-1 pb-0.5 sm:mt-3 sm:px-1.5 sm:pb-1">
+//                       <span className={`${PILL_CARD_LABEL} block text-luxury-velvet/80 transition-colors duration-200 group-hover:text-luxury-velvet group-aria-[current=page]:text-luxury-velvet sm:text-[11px]`}>
+//                         {c.label}
+//                       </span>
+//                       {meta && (
+//                         <span className="mt-1 block font-sans text-[9px] uppercase tracking-[0.2em] text-luxury-velvet/45 sm:mt-1.5 sm:text-[10px]">
+//                           {meta}
+//                         </span>
+//                       )}
+//                     </span>
+//                   </Link>
+//                 </li>
+//               );
+//             })}
+//           </ul>
+//         )}
+//       </nav>
+//     </div>
+//   );
+// }
 
 /* A block that arrives as it is scrolled to.
  *
@@ -3288,21 +3592,31 @@ function Reveal({ delay = 0, className = '', children }) {
   );
 }
 
-const FOOTER_LINK = `${TLINK} ${MID} inline-flex w-fit items-center gap-2 text-[0.9375rem]`;
+const FOOTER_LINK = `${TLINK} ${MID} inline-flex w-fit items-center gap-1.5 text-[0.8125rem]`;
 
+/* A single compact band: the name and the office, the pages, and the outside
+   links in one row, with the line of record beneath. Its height is whatever
+   its content needs at the width it is given (the address wraps to more lines
+   on a narrow laptop), and it writes that height to --footer-h, which the home
+   page's last section subtracts from a screen so the two fill it together.
+   index.css holds a starting value for the server render. The phone numbers
+   and email live on the contact page, not here. */
 function Footer() {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => root.style.setProperty('--footer-h', `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => { ro.disconnect(); root.style.removeProperty('--footer-h'); };
+  }, []);
+
   const columns = [
     {
       title: 'Pages',
       links: NAV.map((v) => ({ label: v.label, to: v.to })),
-    },
-    {
-      title: 'Contact',
-      links: [
-        { label: CONTACT.email, href: `mailto:${CONTACT.email}`, Icon: Mail },
-        { label: CONTACT.phoneDisplay, href: `tel:${CONTACT.phoneHref}`, Icon: Phone },
-        { label: CONTACT.landline, href: `tel:${CONTACT.landline.replace(/\s/g, '')}`, Icon: Phone },
-      ],
     },
     {
       title: 'Elsewhere',
@@ -3314,20 +3628,20 @@ function Footer() {
   ];
 
   return (
-    <footer className="border-t border-luxury-linen bg-luxury-creamSoft px-section py-20">
-      <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.9fr_0.9fr_0.9fr] lg:gap-16">
-        <Reveal>
-          <p className={T.d3}>Bhanu Enterprise</p>
-          <address className={`${SOFT} mt-5 flex max-w-[30ch] gap-3 text-[0.9375rem] not-italic leading-[1.7]`}>
-            <MapPin size={15} strokeWidth={STROKE} aria-hidden="true" className="mt-[0.45em] shrink-0" />
+    <footer ref={ref} className="border-t border-luxury-linen bg-luxury-creamSoft px-section py-6 md:py-5">
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_auto] md:gap-12">
+        <div>
+          <p className="font-serif text-[1.25rem] font-light leading-[1.1]">Bhanu Enterprise</p>
+          <address className={`${SOFT} mt-2 flex max-w-[44ch] gap-2 text-[0.75rem] not-italic leading-[1.6]`}>
+            <MapPin size={12} strokeWidth={STROKE} aria-hidden="true" className="mt-[0.3em] shrink-0" />
             <span>{CONTACT.office}</span>
           </address>
-        </Reveal>
+        </div>
 
-        {columns.map((column, i) => (
-          <Reveal key={column.title} delay={(i + 1) * 110}>
+        {columns.map((column) => (
+          <div key={column.title}>
             <Meta className={SOFT}>{column.title}</Meta>
-            <ul className="mt-5 grid gap-2.5">
+            <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5">
               {column.links.map((link) => (
                 <li key={link.label}>
                   {link.to ? (
@@ -3338,21 +3652,21 @@ function Footer() {
                       {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                       className={FOOTER_LINK}
                     >
-                      {link.Icon && <link.Icon size={14} strokeWidth={STROKE} aria-hidden="true" className="shrink-0" />}
+                      {link.Icon && <link.Icon size={12} strokeWidth={STROKE} aria-hidden="true" className="shrink-0" />}
                       {link.label}
                     </a>
                   )}
                 </li>
               ))}
             </ul>
-          </Reveal>
+          </div>
         ))}
       </div>
 
-      <Reveal delay={480} className="mt-20 flex flex-col gap-3 border-t border-luxury-linen pt-8 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-5 flex flex-col gap-1.5 border-t border-luxury-linen pt-3 sm:flex-row sm:items-center sm:justify-between md:mt-4">
         <Meta className={SOFT}>Structural execution and contracting</Meta>
         <Meta className={SOFT}>Estd. {CONTACT.established}</Meta>
-      </Reveal>
+      </div>
     </footer>
   );
 }
