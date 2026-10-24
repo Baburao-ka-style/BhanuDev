@@ -38,8 +38,11 @@ export default {
       },
 
       fontFamily: {
-        serif: ['"Cormorant Garamond"', 'Georgia', '"Times New Roman"', 'serif'],
-        sans: ['Inter', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        // Both families are Author (index.css), so the whole public site is set
+        // in the one face. The two names stay so the markup's font-serif
+        // (display) and font-sans (text) still mark which role a line plays.
+        serif: ['Author', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        sans: ['Author', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
       },
 
       // The page gutter: px-section, py-section, and so on.

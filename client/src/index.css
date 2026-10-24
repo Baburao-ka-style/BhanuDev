@@ -32,9 +32,28 @@
 @import './styles/tokens/elevation.css';
 @import './styles/tokens/motion.css';
 
-/* The public site's tokens: the luxury palette, Cormorant Garamond and Inter,
-   the 8vw section spacing, keyframes. */
+/* The public site's tokens: the luxury palette, Author, the 8vw section
+   spacing, keyframes. */
 @config '../tailwind.config.js';
+
+/* Author (Indian Type Foundry, via Fontshare), self-hosted from
+   public/fonts under the ITF Free Font License, which permits self-hosting
+   for the licensee's own site. One variable file per style covers every
+   weight from 200 to 700. index.html preloads the upright one. */
+@font-face {
+  font-family: 'Author';
+  src: url('/fonts/Author-Variable.woff2') format('woff2');
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Author';
+  src: url('/fonts/Author-VariableItalic.woff2') format('woff2');
+  font-weight: 200 700;
+  font-style: italic;
+  font-display: swap;
+}
 
 /* ------------------------------------------------------------------- base */
 
@@ -44,10 +63,11 @@
      rather than behind it. SiteHeader reads the same value for the bar. */
   :root {
     --nav-h: 64px;
-    /* The footer's height. The home page's last section is at least a screen
-       less this, so the two together fill one screen. Footer overwrites it
-       with its measured height; this is the server render's starting value. */
-    --footer-h: 10rem;
+    /* The home page's last section's height. On the home page the footer is
+       at least a screen less this, so the two together fill one screen.
+       ClientsMarquee overwrites it with its measured height; this server
+       render value leaves the footer at its natural height until then. */
+    --closing-h: 100svh;
   }
 
   @media (min-width: 640px) {
