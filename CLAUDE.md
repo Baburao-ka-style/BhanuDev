@@ -75,10 +75,19 @@ Tailwind v4, configured by `client/tailwind.config.js` loaded through `@config` 
 
 - The `luxury` palette is the only palette. **Tailwind's gray families and `white` are removed from the
   theme**, so `bg-white` or `text-gray-500` generate nothing. Softer text is `text-luxury-velvet/65` etc.
+- Its values are CSS variables from `src/styles/themes.css`, chosen by `data-theme` on `<html>` in
+  `index.html`: `slate-penthouse` (Slate Penthouse), `ivory-marble` (Ivory Marble, current), `sapphire`
+  (Sapphire Lounge) or `original` (the launch palette). New colour goes through a `--lx-*` variable in every theme, never a hex or `rgba()`
+  in markup. The logo stays the brand cyan in all of them.
 - Cards are separated by `border-luxury-linen` hairlines, not shadows. Radius is 0 everywhere on the public
   site except the navigation pill, its menu cards, and buttons.
-- Every public button wears the nav pill's material through `.btn-pill` in `index.css` (via `BTN_OUTLINE`,
-  `BTN_SOLID`, `RAIL_BTN`, `LB_CTL`). A new button uses one of those, not its own border.
+- Colour follows a 60/30/10 split: `cream` grounds are the 60; `deep` and `velvet` are the 30 (the header
+  bar off the hero, its menus, the footer, ordinary buttons); `accent` (`--lx-accent`, brass in Slate
+  Penthouse) is the 10, for the main call to action, the current nav item's rule and short rules. Accent
+  type on cream fails contrast, so on light grounds the accent is fills and rules only.
+- Every public button wears the pill material through `.btn-pill` in `index.css` (via `BTN_OUTLINE`,
+  `BTN_SOLID`, `RAIL_BTN`, `LB_CTL`): the deep fill with cream ink. Adding `.btn-accent` (`BTN_CTA`,
+  `BTN_SOLID`, the nav's Contact) switches it to the accent fill; keep that to one action per view.
 - `ease-out`/`ease-in-out` are pinned in the config: the admin's design tokens define `--ease-out` on
   `:root`, which would otherwise silently replace Tailwind's curve.
 - The admin keeps the old dark design system (`styles/tokens/*`), scoped to `.admin-theme` on its three

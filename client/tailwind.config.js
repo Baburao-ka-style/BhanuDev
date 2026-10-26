@@ -20,21 +20,36 @@ export default {
     extend: {
       colors: {
         luxury: {
-          cream: '#FDFBF7', // primary backgrounds
-          creamSoft: '#F4EFE6', // cards and alternate sections
-          velvet: '#1C1A17', // crisp text and high-contrast lines
-          travertine: '#E6DEC9', // organic accents
-          linen: '#DFD7C3', // subtle borders
+          // Values come from the active theme (src/styles/themes.css), so a
+          // theme change never touches the markup.
+          cream: 'var(--lx-cream)', // primary backgrounds
+          creamSoft: 'var(--lx-cream-soft)', // cards and alternate sections
+          velvet: 'var(--lx-velvet)', // crisp text and high-contrast lines
+          deep: 'var(--lx-deep)', // large dark fields
+          travertine: 'var(--lx-travertine)', // organic accents
+          linen: 'var(--lx-linen)', // subtle borders
+          // The mat around a framed photograph, on a cream section and on a
+          // creamSoft one.
+          frame: 'var(--lx-frame)',
+          frameAlt: 'var(--lx-frame-alt)',
+          // The frosted band behind the header on an inner page.
+          glass: 'var(--lx-glass)',
+          // The 10%: the main call to action and the current page marker,
+          // and the ink that sits on it.
+          accent: 'var(--lx-accent)',
+          accentInk: 'var(--lx-accent-ink)',
         },
         // Form errors only. A warm rust, so an error still belongs to the palette.
-        danger: '#8C3A2E',
+        danger: 'var(--lx-danger)',
 
         // The practice's mark, and nothing else. The logo is drawn in this
         // cyan (logo/Icon/Logo Trace-03.svg) and it is the one colour on the
         // site that does not come from the luxury palette, because it is not
         // a design choice: it is the brand's own. Do not reach for it to
         // accent anything.
-        brand: '#00ADFC',
+        // Over a photograph the header asks for brand-photo, which a theme can
+        // set lighter so the mark holds on a dark image.
+        brand: { DEFAULT: 'var(--lx-brand)', photo: 'var(--lx-brand-photo)' },
       },
 
       fontFamily: {

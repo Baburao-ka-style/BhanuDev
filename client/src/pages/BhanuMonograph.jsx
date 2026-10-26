@@ -124,10 +124,12 @@ const TLINK =
 
 // Every button is the navigation pill's material (`.btn-pill` in index.css),
 // with the pill's own label weight and tracking. The two differ only in
-// layout: a solid one is the form's submit, full width on a phone.
+// layout: a solid one is the form's submit, full width on a phone. BTN_CTA is
+// the same pill in the accent fill, for the one action a view most wants.
 const BTN_OUTLINE = 'btn-pill inline-flex items-center gap-3 px-7 py-3.5 font-medium! tracking-[0.18em]!';
+const BTN_CTA = `${BTN_OUTLINE} btn-accent`;
 const BTN_SOLID =
-  'btn-pill flex w-full items-center justify-between gap-12 px-8 py-4 font-medium! tracking-[0.18em]! sm:w-fit';
+  'btn-pill btn-accent flex w-full items-center justify-between gap-12 px-8 py-4 font-medium! tracking-[0.18em]! sm:w-fit';
 
 const FILTER = `${T.nav} border-b border-transparent pb-1 text-luxury-velvet/65 transition-colors duration-[380ms] hover:text-luxury-velvet aria-pressed:border-luxury-velvet aria-pressed:text-luxury-velvet`;
 
@@ -148,7 +150,7 @@ const tx = (v) => String(v ?? '').replace(/[–—]/g, '-');
    `bg-current`, so each field carries its own contrast. */
 const TONES = [
   { field: 'bg-luxury-creamSoft', band: 'bg-luxury-travertine', ink: 'text-luxury-velvet' },
-  { field: 'bg-luxury-velvet', band: 'bg-luxury-cream/5', ink: 'text-luxury-cream' },
+  { field: 'bg-luxury-deep', band: 'bg-luxury-cream/5', ink: 'text-luxury-cream' },
   { field: 'bg-luxury-travertine', band: 'bg-luxury-linen', ink: 'text-luxury-velvet' },
   { field: 'bg-luxury-linen', band: 'bg-luxury-travertine', ink: 'text-luxury-velvet' },
 ];
@@ -617,7 +619,7 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
               and button beneath. */}
           {current.kind === 'slide' && (current.caption || current.ctaHref) && (
             <div className="mt-5 flex items-start gap-6 md:ml-[12%]">
-              <span aria-hidden="true" className="mt-[0.8em] h-px w-12 shrink-0 bg-luxury-velvet/40" />
+              <span aria-hidden="true" className="mt-[0.8em] h-px w-12 shrink-0 bg-luxury-accent" />
               <div className="min-w-0">
                 {/* A slide caption is a sentence, not a metadata label, so it
                     is set as body copy. */}
@@ -653,8 +655,8 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
               >
                 <span
                   aria-hidden="true"
-                  className={`block h-[7px] w-[7px] rounded-full border border-luxury-velvet transition-[background-color,transform] duration-[420ms] ease-out ${
-                    i === index ? 'scale-125 bg-luxury-velvet' : 'bg-transparent'
+                  className={`block h-[7px] w-[7px] rounded-full border transition-[background-color,border-color,transform] duration-[420ms] ease-out ${
+                    i === index ? 'scale-125 border-luxury-accent bg-luxury-accent' : 'border-luxury-velvet bg-transparent'
                   }`}
                 />
               </button>
@@ -723,19 +725,22 @@ function ShowcasePanel({
             frame underneath turns out to be. */}
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-luxury-velvet/85 via-luxury-velvet/40 to-transparent opacity-90 transition-opacity duration-[700ms] ease-out group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-luxury-velvet/90 via-luxury-velvet/50 to-transparent opacity-90 transition-opacity duration-[700ms] ease-out group-hover:opacity-100 group-focus-visible:opacity-100"
         />
 
-        <div className="absolute inset-x-0 bottom-0 px-3 pb-4 text-center sm:px-6 sm:pb-5 md:pb-9 transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-focus-visible:-translate-y-1.5">
+        {/* Tight to the bottom edge, where the scrim is darkest, so the name
+            never floats up into its thin top half on a short tile. */}
+        <div className="absolute inset-x-0 bottom-0 px-3 pb-3 text-center sm:px-6 sm:pb-4 md:pb-5 transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-focus-visible:-translate-y-1.5">
           <Heading className="font-serif text-[clamp(1.3rem,1.9vw,1.75rem)] font-light leading-[1.15] text-luxury-cream">
             {tx(p.title)}
           </Heading>
-          {meta && <p className={`${T.meta} mt-3 text-luxury-cream/75`}>{meta}</p>}
+          {meta && <p className={`${T.meta} mt-1.5 text-luxury-cream/75`}>{meta}</p>}
           {/* A rule drawn out from the centre. The row's one moving part that
-              says which panel is live without borrowing a cursor. */}
+              says which panel is live without borrowing a cursor. It sits in
+              the bottom padding, so it takes no height from the caption. */}
           <span
             aria-hidden="true"
-            className="mx-auto mt-5 hidden h-px w-12 origin-center scale-x-0 md:block bg-luxury-cream/70 transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100"
+            className="absolute bottom-2 left-1/2 hidden h-px w-12 -translate-x-1/2 origin-center scale-x-0 md:block bg-luxury-cream/70 transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100"
           />
         </div>
       </Link>
@@ -943,7 +948,7 @@ function GalleryDock({ projects, loading }) {
               onPointerEnter={() => setHeld(true)}
               onPointerMove={swell}
               onPointerLeave={() => { settle(); setHeld(false); }}
-              className="pointer-events-auto flex h-[46px] max-w-full items-end gap-1.5 overflow-x-auto rounded-[15px] border border-luxury-cream/40 bg-luxury-cream/55 px-2 pb-[7px] pt-[7px] shadow-[0_8px_24px_rgba(28,26,23,0.22)] backdrop-blur-md [scrollbar-width:none] md:overflow-visible [&::-webkit-scrollbar]:hidden [@media(prefers-reduced-transparency:reduce)]:bg-luxury-cream"
+              className="pointer-events-auto flex h-[46px] max-w-full items-end gap-1.5 overflow-x-auto rounded-[15px] border border-luxury-cream/40 bg-luxury-cream/55 px-2 pb-[7px] pt-[7px] shadow-[0_8px_24px_rgb(var(--lx-velvet-rgb)/0.22)] backdrop-blur-md [scrollbar-width:none] md:overflow-visible [&::-webkit-scrollbar]:hidden [@media(prefers-reduced-transparency:reduce)]:bg-luxury-cream"
             >
               {items.map((p, i) => {
                 const on = i === at;
@@ -1101,11 +1106,11 @@ function ServicesSection({ services, loading, error }) {
 
         {count > 0 && (
           <figure id={figureId} className="relative flex min-h-0 justify-center pt-3 [grid-area:fig] lg:block lg:self-center lg:pt-0">
-            {/* The frame: a narrow creamSoft mat, its edge the same colour.
+            {/* The frame: a narrow mat (the theme's frame), its edge the same colour.
                 Under the pointer the photograph grows out over the mat and
                 the edge (-inset-px reaches past the padding box onto the
                 border), so the frame disappears behind it. */}
-            <div className="group relative h-full max-h-[22rem] w-full border border-luxury-creamSoft bg-luxury-creamSoft lg:h-[min(calc(100svh-var(--nav-h)-5svh-5.5rem),36rem)] lg:max-h-none">
+            <div className="group relative h-full max-h-[22rem] w-full border border-luxury-frame bg-luxury-frame lg:h-[min(calc(100svh-var(--nav-h)-5svh-5.5rem),36rem)] lg:max-h-none">
               <div className={`absolute inset-1 overflow-hidden transition-[inset] duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-inset-px motion-reduce:transition-none md:inset-1.5 md:group-hover:-inset-px ${TONES[at % TONES.length].field}`}>
                 {services.map((b, i) => show(i) && (
                   <img
@@ -1150,9 +1155,9 @@ function ServicesSection({ services, loading, error }) {
    and on a short one the figures and the open line do too: the figures are
    repeated in the section that follows. */
 const SPINES = [
-  { field: 'bg-luxury-velvet', ink: 'text-luxury-cream', soft: 'text-luxury-cream/65' },
-  { field: 'bg-luxury-travertine', ink: 'text-luxury-velvet', soft: 'text-luxury-velvet/65' },
-  { field: 'bg-luxury-linen', ink: 'text-luxury-velvet', soft: 'text-luxury-velvet/65' },
+  { field: 'bg-luxury-deep', ink: 'text-luxury-cream', soft: 'text-luxury-cream/80' },
+  { field: 'bg-luxury-travertine', ink: 'text-luxury-velvet', soft: 'text-luxury-velvet/80' },
+  { field: 'bg-luxury-linen', ink: 'text-luxury-velvet', soft: 'text-luxury-velvet/90' },
   { field: 'bg-luxury-cream', ink: 'text-luxury-velvet', soft: 'text-luxury-velvet/65' },
 ];
 
@@ -1174,11 +1179,11 @@ function SkillsSection({ published }) {
 
         <div className="flex gap-12 max-md:[@media(max-height:760px)]:hidden">
           <div>
-            <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-light leading-none`}>{years}</span>
+            <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-light leading-none`}><SlidingNumber to={years} /></span>
             <p className={`${SOFT} mt-3 max-w-[20ch] text-[0.8125rem] leading-[1.6]`}>Years continuously on site, since {CONTACT.established}.</p>
           </div>
           <div>
-            <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-light leading-none`}>{published}</span>
+            <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-light leading-none`}><SlidingNumber to={published} /></span>
             <p className={`${SOFT} mt-3 max-w-[20ch] text-[0.8125rem] leading-[1.6]`}>Projects published, every one managed in the studio dashboard.</p>
           </div>
         </div>
@@ -1261,9 +1266,9 @@ function AboutSection() {
       className="flex min-h-svh flex-col justify-start bg-luxury-creamSoft px-section md:px-[2vw] pb-[max(2.5rem,4vw)] pt-[var(--nav-h)] md:h-svh md:min-h-[36rem] md:pb-[3svh] md:pt-[calc(var(--nav-h)+1svh)]"
     >
       <div className="grid items-start gap-12 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-stretch md:gap-[clamp(2.5rem,5vw,6rem)]">
-        {/* The same frame as the expertise photograph, its mat cream rather
-            than creamSoft because this section is on creamSoft. */}
-        <div className="group relative aspect-[4/3] border border-luxury-cream bg-luxury-cream md:aspect-auto md:h-full">
+        {/* The same frame as the expertise photograph, its mat the theme's
+            frame-alt because this section is on creamSoft. */}
+        <div className="group relative aspect-[4/3] border border-luxury-frameAlt bg-luxury-frameAlt md:aspect-auto md:h-full">
           <div className="absolute inset-1 overflow-hidden bg-luxury-travertine transition-[inset] duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-inset-px motion-reduce:transition-none md:inset-1.5 md:group-hover:-inset-px">
             <img
               {...fit(STOCK.about, '(min-width: 768px) 50vw, 100vw')}
@@ -1277,7 +1282,7 @@ function AboutSection() {
 
         <div className="max-w-[54ch] md:self-center lg:max-w-[60ch]">
           <h2 className={EXP_HEADING}>What we do.</h2>
-          <div className="mt-[clamp(1rem,2.5svh,1.75rem)] h-px w-24 bg-luxury-velvet" aria-hidden="true" />
+          <div className="mt-[clamp(1rem,2.5svh,1.75rem)] h-[2px] w-24 bg-luxury-accent" aria-hidden="true" />
 
           <p className={`${MID} ${ABOUT_BODY} mt-[clamp(1.25rem,3.5svh,2.25rem)]`}>
             An architect resolves a room on paper. Somebody has to hold that resolution while the
@@ -1515,7 +1520,7 @@ function ClientsMarquee() {
           href={ENQUIRY_GMAIL_HREF}
           target="_blank"
           rel="noopener noreferrer"
-          className={`${T.nav} ${BTN_OUTLINE} mt-5 md:mt-[clamp(0.75rem,2.5svh,1.5rem)] md:[@media(max-height:760px)]:mt-0`}
+          className={`${T.nav} ${BTN_CTA} mt-5 md:mt-[clamp(0.75rem,2.5svh,1.5rem)] md:[@media(max-height:760px)]:mt-0`}
         >
           Make an enquiry
           <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
@@ -2717,7 +2722,7 @@ const PILL_CARD_LABEL = 'font-sans text-[10px] font-medium uppercase leading-[1.
 // gets from its material instead. 600 is requested in index.html; without
 // that the browser would synthesise it and thicken the letterforms unevenly.
 const PILL_LABEL_BARE =
-  'font-sans text-[11px] font-semibold uppercase tracking-[0.18em] whitespace-nowrap [text-shadow:0_0_14px_rgba(255,253,248,0.95),0_0_5px_rgba(255,253,248,0.9),0_1px_0_rgba(255,253,248,0.95)]';
+  'font-sans text-[11px] font-semibold uppercase tracking-[0.18em] whitespace-nowrap [text-shadow:0_0_14px_rgb(var(--lx-light-rgb)/0.95),0_0_5px_rgb(var(--lx-light-rgb)/0.9),0_1px_0_rgb(var(--lx-light-rgb)/0.95)]';
 
 /**
  * The main navigation bar: the practice's logo on the left, then the links
@@ -2774,18 +2779,15 @@ function SiteHeader({ pathname, services }) {
     };
   }, [pathname]);
 
-  const ink = overHero && heroInk === 'light' ? BAR_INK.photo : BAR_INK.page;
+  // Off the hero the bar stands on its own deep field, so it takes that ink.
+  const ink = !overHero ? BAR_INK.deep : heroInk === 'light' ? BAR_INK.photo : BAR_INK.page;
 
   return (
     <header data-nav="bar" className="pointer-events-none fixed inset-x-0 top-0 z-40">
       <span
         aria-hidden="true"
-        className={`absolute inset-x-0 top-0 h-[calc(var(--nav-h)+36px)] transition-[opacity,background-color,backdrop-filter] duration-500 ease-out [mask-image:linear-gradient(to_bottom,#000_0,#000_calc(100%-80px),rgba(0,0,0,0.92)_calc(100%-64px),rgba(0,0,0,0.74)_calc(100%-48px),rgba(0,0,0,0.5)_calc(100%-33px),rgba(0,0,0,0.26)_calc(100%-19px),rgba(0,0,0,0.08)_calc(100%-7px),transparent_100%)] ${
-          overHero
-            ? 'opacity-0'
-            : scrolled
-            ? 'bg-[#fff]/55 backdrop-blur-md [@media(prefers-reduced-transparency:reduce)]:bg-[#fff]'
-            : 'bg-[#fff]/40 backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:bg-[#fff]'
+        className={`absolute inset-x-0 top-0 h-[var(--nav-h)] border-b transition-[opacity,background-color,border-color] duration-500 ease-out ${
+          overHero ? 'border-transparent opacity-0' : 'border-luxury-accent/60 bg-luxury-deep opacity-100'
         }`}
       />
 
@@ -2795,7 +2797,7 @@ function SiteHeader({ pathname, services }) {
           aria-label="Bhanu Enterprise, home"
           className="pointer-events-auto flex items-center gap-3 justify-self-start py-1"
         >
-          <LogoMark className={`h-[30px] w-[36px] shrink-0 text-brand ${ink.mark}`} />
+          <LogoMark className={`h-[30px] w-[36px] shrink-0 ${ink.mark}`} />
           <span aria-hidden="true" className={`${BAR_TYPE} ${ink.halo} ${ink.strong} text-[14px] tracking-[0.16em] transition-colors duration-500 sm:text-[15px] sm:tracking-[0.2em]`}>
             Bhanu<span className={`font-normal ${ink.soft}`}> Enterprise</span>
           </span>
@@ -2823,19 +2825,28 @@ function SiteHeader({ pathname, services }) {
    its own material either way and needs neither. */
 const BAR_TYPE = 'font-sans text-[13px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap';
 const BAR_INK = {
+  // On the bar's own deep field, off the hero. The current page is cream with
+  // an accent rule under it: accent type on deep falls short of 4.5:1.
+  deep: {
+    halo: '',
+    strong: 'text-luxury-cream',
+    soft: 'text-luxury-cream/75',
+    link: 'text-luxury-cream/70 hover:text-luxury-cream focus-visible:text-luxury-cream aria-[current=page]:text-luxury-cream aria-[current=page]:shadow-[inset_0_-2px_0_var(--lx-accent)]',
+    mark: 'text-brand-photo',
+  },
   page: {
     halo: '',
     strong: 'text-luxury-velvet',
     soft: 'text-luxury-velvet/70',
     link: 'text-luxury-velvet/60 hover:text-luxury-velvet focus-visible:text-luxury-velvet aria-[current=page]:text-luxury-velvet',
-    mark: '',
+    mark: 'text-brand',
   },
   photo: {
-    halo: '[text-shadow:0_0_14px_rgba(28,26,23,0.55),0_0_4px_rgba(28,26,23,0.45),0_1px_1px_rgba(28,26,23,0.5)]',
+    halo: '[text-shadow:0_0_14px_rgb(var(--lx-velvet-rgb)/0.55),0_0_4px_rgb(var(--lx-velvet-rgb)/0.45),0_1px_1px_rgb(var(--lx-velvet-rgb)/0.5)]',
     strong: 'text-luxury-cream',
     soft: 'text-luxury-cream/80',
     link: 'text-luxury-cream/75 hover:text-luxury-cream focus-visible:text-luxury-cream aria-[current=page]:text-luxury-cream',
-    mark: '[filter:drop-shadow(0_0_6px_rgba(28,26,23,0.45))]',
+    mark: 'text-brand-photo [filter:drop-shadow(0_0_6px_rgb(var(--lx-velvet-rgb)/0.45))]',
   },
 };
 
@@ -2843,7 +2854,7 @@ const BAR_INK = {
 // button: Contact is the last row of the hamburger's list instead, so the
 // display is set where it is used rather than here.
 const NAV_BTN =
-  'btn-pill h-10 items-center px-5 font-sans text-[13px] font-medium uppercase tracking-[0.16em] whitespace-nowrap aria-[current=page]:border-luxury-velvet/30';
+  'btn-pill btn-accent h-10 items-center px-5 font-sans text-[13px] font-medium uppercase tracking-[0.16em] whitespace-nowrap aria-[current=page]:border-luxury-velvet/30';
 
 // Contact has the button at the right of the bar, so the centre leaves it out.
 const BAR_NAV = PILL_NAV.filter((v) => v.to !== '/contact');
@@ -2971,7 +2982,7 @@ function BarNav({ pathname, services, ink }) {
       {open && (
         <ul
           id="bar-nav-list"
-          className="absolute right-0 top-full mt-3 grid w-[min(86vw,320px)] animate-label-in gap-1 rounded-[20px] border border-luxury-linen/70 bg-[linear-gradient(135deg,#FDFBF7_0%,#F6F1E7_55%,#EDE5D4_100%)] p-2 shadow-[0_10px_24px_rgba(28,26,23,0.10),0_20px_40px_rgba(28,26,23,0.07)] lg:hidden"
+          className="absolute right-0 top-full mt-3 grid w-[min(86vw,320px)] animate-label-in gap-1 rounded-[20px] border border-luxury-accent/40 bg-luxury-deep p-2 shadow-[0_10px_24px_rgb(var(--lx-velvet-rgb)/0.10),0_20px_40px_rgb(var(--lx-velvet-rgb)/0.07)] lg:hidden"
         >
           {[...items, { to: '/contact', label: 'Contact' }].map((v, i) => (
             <li key={v.to} style={{ '--i': i }} className="animate-pill-item [animation-delay:calc(var(--i)_*_55ms)]">
@@ -2979,7 +2990,7 @@ function BarNav({ pathname, services, ink }) {
                 to={v.to}
                 end={v.to === '/'}
                 onClick={closeAll}
-                className={`${PILL_LABEL} block rounded-[14px] px-4 py-3 text-luxury-velvet/55 transition-colors duration-200 hover:bg-luxury-cream hover:text-luxury-velvet focus-visible:text-luxury-velvet aria-[current=page]:text-luxury-velvet`}
+                className={`${PILL_LABEL} block rounded-[14px] px-4 py-3 text-luxury-cream/70 transition-colors duration-200 hover:bg-luxury-cream/10 hover:text-luxury-cream focus-visible:text-luxury-cream aria-[current=page]:bg-luxury-accent aria-[current=page]:text-luxury-accentInk`}
               >
                 {v.label}
               </NavLink>
@@ -2991,7 +3002,7 @@ function BarNav({ pathname, services, ink }) {
       {openMenu && (
         <ul
           data-lenis-prevent=""
-          className={`absolute right-0 top-full mt-3 hidden animate-label-in gap-3 rounded-[26px] border border-luxury-linen/70 bg-[linear-gradient(135deg,#FDFBF7_0%,#F6F1E7_55%,#EDE5D4_100%)] p-3 shadow-[0_10px_24px_rgba(28,26,23,0.10),0_20px_40px_rgba(28,26,23,0.07)] lg:grid ${
+          className={`absolute right-0 top-full mt-3 hidden animate-label-in gap-3 rounded-[26px] border border-luxury-accent/40 bg-luxury-deep p-3 shadow-[0_10px_24px_rgb(var(--lx-velvet-rgb)/0.10),0_20px_40px_rgb(var(--lx-velvet-rgb)/0.07)] lg:grid ${
             openMenu.children.length >= 4 ? 'w-[min(84vw,900px)] grid-cols-4' : 'w-[min(84vw,720px)] grid-cols-3'
           }`}
         >
@@ -3006,9 +3017,9 @@ function BarNav({ pathname, services, ink }) {
                   to={c.to}
                   onClick={closeAll}
                   aria-current={c.discipline && c.discipline === discipline && pathname === '/projects' ? 'page' : undefined}
-                  className="group block rounded-[20px] border border-luxury-linen/50 bg-luxury-cream/60 p-2 transition-colors duration-200 hover:border-luxury-linen hover:bg-luxury-cream focus-visible:bg-luxury-cream aria-[current=page]:border-luxury-velvet/30 aria-[current=page]:bg-luxury-cream"
+                  className="group block rounded-[20px] border border-luxury-cream/10 bg-luxury-cream/5 p-2 transition-colors duration-200 hover:border-luxury-accent hover:bg-luxury-cream/10 focus-visible:bg-luxury-cream/10 aria-[current=page]:border-luxury-accent aria-[current=page]:bg-luxury-cream/10"
                 >
-                  <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] bg-luxury-creamSoft">
+                  <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] bg-luxury-velvet/30">
                     {image && (
                       <img
                         src={image}
@@ -3021,11 +3032,11 @@ function BarNav({ pathname, services, ink }) {
                   </span>
 
                   <span className="mt-3 block min-w-0 px-1.5 pb-1">
-                    <span className={`${PILL_CARD_LABEL} block text-[11px] text-luxury-velvet/80 transition-colors duration-200 group-hover:text-luxury-velvet group-aria-[current=page]:text-luxury-velvet`}>
+                    <span className={`${PILL_CARD_LABEL} block text-[11px] text-luxury-cream/80 transition-colors duration-200 group-hover:text-luxury-cream group-aria-[current=page]:text-luxury-cream`}>
                       {c.label}
                     </span>
                     {meta && (
-                      <span className="mt-1.5 block font-sans text-[10px] uppercase tracking-[0.2em] text-luxury-velvet/45">
+                      <span className="mt-1.5 block font-sans text-[10px] uppercase tracking-[0.2em] text-luxury-cream/55">
                         {meta}
                       </span>
                     )}
@@ -3316,6 +3327,70 @@ function BarNav({ pathname, services, ink }) {
 //   );
 // }
 
+/* A figure whose digits slide up from 0 the first time it is scrolled to.
+ *
+ * After animate-ui's SlidingNumber, without its motion dependency: every digit
+ * is a column of 0 to 9 in a one-line window, and only the column's transform
+ * moves, so the browser runs it on the compositor. The curve overshoots a
+ * touch and settles, which stands in for the spring, and the columns start a
+ * beat apart from the left.
+ *
+ * The server pass and a reader without script get the real figure. The effect
+ * parks the columns at 0 with the transition off, then turns it on and rolls
+ * them once the figure is half on screen. A figure that changes later (the
+ * published total arriving from the API) rolls from where it stands; a new
+ * leading place simply appears. Screen readers get the figure alone, and
+ * the global reduced-motion rule collapses the roll to a cut. */
+const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+function SlidingNumber({ to }) {
+  const ref = useRef(null);
+  const [armed, setArmed] = useState(false);
+  const [seen, setSeen] = useState(true);
+
+  useEffect(() => {
+    if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') return undefined;
+    setSeen(false);
+    // Two frames: the parked 0 has to be painted before the transition is
+    // switched on, or the columns would slide down to 0 on the way in.
+    let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => setArmed(true)); });
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) { setSeen(true); io.disconnect(); }
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(ref.current);
+    return () => { cancelAnimationFrame(raf); io.disconnect(); };
+  }, []);
+
+  const digits = String(to).split('').map(Number);
+
+  return (
+    <span ref={ref} className="inline-flex">
+      <span aria-hidden="true" className="inline-flex tabular-nums lining-nums">
+        {digits.map((d, i) => (
+          // Keyed by place from the right, so a new leading digit mounts fresh.
+          <span key={digits.length - i} className="relative inline-block h-[1.1em] overflow-hidden leading-none">
+            <span
+              style={{
+                transform: `translate3d(0, ${-(seen ? d : 0) * 1.1}em, 0)`,
+                transitionDelay: `${i * 90}ms`,
+              }}
+              className={`flex flex-col will-change-transform ${
+                armed ? 'transition-transform duration-[1400ms] ease-[cubic-bezier(0.34,1.28,0.64,1)]' : ''
+              }`}
+            >
+              {DIGITS.map((n) => <span key={n} className="block h-[1.1em] leading-[1.1em]">{n}</span>)}
+            </span>
+          </span>
+        ))}
+      </span>
+      <span className="sr-only">{to}</span>
+    </span>
+  );
+}
+
 /* A block that arrives as it is scrolled to.
  *
  * The reference does this with motion's whileInView. That would be a third
@@ -3361,7 +3436,9 @@ function Reveal({ delay = 0, className = '', children }) {
   );
 }
 
-const FOOTER_LINK = `${TLINK} ${MID} inline-flex w-fit items-center gap-1.5 text-[0.8125rem]`;
+// The footer stands on velvet, so its type is cream rather than MID and SOFT.
+const FOOT_SOFT = 'text-luxury-cream/65';
+const FOOTER_LINK = `${TLINK} text-luxury-cream/80 transition-colors duration-300 hover:text-luxury-accent inline-flex w-fit items-center gap-1.5 text-[0.8125rem]`;
 
 /* A single compact band: the name and the office, the pages, and the outside
    links in one row, with the line of record beneath. Elsewhere its height is
@@ -3388,14 +3465,14 @@ function Footer({ closing = false }) {
 
   return (
     <footer
-      className={`border-t border-luxury-linen bg-luxury-creamSoft px-section md:px-[2vw] py-6 md:py-5 ${
+      className={`border-t-2 border-luxury-accent bg-luxury-velvet px-section text-luxury-cream md:px-[2vw] py-6 md:py-5 ${
         closing ? 'flex flex-col justify-between md:min-h-[calc(100svh-var(--closing-h))] md:pt-[clamp(1.25rem,5svh,3.5rem)]' : ''
       }`}
     >
       <div className="grid gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_auto] md:gap-12">
         <div>
           <p className="font-serif text-[1.25rem] font-light leading-[1.1]">Bhanu Enterprise</p>
-          <address className={`${SOFT} mt-2 flex max-w-[44ch] gap-2 text-[0.75rem] not-italic leading-[1.6]`}>
+          <address className={`${FOOT_SOFT} mt-2 flex max-w-[44ch] gap-2 text-[0.75rem] not-italic leading-[1.6]`}>
             <MapPin size={12} strokeWidth={STROKE} aria-hidden="true" className="mt-[0.3em] shrink-0" />
             <span>{CONTACT.office}</span>
           </address>
@@ -3403,7 +3480,7 @@ function Footer({ closing = false }) {
 
         {columns.map((column) => (
           <div key={column.title}>
-            <Meta className={SOFT}>{column.title}</Meta>
+            <Meta className={FOOT_SOFT}>{column.title}</Meta>
             <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5">
               {column.links.map((link) => (
                 <li key={link.label}>
@@ -3426,9 +3503,9 @@ function Footer({ closing = false }) {
         ))}
       </div>
 
-      <div className="mt-5 flex flex-col gap-1.5 border-t border-luxury-linen pt-3 sm:flex-row sm:items-center sm:justify-between md:mt-4">
-        <Meta className={SOFT}>Structural execution and contracting</Meta>
-        <Meta className={SOFT}>Estd. {CONTACT.established}</Meta>
+      <div className="mt-5 flex flex-col gap-1.5 border-t border-luxury-cream/15 pt-3 sm:flex-row sm:items-center sm:justify-between md:mt-4">
+        <Meta className={FOOT_SOFT}>Structural execution and contracting</Meta>
+        <Meta className={FOOT_SOFT}>Estd. {CONTACT.established}</Meta>
       </div>
     </footer>
   );

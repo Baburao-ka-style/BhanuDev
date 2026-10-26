@@ -1,0 +1,173 @@
+/* The public site's colour themes.
+
+   Every colour on the public site reads one of these variables: the luxury
+   palette in tailwind.config.js (bg-luxury-cream and the rest), the pill
+   material in index.css, and the few shadows and gradients written inline in
+   the markup. A theme is one block of values here, so changing the site's
+   colours never touches a component.
+
+   The active theme is the `data-theme` attribute on <html> in index.html.
+   With none set, :root's values apply, which is Slate Penthouse.
+
+     data-theme="slate-penthouse"  Slate Penthouse, kept to return to (also the fallback)
+     data-theme="ivory-marble"     Ivory Marble, the current theme
+     data-theme="sapphire"         Sapphire Lounge, kept to return to
+     data-theme="original"      the site's first palette, kept to return to
+
+   In every theme the logo keeps the practice's own cyan.
+
+   The roles keep their original names, so the markup still reads the same:
+     cream       primary background
+     cream-soft  alternate sections and cards
+     velvet      text and high-contrast lines
+     deep        large dark fields (plates without a photograph, a spine)
+     travertine  accents, image placeholders
+     linen       hairline borders and dividers
+     frame       the mat around a framed photo on a cream section
+     frame-alt   the same on a cream-soft section
+     glass       the frosted band behind the header on inner pages
+     danger      form errors
+     brand       the logo; brand-photo is the logo over a photograph
+     accent      the 10% in a 60/30/10 split: the main call to action, the
+                 current page in the nav, short rules. accent-ink is the type
+                 on it. Cream is the 60, deep and velvet the 30 (the header,
+                 its menus, the footer, every other button).
+   The *-rgb values are the same colours as bare channels, for the shadows
+   and tints that need an alpha inside plain CSS. */
+
+/* Slate Penthouse: #1C1F24 #3A4452 #9AA3AD #F2EEE7 #C79C5A, and nothing
+   else but the logo's cyan. Every other value below is one of the five, or
+   one of them at reduced opacity. One ivory for both grounds (soft text does
+   not hold its contrast on the slate grey, so sections are told apart by
+   their hairlines), charcoal ink, slate blue for the dark fields, slate grey
+   placeholders and mats, and brass hairlines. */
+:root,
+:root[data-theme='slate-penthouse'] {
+  --lx-cream: #f2eee7;
+  --lx-cream-soft: #f2eee7;
+  --lx-velvet: #1c1f24;
+  --lx-deep: #3a4452;
+  --lx-travertine: #9aa3ad;
+  --lx-linen: #c79c5a;
+  --lx-frame: #9aa3ad;
+  --lx-frame-alt: #9aa3ad;
+  --lx-glass: #f2eee7;
+  --lx-danger: #3a4452;
+  --lx-brand: #00adfc;
+  --lx-brand-photo: #00adfc;
+  /* The 10%: brass, with charcoal ink on it (6.6:1). Brass type on ivory
+     fails contrast, so on the light grounds it is fills and rules only. */
+  --lx-accent: #c79c5a;
+  --lx-accent-ink: #1c1f24;
+  --lx-accent-rgb: 199 156 90;
+  --lx-deep-rgb: 58 68 82;
+
+  --lx-velvet-rgb: 28 31 36;
+  --lx-linen-rgb: 199 156 90;
+  /* The lit edge and sheen on the pill material. */
+  --lx-light-rgb: 242 238 231;
+
+  --lx-pill-sheen: linear-gradient(135deg, #f2eee7 0%, #f2eee7 100%);
+  --lx-menu-sheen: linear-gradient(135deg, #f2eee7 0%, #f2eee7 100%);
+}
+
+/* Ivory Marble: #F8F6F1 #D8D2C8 #AFA79C #5B5A57 #121212, and nothing else
+   but the logo's cyan. Every other value below is one of the five, or one of
+   them at reduced opacity. Ivory and warm-stone grounds alternating, near
+   black ink, graphite for the dark fields, stone placeholders and mats, and
+   taupe hairlines. */
+:root[data-theme='ivory-marble'] {
+  --lx-cream: #f8f6f1;
+  --lx-cream-soft: #d8d2c8;
+  --lx-velvet: #121212;
+  --lx-deep: #5b5a57;
+  --lx-travertine: #d8d2c8;
+  --lx-linen: #afa79c;
+  --lx-frame: #d8d2c8;
+  --lx-frame-alt: #f8f6f1;
+  --lx-glass: #f8f6f1;
+  --lx-danger: #5b5a57;
+  --lx-brand: #00adfc;
+  --lx-brand-photo: #00adfc;
+  /* 60/30/10: ivory and stone grounds are the 60, graphite and near black
+     (header, menus, footer, buttons) the 30, taupe the 10, with near black
+     ink on it (7.9:1). Cream on graphite is 6.3:1. Taupe type on ivory fails
+     contrast, so on the light grounds it is fills and rules only. */
+  --lx-accent: #afa79c;
+  --lx-accent-ink: #121212;
+  --lx-accent-rgb: 175 167 156;
+  --lx-deep-rgb: 91 90 87;
+
+  --lx-velvet-rgb: 18 18 18;
+  --lx-linen-rgb: 175 167 156;
+  /* The lit edge and sheen on the pill material. */
+  --lx-light-rgb: 248 246 241;
+
+  --lx-pill-sheen: linear-gradient(135deg, #f8f6f1 0%, #f8f6f1 45%, #d8d2c8 100%);
+  --lx-menu-sheen: linear-gradient(135deg, #f8f6f1 0%, #f8f6f1 55%, #d8d2c8 100%);
+}
+
+/* Sapphire Lounge: #0B1B3A #1E3A8A #A1B2D6 #E7E2D9 #B48A5A, and nothing
+   else, except the logo's cyan, which is the practice's own. Every other
+   value below is one of the five, or one of them at reduced opacity.
+   Ivory grounds (one ivory for both, so sections are told apart by their
+   bronze hairlines), navy ink, sapphire for the dark fields, periwinkle
+   accents and photo mats, bronze hairlines. */
+:root[data-theme='sapphire'] {
+  --lx-cream: #e7e2d9;
+  --lx-cream-soft: #e7e2d9;
+  --lx-velvet: #0b1b3a;
+  --lx-deep: #1e3a8a;
+  --lx-travertine: #a1b2d6;
+  --lx-linen: #b48a5a;
+  --lx-frame: #a1b2d6;
+  --lx-frame-alt: #a1b2d6;
+  --lx-glass: #e7e2d9;
+  --lx-danger: #1e3a8a;
+  /* The logo keeps the practice's own cyan in every theme. */
+  --lx-brand: #00adfc;
+  --lx-brand-photo: #00adfc;
+  /* 60/30/10: ivory grounds are the 60, sapphire and navy (header, menus,
+     footer, buttons) the 30, bronze the 10, with navy ink on it (5.4:1).
+     Cream on sapphire is 8:1. Bronze type on ivory fails contrast, so on the
+     light grounds it is fills and rules only. */
+  --lx-accent: #b48a5a;
+  --lx-accent-ink: #0b1b3a;
+  --lx-accent-rgb: 180 138 90;
+  --lx-deep-rgb: 30 58 138;
+
+  --lx-velvet-rgb: 11 27 58;
+  --lx-linen-rgb: 180 138 90;
+  /* The lit edge and sheen on the pill material. */
+  --lx-light-rgb: 231 226 217;
+
+  --lx-pill-sheen: linear-gradient(135deg, #e7e2d9 0%, #e7e2d9 100%);
+  --lx-menu-sheen: linear-gradient(135deg, #e7e2d9 0%, #e7e2d9 100%);
+}
+
+/* Original: the palette the site launched with. */
+:root[data-theme='original'] {
+  --lx-cream: #fdfbf7;
+  --lx-cream-soft: #f4efe6;
+  --lx-velvet: #1c1a17;
+  --lx-deep: #1c1a17;
+  --lx-travertine: #e6dec9;
+  --lx-linen: #dfd7c3;
+  --lx-frame: #f4efe6;
+  --lx-frame-alt: #fdfbf7;
+  --lx-glass: #ffffff;
+  --lx-danger: #8c3a2e;
+  --lx-brand: #00adfc;
+  --lx-brand-photo: #00adfc;
+  --lx-accent: #e6dec9;
+  --lx-accent-ink: #1c1a17;
+  --lx-accent-rgb: 230 222 201;
+  --lx-deep-rgb: 28 26 23;
+
+  --lx-velvet-rgb: 28 26 23;
+  --lx-linen-rgb: 223 215 195;
+  --lx-light-rgb: 255 253 248;
+
+  --lx-pill-sheen: linear-gradient(135deg, #fdfbf7 0%, #f8f3ea 28%, #f1eadb 55%, #eae2d0 80%, #e6dec9 100%);
+  --lx-menu-sheen: linear-gradient(135deg, #fdfbf7 0%, #f6f1e7 55%, #ede5d4 100%);
+}

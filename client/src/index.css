@@ -24,6 +24,7 @@
 
 /* The admin dashboard's design-system tokens: plain custom properties that the
    dashboard reads through inline styles. The public site does not use them. */
+@import './styles/themes.css';
 @import './styles/tokens/fonts.css';
 @import './styles/tokens/colors.css';
 @import './styles/tokens/typography.css';
@@ -103,7 +104,7 @@
   }
 
   ::selection {
-    @apply bg-luxury-velvet text-luxury-cream;
+    @apply bg-luxury-accent text-luxury-accentInk;
   }
 
   :focus-visible {
@@ -133,66 +134,83 @@
 
 .scroll-pill::-webkit-scrollbar-thumb {
   border-radius: 9999px;
-  background: rgb(28 26 23 / 0.28);
+  background: rgb(var(--lx-velvet-rgb) / 0.28);
 }
 
 .scroll-pill::-webkit-scrollbar-thumb:hover {
-  background: rgb(28 26 23 / 0.45);
+  background: rgb(var(--lx-velvet-rgb) / 0.45);
 }
 
 @supports not selector(::-webkit-scrollbar) {
   .scroll-pill {
     scrollbar-width: thin;
-    scrollbar-color: rgb(28 26 23 / 0.28) transparent;
+    scrollbar-color: rgb(var(--lx-velvet-rgb) / 0.28) transparent;
   }
 }
 
 /* ------------------------------------------------------------- pill button */
 
-/* Every button on the public site wears the navigation pill's open material:
-   the same cream gradient, lit top edge, inset bevel and soft drop, so a
-   button reads as the same object as the nav rather than a second system.
+/* Every public button is one pill: the nav's shape, lit top edge, inset bevel
+   and soft drop, in one of two fills from the 60/30/10 split. Plain
+   `.btn-pill` is the 30%: the deep field with cream ink, as the header and
+   footer are. `.btn-accent` on top of it is the 10%: the accent with its own
+   ink, kept for the one action a view most wants taken (Contact, an enquiry,
+   a submit), so it is never the commonest button on a page.
    Layered as a component, so a utility on the element (a margin, a width)
    still wins. Hover deepens the drop and lifts it a pixel; press sets it
-   down. The ink is velvet on every state, so a hover never inverts it. */
+   down. The ink holds on every state, so a hover never inverts it. */
 @layer components {
   .btn-pill {
+    --pill-lit: rgb(var(--lx-light-rgb) / 0.2);
+    --pill-ground: var(--lx-deep);
     border-radius: 9999px;
-    border: 1px solid rgb(223 215 195 / 0.7);
-    color: #1c1a17;
+    border: 1px solid rgb(var(--lx-velvet-rgb) / 0.35);
+    color: var(--lx-cream);
     background:
-      linear-gradient(180deg, rgb(255 253 248 / 0.55) 0%, rgb(255 253 248 / 0.18) 45%, transparent 100%) top / 100% 55% no-repeat,
-      linear-gradient(0deg, rgb(28 26 23 / 0.08) 0%, rgb(28 26 23 / 0.03) 35%, transparent 50%),
-      linear-gradient(135deg, #fdfbf7 0%, #f8f3ea 28%, #f1eadb 55%, #eae2d0 80%, #e6dec9 100%);
+      linear-gradient(180deg, rgb(var(--lx-light-rgb) / 0.16) 0%, rgb(var(--lx-light-rgb) / 0.05) 45%, transparent 100%) top / 100% 55% no-repeat,
+      linear-gradient(0deg, rgb(var(--lx-velvet-rgb) / 0.18) 0%, transparent 50%),
+      var(--pill-ground);
     box-shadow:
-      inset 0 1px 0 rgb(255 253 248 / 0.95),
-      inset 0 -2px 6px rgb(28 26 23 / 0.07),
-      0 2px 4px rgb(28 26 23 / 0.05),
-      0 10px 22px rgb(28 26 23 / 0.09);
-    text-shadow: 0 1px 0 rgb(255 253 248 / 0.95);
+      inset 0 1px 0 var(--pill-lit),
+      inset 0 -2px 6px rgb(var(--lx-velvet-rgb) / 0.18),
+      0 2px 4px rgb(var(--lx-velvet-rgb) / 0.08),
+      0 10px 22px rgb(var(--lx-velvet-rgb) / 0.12);
+    text-shadow: 0 1px 0 rgb(var(--lx-velvet-rgb) / 0.3);
     transition:
       box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1),
       transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
       border-color 420ms ease;
   }
 
+  .btn-accent {
+    --pill-lit: rgb(var(--lx-light-rgb) / 0.5);
+    --pill-ground: var(--lx-accent);
+    border-color: rgb(var(--lx-velvet-rgb) / 0.2);
+    color: var(--lx-accent-ink);
+    text-shadow: 0 1px 0 rgb(var(--lx-light-rgb) / 0.3);
+  }
+
   .btn-pill:hover {
-    border-color: rgb(223 215 195 / 1);
+    border-color: rgb(var(--lx-accent-rgb) / 1);
     transform: translateY(-1px);
     box-shadow:
-      inset 0 1px 0 rgb(255 253 248 / 0.95),
-      inset 0 -2px 6px rgb(28 26 23 / 0.07),
-      0 3px 6px rgb(28 26 23 / 0.06),
-      0 14px 30px rgb(28 26 23 / 0.12),
-      0 26px 50px rgb(28 26 23 / 0.07);
+      inset 0 1px 0 var(--pill-lit),
+      inset 0 -2px 6px rgb(var(--lx-velvet-rgb) / 0.18),
+      0 3px 6px rgb(var(--lx-velvet-rgb) / 0.1),
+      0 14px 30px rgb(var(--lx-velvet-rgb) / 0.16),
+      0 26px 50px rgb(var(--lx-velvet-rgb) / 0.08);
+  }
+
+  .btn-accent:hover {
+    border-color: rgb(var(--lx-velvet-rgb) / 0.45);
   }
 
   .btn-pill:active {
     transform: translateY(0);
     box-shadow:
-      inset 0 1px 0 rgb(255 253 248 / 0.95),
-      inset 0 -1px 4px rgb(28 26 23 / 0.1),
-      0 1px 2px rgb(28 26 23 / 0.08);
+      inset 0 1px 0 var(--pill-lit),
+      inset 0 -1px 4px rgb(var(--lx-velvet-rgb) / 0.22),
+      0 1px 2px rgb(var(--lx-velvet-rgb) / 0.1);
   }
 
   .btn-pill:disabled {
