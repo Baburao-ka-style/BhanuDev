@@ -9,12 +9,13 @@
  * renders. Live data is covered by the browser suite.
  */
 import { render } from '../dist-ssr/render-check.js';
+import { existsSync } from 'node:fs';
 import { demoGet } from '../src/lib/demo.js';
 
 const ROUTES = [
   ['/', 'Our specialty is making utility feel premium.'],
   ['/projects', 'Built work, plate by plate.'],
-  ['/projects/worli-duplex', 'All work'],
+  ['/projects/apartment-in-trump-tower', 'All work'],
   ['/expertise', 'bays of capability.'],
   ['/about', 'The hands that build what the mind draws.'],
   ['/journal', 'Notes from the site.'],
@@ -188,7 +189,7 @@ demoCheck(
   'every list answers in the API shape',
   demoLists.every((r) => Array.isArray(r?.items) && r.items.length > 0 && typeof r.total === 'number'),
 );
-for (const p of ['/projects/worli-duplex', '/blogs/on-the-honest-edge-of-a-stone', '/jobs/junior-architect']) {
+for (const p of ['/projects/apartment-in-trump-tower', '/blogs/on-the-honest-edge-of-a-stone', '/jobs/junior-architect']) {
   demoCheck(`${p} resolves`, Boolean(demoGet(p)?.item));
 }
 demoCheck('a missing record is a 404, not a crash', demoGet('/projects/no-such-project') === null);
@@ -196,7 +197,12 @@ demoCheck('sign-in and admin are never faked', demoGet('/auth/me') === undefined
 
 const demoText = JSON.stringify(demoLists);
 demoCheck('no em/en dash in demo copy', !/[–—]/.test(demoText));
-demoCheck('demo photographs are https', !/"(?:coverImage|image)":"(?!https:\/\/|")/.test(demoText));
+// A demo photograph is either remote (https) or one that ships with the
+// frontend under client/public, and then the file has to be there.
+const demoPhotos = [...demoText.matchAll(/"(?:coverImage|image)":"([^"]+)"/g), ...demoText.matchAll(/"gallery":\[([^\]]*)\]/g)]
+  .flatMap((m) => (m[0].startsWith('"gallery"') ? [...m[1].matchAll(/"([^"]+)"/g)].map((g) => g[1]) : [m[1]]));
+const strayPhoto = demoPhotos.find((src) => !src.startsWith('https://') && !(src.startsWith('/') && existsSync(new URL(`../public${src}`, import.meta.url))));
+demoCheck('demo photographs are https or ship in public/', demoPhotos.length > 0 && !strayPhoto, strayPhoto);
 
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) {

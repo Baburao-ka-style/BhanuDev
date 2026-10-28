@@ -217,7 +217,8 @@ const STOCK = {
     cost: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1400&q=80',
   },
   careers: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=2000&q=80',
-  about: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2000&q=80',
+  // The practice's own photograph, from its brochure, not stock.
+  about: '/work/duplex-penthouse-in-le-pepellion/06.jpg',
   // What a discipline's menu card shows until the real projects arrive, and
   // for any discipline that has none with a photograph of its own.
   disciplines: {
@@ -252,8 +253,32 @@ const SKILLS = [
   { id: 'cost', label: 'Cost', line: 'BOQ estimation and budget control' },
 ];
 
+// The brochure's Skills and Tools page, cut to two lines.
 const SKILLS_LEDE =
-  'Nothing on this list is subcontracted out and supervised from a distance. Our own people hold the trowel, the drawing and the programme.';
+  'Large, time-bound civil works, backed by modern machinery and experienced engineers and supervisors.';
+
+/* The brochure's Core Competencies and Software Proficiency, shown on the
+   expertise page under the bays. Static brand copy, like SKILLS. */
+const COMPETENCIES = [
+  'Design and technical development',
+  'Construction detailing and documentation',
+  'RCC and structural works',
+  'Hand sketching and presentation',
+  'BOQ, estimation and cost management',
+  'Project management',
+  'Design development and execution',
+  'Technical problem solving',
+  'Site execution and multi-trade coordination',
+  'Material and finish knowledge',
+  'Design-to-execution expertise',
+  'Client and architect collaboration',
+];
+const SOFTWARE = [
+  { name: 'AutoCAD', use: 'Precision drafting' },
+  { name: 'Autodesk 3ds Max', use: 'BIM modelling' },
+  { name: 'SketchUp', use: 'Conceptual modelling' },
+  { name: 'Adobe Creative', use: 'Graphics and layouts' },
+];
 
 /* -------------------------------------------------------------- primitives */
 
@@ -1174,9 +1199,9 @@ function SkillsSection({ published }) {
       className="flex h-svh min-h-[36rem] flex-col bg-luxury-creamSoft px-section md:px-[2vw] pb-[3svh] pt-[calc(var(--nav-h)+2svh)] md:min-h-0 md:pb-[4svh] md:pt-[calc(var(--nav-h)+3svh)]"
     >
       <div className="flex flex-wrap items-start justify-between gap-x-16 gap-y-[clamp(1rem,2.5svh,2.5rem)]">
-        <div className="max-w-[50ch]">
-          <h2 className={`${HOME_HEADING_TYPE} heading-rule max-w-[16ch] lg:max-w-none`}>What we carry ourselves.</h2>
-          <p className={`${MID} ${T.body} mt-[clamp(0.75rem,2svh,1.25rem)] hidden md:block`}>{SKILLS_LEDE}</p>
+        <div>
+          <h2 className={`${HOME_HEADING_TYPE} heading-rule max-w-[16ch] md:max-w-none md:whitespace-nowrap`}>What we carry ourselves.</h2>
+          <p className={`${MID} ${T.body} mt-[clamp(0.75rem,2svh,1.25rem)] hidden max-w-[47ch] md:block`}>{SKILLS_LEDE}</p>
         </div>
 
         <div className="flex gap-12 max-md:[@media(max-height:760px)]:hidden">
@@ -1286,9 +1311,9 @@ function AboutSection() {
           <h2 className={`${EXP_HEADING} heading-rule`}>What we do.</h2>
 
           <p className={`${MID} ${ABOUT_BODY} mt-[clamp(1.25rem,3.5svh,2.25rem)]`}>
-            An architect resolves a room on paper. Somebody has to hold that resolution while the
-            building argues with it. We take the drawing set, survey what is really there, and carry
-            the design through demolition, structure, services and finish without letting it drift.
+            Bhanu Enterprise is a contracting and execution team that partners with architects and
+            designers to bring concepts to life. We manage on-site execution, coordination and
+            finishing, with a strong commitment to quality, precision and timely delivery.
           </p>
           <h3 className={`${INK} font-serif font-light text-[clamp(1.15rem,min(1.9vw,3.2svh),1.5rem)] leading-[1.18] mt-[clamp(1.25rem,3.5svh,2.25rem)]`}>
             Execution partner for Architects and Interior Designers
@@ -1537,7 +1562,10 @@ function ClientsMarquee() {
    screen. */
 function HomeView({ go, services, servicesLoading, servicesError }) {
   const { data, error, loading } = useApi('/projects?limit=24');
-  const projects = data?.items ?? [];
+  // Every section here is photographic, so a project listed without a
+  // photograph (the portfolio's full list carries those) stays out of them.
+  // The count is every published project, photographed or not.
+  const projects = (data?.items ?? []).filter((p) => p.coverImage);
   const published = data?.total ?? projects.length;
   const flagged = projects.filter((p) => p.featured);
   const featured = flagged.length ? flagged : projects;
@@ -1580,7 +1608,7 @@ function HomeView({ go, services, servicesLoading, servicesError }) {
 /* -------------------------------------------------------------- portfolio */
 
 function PortfolioView() {
-  const { data, error, loading, reload } = useApi('/projects?limit=60');
+  const { data, error, loading, reload } = useApi('/projects?limit=100');
   const projects = data?.items ?? [];
   const [params, setParams] = useSearchParams();
 
@@ -1598,7 +1626,9 @@ function PortfolioView() {
     () => ['All', ...[...new Set(projects.map((p) => p.discipline).filter(Boolean))].sort()],
     [projects],
   );
-  const shown = filter === 'All' ? projects : projects.filter((p) => p.discipline === filter);
+  const listed = filter === 'All' ? projects : projects.filter((p) => p.discipline === filter);
+  // The grid is photographs; a project without one is in the list below it.
+  const shown = listed.filter((p) => p.coverImage);
 
   // The band under the header, and what changes when a chip is pressed: the
   // cover of the first project in whatever is on screen. Taken from the shown
@@ -1659,14 +1689,14 @@ function PortfolioView() {
           Edge to edge from md; stacked on a phone they keep the gutter, as on
           the home page. */}
       <div className={`${GUTTER} md:px-0`}>
-        {shown.length === 0 && (
+        {listed.length === 0 && (
           <div className="pt-16 md:px-section">
             {loading && <Loading label="Loading the work" />}
             {error && <Failed error={error} onRetry={reload} />}
             {!loading && !error && projects.length === 0 && (
               <Empty>Nothing is published yet. Add a project in the dashboard and it appears here.</Empty>
             )}
-            {!loading && projects.length > 0 && shown.length === 0 && (
+            {!loading && projects.length > 0 && listed.length === 0 && (
               <Empty>No work published under that category yet.</Empty>
             )}
           </div>
@@ -1681,12 +1711,68 @@ function PortfolioView() {
         )}
       </div>
 
-      <div className={GUTTER}>
-        <p className={`${SOFT} mt-16 max-w-[62ch] text-[1.0625rem] leading-[1.75]`}>
-          Records without an uploaded image show a tonal plate. Upload one in the dashboard to replace it.
-        </p>
-      </div>
+      {listed.length > 0 && <ProjectList projects={listed} />}
     </div>
+  );
+}
+
+/* Every project, photographed or not, as a plain list under the grid: the
+   practice's full record, by discipline and newest first. It follows the
+   filter above it. A project with photographs opens its page; one without
+   has no page worth opening, so it is a row of text. */
+function ProjectList({ projects }) {
+  const groups = DISCIPLINES
+    .map((d) => ({
+      discipline: d,
+      rows: projects
+        .filter((p) => p.discipline === d)
+        .sort((a, b) => (b.year ?? 0) - (a.year ?? 0)),
+    }))
+    .filter((g) => g.rows.length > 0);
+
+  return (
+    <section className={`${GUTTER} mt-24 lg:mt-32`} aria-labelledby="project-list">
+      <h2 id="project-list" className={`${T.d3} heading-rule`}>Every project.</h2>
+
+      <div className="mt-12 grid gap-16 lg:mt-16">
+        {groups.map((g) => (
+          <div key={g.discipline}>
+            <Meta className={`${SOFT} block`}>{g.discipline}. {g.rows.length}</Meta>
+            <ul className="mt-5 border-t border-luxury-linen">
+              {g.rows.map((p) => {
+                const name = (
+                  <span className={`${INK} ${T.d4} min-w-0`}>
+                    {p.coverImage ? (
+                      <>
+                        <span className={TLINK}>{tx(p.title)}</span>
+                        <ArrowUpRight size={14} strokeWidth={STROKE} aria-hidden="true" className="ml-2 inline align-baseline text-luxury-velvet/55" />
+                      </>
+                    ) : tx(p.title)}
+                  </span>
+                );
+                const meta = [p.location, p.year].filter(Boolean).map(tx).join('. ');
+                const row = (
+                  <>
+                    {name}
+                    <span className={`${SOFT} ${T.body} md:text-right`}>{meta}</span>
+                  </>
+                );
+                const cls = 'grid gap-x-10 gap-y-1 border-b border-luxury-linen py-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-baseline';
+                return (
+                  <li key={p.id}>
+                    {p.coverImage ? (
+                      <Link to={`/projects/${p.slug}`} className={`group ${cls}`}>{row}</Link>
+                    ) : (
+                      <div className={cls}>{row}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -1918,10 +2004,52 @@ function ExpertiseView({ services, loading, error }) {
 
       {services.length > 0 && <BayScroller services={services} />}
 
+      <CompetenciesSection />
       <ProcessSection />
       <TestimonialsSection />
       <FaqSection />
     </div>
+  );
+}
+
+/* The brochure's Skills and Tools page: what the practice is competent in,
+   and the software it draws in. Taller than a screen on a phone, so it is not
+   held to one the way the sections around it are. */
+function CompetenciesSection() {
+  return (
+    <section className="px-section py-[max(4rem,10svh)]" aria-labelledby="competencies">
+      <div className="grid gap-[5svh] lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
+        <div>
+          <h2 id="competencies" className={`${EXP_HEADING} heading-rule max-w-[16ch]`}>Skills and tools.</h2>
+          <p className={`${MID} ${T.body} mt-8 max-w-[44ch]`}>
+            We continuously adopt the latest technologies, materials, systems and processes to
+            strengthen construction, protection and the rehabilitation of existing structures.
+          </p>
+        </div>
+
+        <div className="grid gap-12">
+          <div>
+            <Meta className={`${SOFT} block`}>Core competencies</Meta>
+            <ul className="mt-5 grid border-t border-luxury-linen sm:grid-cols-2 sm:gap-x-10">
+              {COMPETENCIES.map((c) => (
+                <li key={c} className={`${MID} ${T.body} border-b border-luxury-linen py-3`}>{c}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <Meta className={`${SOFT} block`}>Software</Meta>
+            <dl className="mt-5 grid border-t border-luxury-linen sm:grid-cols-2 sm:gap-x-10">
+              {SOFTWARE.map((t) => (
+                <div key={t.name} className="flex items-baseline justify-between gap-6 border-b border-luxury-linen py-3">
+                  <dt className={`${INK} ${T.body} whitespace-nowrap font-normal`}>{t.name}</dt>
+                  <dd className={`${SOFT} ${T.body} text-right`}>{t.use}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -2026,7 +2154,7 @@ function FaqSection() {
   return (
     <section className={`${EXP_SCREEN} justify-center bg-luxury-creamSoft`} aria-labelledby="faq">
       <div className="grid gap-[5svh] lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
-        <h2 id="faq" className={`${EXP_HEADING} heading-rule max-w-[14ch]`}>Questions, answered.</h2>
+        <h2 id="faq" className={`${EXP_HEADING} heading-rule max-w-[14ch] md:max-w-none md:whitespace-nowrap`}>Questions, answered.</h2>
 
         <div className="border-t border-luxury-linen">
           {FAQS.map((item) => (
@@ -2175,42 +2303,48 @@ function AboutView() {
 
   return (
     <div className={`animate-rise ${GUTTER} pt-28 lg:pt-36`}>
-      <h1 className={`${T.d1} heading-rule max-w-[20ch]`}>The hands that build what the mind draws.</h1>
+      {/* One line from md: at the d1 size it is wider than a laptop screen,
+          so from md it is sized to the width it has to fit. */}
+      <h1 className={`${T.d1} heading-rule max-w-[20ch] md:max-w-none md:whitespace-nowrap md:text-[min(5rem,4.3vw)]`}>The hands that build what the mind draws.</h1>
 
       <div className="mt-20 grid gap-16 lg:mt-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-24">
         <div className="max-w-[66ch]">
+          {/* The brochure's About Us page, in its words. */}
           <p className={PROSE_P}>
-            An architect resolves a room on paper. Somebody has to hold that resolution while the
-            building argues with it. That is the work we do. We take the drawing set, survey what is
-            really there, and carry the design through demolition, structure, services and finish
-            without letting it drift.
+            We are a professional company of interior designers and civil consultants, established
+            in {CONTACT.established}, with a proven track record of excellence and trust.
           </p>
           <p className={PROSE_P}>
-            Most of what decides a room is settled before anything is visible. Whether a slab was cut
-            cleanly. Whether the fall of a bathroom floor was set before tiling. Whether the
-            waterproofing was applied as a system rather than a coat. We treat that half of the job as
-            the half that matters, because it is the half that cannot be revisited.
+            Bhanu Enterprise is a contracting and execution team that partners with architects and
+            designers to bring concepts to life. We manage on-site execution, coordination and
+            finishing, with a strong commitment to quality, precision and timely delivery.
           </p>
           <p className={PROSE_P}>
-            On site we run our own supervisors, so accountability never fragments across vendors.
-            Trades are sequenced to the week and set out from a single datum. That is why shadow gaps
-            stay parallel and stone courses land where the elevation said they would.
+            With experience across residential and commercial projects, we handle complex civil works
+            through skilled manpower, well-equipped machinery, and experienced engineers and
+            supervisors. From planning to completion, we ensure every project is delivered with care,
+            accuracy and consistency.
           </p>
           <p className={PROSE_P}>
-            Wood, stone and metal are handled to the tolerance the drawing implies, not the tolerance
-            the site would settle for. Veneers sequenced from one log. Stone selected slab by slab and
-            honed in place. Metal fabricated to fit the opening it was drawn for.
+            We are committed to using the latest technologies, materials, systems and construction
+            methods to improve quality, strengthen durability, and support the rehabilitation of
+            existing structures.
+          </p>
+          <p className={`${INK} ${T.d4} mt-10`}>
+            Our specialty is making utility feel premium. Quality is our legacy: we build quality
+            that outlives cost.
           </p>
         </div>
 
         <aside>
           <div className="border border-luxury-linen bg-luxury-creamSoft p-2">
-            <Plate label="Anil Chitroda" sublabel="Founder" toneKey="founder" ratio="aspect-[4/5]" />
+            <Plate src="/work/team/anil-chitroda.jpg" label="Anil Chitroda" sublabel="Founder" toneKey="founder" ratio="aspect-[4/5]" />
           </div>
           <div className="mt-8 border-t border-luxury-linen pt-8">
-            <p className={`${MID} text-[1.25rem] leading-[1.75]`}>
-              Bhanu Enterprise has been on site since {CONTACT.established}, working alongside the
-              practices whose names sit on the drawings. The founder still walks the floor.
+            <p className={`${INK} ${T.d4}`}>Anil Chitroda, Founder</p>
+            <p className={`${MID} mt-4 text-[1.25rem] leading-[1.75]`}>
+              Design and execution expertise: interior detailing, from lighting and materials to
+              finishes and space planning, with a focus on practical, polished execution.
             </p>
             <dl className="mt-10 grid gap-6">
               <div>
@@ -2219,7 +2353,7 @@ function AboutView() {
               </div>
               <div>
                 <dt className={`${T.meta} ${SOFT}`}>Practice</dt>
-                <dd className={`${T.d4} mt-2`}>Structural execution and contracting</dd>
+                <dd className={`${T.d4} mt-2`}>Interior designers and civil consultants</dd>
               </div>
             </dl>
           </div>
@@ -2384,7 +2518,7 @@ function CareersView() {
 
   return (
     <div className={`animate-rise ${GUTTER} pt-28 lg:pt-36`}>
-      <h1 className={`${T.d1} heading-rule max-w-[20ch]`}>There is room for a few more.</h1>
+      <h1 className={`${T.d1} heading-rule max-w-[20ch] md:max-w-none md:whitespace-nowrap`}>There is room for a few more.</h1>
       <p className={`${SOFT} ${T.lede} mt-14 max-w-[54ch]`}>
         We hire people who want to be on site, who read a drawing properly, and who care about the
         half of the work nobody photographs.
@@ -2563,7 +2697,7 @@ function JobDetailView({ slug }) {
 function ContactBlock({ heading, id }) {
   return (
     <div id={id}>
-      <h2 className={`${T.d1} heading-rule max-w-[18ch]`}>{heading}</h2>
+      <h2 className={`${T.d1} heading-rule max-w-[18ch] md:max-w-none md:whitespace-nowrap`}>{heading}</h2>
 
       <div className="mt-20 grid gap-16 lg:mt-24 lg:grid-cols-[0.85fr_1.15fr] lg:gap-24">
         <div>
@@ -2888,7 +3022,7 @@ function BarNav({ pathname, services, ink }) {
 
   // One request for the session, as the pill made: a cover and a count for
   // each discipline card.
-  const { data: projectData } = useApi('/projects?limit=60');
+  const { data: projectData } = useApi('/projects?limit=100');
   const byDiscipline = useMemo(() => {
     const out = {};
     for (const p of projectData?.items ?? []) {
