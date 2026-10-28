@@ -3,7 +3,7 @@
  *
  * DESIGN READ
  * Architectural-editorial portfolio for a structural execution firm addressing
- * high-end architects. Gallery whitespace, a warm cream ground, Author
+ * high-end architects. Gallery whitespace, a warm cream ground, Magreb
  * throughout, display and text alike. Styled entirely with Tailwind utilities; the
  * tokens (luxury palette, fonts, the 8vw `section` spacing, keyframes) live in
  * client/tailwind.config.js.
@@ -94,8 +94,8 @@ const T = {
   // Tracked-out sans for metadata and field labels. Never above a headline.
   meta: 'font-sans text-[10px] font-medium uppercase tracking-[0.3em]',
   nav: 'font-sans text-[11px] font-normal uppercase tracking-[0.16em]',
-  body: 'text-[0.9375rem] leading-[1.8]',
-  lede: 'text-[1.0625rem] leading-[1.9]',
+  body: 'text-[1.1875rem] leading-[1.75]',
+  lede: 'text-[1.3125rem] leading-[1.75]',
 };
 
 // A home section's heading. Its own step between d3 and d2, because neither
@@ -264,15 +264,15 @@ function Rule({ className = '' }) {
   return <span className={`block h-px w-full bg-luxury-linen ${className}`} />;
 }
 function Loading({ label }) {
-  return <p className={`${SOFT} text-[0.9375rem]`} role="status">{label}</p>;
+  return <p className={`${SOFT} text-[1.1875rem]`} role="status">{label}</p>;
 }
 function Empty({ children }) {
-  return <p className={`${SOFT} text-[0.9375rem]`}>{children}</p>;
+  return <p className={`${SOFT} text-[1.1875rem]`}>{children}</p>;
 }
 function Failed({ error, onRetry }) {
   return (
     <div role="alert">
-      <p className="text-[0.9375rem] text-danger">{error?.message ?? 'Something went wrong.'}</p>
+      <p className="text-[1.1875rem] text-danger">{error?.message ?? 'Something went wrong.'}</p>
       {onRetry && (
         <button type="button" onClick={onRetry} className={`${T.nav} ${TLINK} ${INK} mt-4`}>Try again</button>
       )}
@@ -774,7 +774,7 @@ function ShowcaseSection({ projects, loading, error }) {
           end of it. Below md the two are allowed to wrap onto separate lines,
           and the band grows with them. */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-10 gap-y-3 py-[2svh] md:h-[14%] md:flex-nowrap md:py-0">
-        <h2 className={`${HOME_HEADING_TYPE} max-w-[24ch] md:max-w-none`}>Projects</h2>
+        <h2 className={`${HOME_HEADING_TYPE} heading-rule max-w-[24ch] md:max-w-none`}>Projects</h2>
 
         {projects.length > 0 && (
           <Link to="/projects" className={`${T.nav} ${BTN_OUTLINE} shrink-0`}>
@@ -797,7 +797,7 @@ function ShowcaseSection({ projects, loading, error }) {
             so the gap width is what sets its thickness. */}
         {shown.length > 0 && (
           <div
-            className={`grid h-full gap-[2px] bg-luxury-linen/60 md:-mx-[2vw] ${
+            className={`grid h-full gap-[2px] bg-luxury-accent md:-mx-[2vw] ${
               shown.length > 1 ? 'grid-cols-2' : 'grid-cols-1'
             } ${shown.length > 2 ? 'grid-rows-2' : 'grid-rows-1'}`}
           >
@@ -909,7 +909,7 @@ function GalleryDock({ projects, loading }) {
       onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false); }}
       className="flex h-svh min-h-[30rem] flex-col bg-luxury-cream px-section md:px-[2vw] pb-[2svh] pt-[calc(var(--nav-h)+1svh)]"
     >
-      <h2 className={`${HOME_HEADING_TYPE} shrink-0 pb-[clamp(0.75rem,2svh,1.25rem)]`}>Gallery</h2>
+      <h2 className={`${HOME_HEADING_TYPE} heading-rule shrink-0 pb-[clamp(0.75rem,2svh,1.25rem)]`}>Gallery</h2>
 
       {count === 0 ? (
         <div className="grid flex-1 place-items-center">
@@ -1044,7 +1044,7 @@ function ServicesSection({ services, loading, error }) {
         {/* The section's name at the home heading size, with the statement
             under it a step smaller (d4) so the name leads. */}
         <div className="[grid-area:head]">
-          <h2 className={HOME_HEADING_TYPE}>Expertise</h2>
+          <h2 className={`${HOME_HEADING_TYPE} heading-rule`}>Expertise</h2>
           <p className={`${T.d4} ${MID} mt-[clamp(0.5rem,1.5svh,1rem)] max-w-[32ch]`}>Our specialty is making utility feel premium.</p>
         </div>
 
@@ -1079,8 +1079,10 @@ function ServicesSection({ services, loading, error }) {
               </ul>
 
               {/* Keyed on the bay, so the line arrives with a short fade each
-                  time rather than snapping over the last one. */}
-              <p key={bay.id} className={`${MID} ${T.body} mt-[clamp(0.75rem,2.5svh,1.5rem)] max-w-[52ch] line-clamp-2 max-md:[@media(max-height:720px)]:hidden md:line-clamp-3 animate-fade motion-reduce:animate-none lg:line-clamp-2`}>
+                  time rather than snapping over the last one. On a short
+                  screen it gives way, at lg from 760px down, so the Explore
+                  row stays inside the section. */}
+              <p key={bay.id} className={`${MID} ${T.body} mt-[clamp(0.75rem,2.5svh,1.5rem)] max-w-[52ch] line-clamp-2 max-md:[@media(max-height:720px)]:hidden md:line-clamp-3 animate-fade motion-reduce:animate-none lg:line-clamp-2 lg:[@media(max-height:760px)]:hidden`}>
                 {tx(bay.body)}
               </p>
 
@@ -1155,7 +1157,7 @@ function ServicesSection({ services, loading, error }) {
    and on a short one the figures and the open line do too: the figures are
    repeated in the section that follows. */
 const SPINES = [
-  { field: 'bg-luxury-deep', ink: 'text-luxury-cream', soft: 'text-luxury-cream/80' },
+  { field: 'bg-luxury-deep', ink: 'text-luxury-cream', soft: 'text-luxury-cream/90' },
   { field: 'bg-luxury-travertine', ink: 'text-luxury-velvet', soft: 'text-luxury-velvet/80' },
   { field: 'bg-luxury-linen', ink: 'text-luxury-velvet', soft: 'text-luxury-velvet/90' },
   { field: 'bg-luxury-cream', ink: 'text-luxury-velvet', soft: 'text-luxury-velvet/65' },
@@ -1171,20 +1173,20 @@ function SkillsSection({ published }) {
       data-snap
       className="flex h-svh min-h-[36rem] flex-col bg-luxury-creamSoft px-section md:px-[2vw] pb-[3svh] pt-[calc(var(--nav-h)+2svh)] md:min-h-0 md:pb-[4svh] md:pt-[calc(var(--nav-h)+3svh)]"
     >
-      <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-[clamp(1rem,2.5svh,2.5rem)]">
+      <div className="flex flex-wrap items-start justify-between gap-x-16 gap-y-[clamp(1rem,2.5svh,2.5rem)]">
         <div className="max-w-[50ch]">
-          <h2 className={`${HOME_HEADING_TYPE} max-w-[16ch] lg:max-w-none`}>What we carry ourselves.</h2>
+          <h2 className={`${HOME_HEADING_TYPE} heading-rule max-w-[16ch] lg:max-w-none`}>What we carry ourselves.</h2>
           <p className={`${MID} ${T.body} mt-[clamp(0.75rem,2svh,1.25rem)] hidden md:block`}>{SKILLS_LEDE}</p>
         </div>
 
         <div className="flex gap-12 max-md:[@media(max-height:760px)]:hidden">
           <div>
             <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-light leading-none`}><SlidingNumber to={years} /></span>
-            <p className={`${SOFT} mt-3 max-w-[20ch] text-[0.8125rem] leading-[1.6]`}>Years continuously on site, since {CONTACT.established}.</p>
+            <p className={`${SOFT} mt-3 max-w-[20ch] text-[1.0625rem] leading-[1.55]`}>Years continuously on site, since {CONTACT.established}.</p>
           </div>
           <div>
             <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-light leading-none`}><SlidingNumber to={published} /></span>
-            <p className={`${SOFT} mt-3 max-w-[20ch] text-[0.8125rem] leading-[1.6]`}>Projects published, every one managed in the studio dashboard.</p>
+            <p className={`${SOFT} mt-3 max-w-[20ch] text-[1.0625rem] leading-[1.55]`}>Projects published, every one managed in the studio dashboard.</p>
           </div>
         </div>
       </div>
@@ -1257,7 +1259,7 @@ function SkillsSection({ published }) {
    The copy's spacing, heading and body size answer to the screen's height
    as well as its width, so a short laptop and a tall desktop show the same
    proportions rather than one cramped and one with the copy floating. */
-const ABOUT_BODY = 'text-[0.9375rem] leading-[1.8] md:text-[clamp(0.875rem,2.1svh,1.0625rem)] md:leading-[1.75]';
+const ABOUT_BODY = 'text-[1.1875rem] leading-[1.75] md:text-[clamp(1.0625rem,2.6svh,1.3125rem)] md:leading-[1.65]';
 
 function AboutSection() {
   return (
@@ -1281,8 +1283,7 @@ function AboutSection() {
         </div>
 
         <div className="max-w-[54ch] md:self-center lg:max-w-[60ch]">
-          <h2 className={EXP_HEADING}>What we do.</h2>
-          <div className="mt-[clamp(1rem,2.5svh,1.75rem)] h-[2px] w-24 bg-luxury-accent" aria-hidden="true" />
+          <h2 className={`${EXP_HEADING} heading-rule`}>What we do.</h2>
 
           <p className={`${MID} ${ABOUT_BODY} mt-[clamp(1.25rem,3.5svh,2.25rem)]`}>
             An architect resolves a room on paper. Somebody has to hold that resolution while the
@@ -1486,7 +1487,7 @@ function ClientsMarquee() {
     <section ref={ref} data-snap className="flex flex-col bg-luxury-cream pt-[var(--nav-h)]">
       {/* Top: who the work was for. */}
       <div className="flex flex-col px-section md:px-[2vw] py-[4svh] md:pb-[2svh] md:pt-[1svh]">
-        <h2 className={`${HOME_HEADING_TYPE} max-w-[24ch]`}>Who we build for.</h2>
+        <h2 className={`${HOME_HEADING_TYPE} heading-rule max-w-[24ch]`}>Who we build for.</h2>
 
         <div className="mt-6 md:mt-[clamp(0.75rem,2svh,1.5rem)]">
           {loading && <Loading label="Loading the client list" />}
@@ -1634,7 +1635,7 @@ function PortfolioView() {
       {/* The heading and the filters share one row on the page beneath the
           band, so the first projects are on screen without scrolling. */}
       <header className={`${GUTTER} flex flex-wrap items-end justify-between gap-x-12 gap-y-6 py-8 lg:py-10`}>
-        <h1 className={T.d3}>Built work, plate by plate.</h1>
+        <h1 className={`${T.d3} heading-rule`}>Built work, plate by plate.</h1>
 
         {categories.length > 1 && (
           <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
@@ -1672,7 +1673,7 @@ function PortfolioView() {
         )}
 
         {shown.length > 0 && (
-          <div className="grid grid-cols-1 gap-[2px] bg-luxury-linen/60 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-[2px] bg-luxury-accent md:grid-cols-2 lg:grid-cols-3">
             {shown.map((p) => (
               <ShowcasePanel key={p.id} project={p} height="h-[60svh] min-h-[22rem] md:h-[62svh]" heading="h2" />
             ))}
@@ -1681,7 +1682,7 @@ function PortfolioView() {
       </div>
 
       <div className={GUTTER}>
-        <p className={`${SOFT} mt-16 max-w-[62ch] text-[0.8125rem] leading-[1.8]`}>
+        <p className={`${SOFT} mt-16 max-w-[62ch] text-[1.0625rem] leading-[1.75]`}>
           Records without an uploaded image show a tonal plate. Upload one in the dashboard to replace it.
         </p>
       </div>
@@ -1816,7 +1817,7 @@ function ProjectDetailView({ slug }) {
         <>
           <header className="mt-14 max-w-[24ch]">
             <h1 className={T.d1}>{tx(project.title)}</h1>
-            <p className={`${SOFT} mt-8 text-[0.9375rem]`}>{projectMeta(project)}</p>
+            <p className={`${SOFT} mt-8 text-[1.1875rem]`}>{projectMeta(project)}</p>
           </header>
 
           {project.summary && (
@@ -1898,7 +1899,7 @@ function ExpertiseView({ services, loading, error }) {
   return (
     <div className="animate-rise pt-28 lg:pt-36">
       <div className={GUTTER}>
-        <h1 className={`${T.d1} max-w-[20ch]`}>{heading}</h1>
+        <h1 className={`${T.d1} heading-rule max-w-[20ch]`}>{heading}</h1>
         <p className={`${SOFT} ${T.lede} mt-14 max-w-[56ch]`}>
           Read this the way you would read a catalog. Each bay is a body of work we carry ourselves,
           with our own supervisors on the floor.
@@ -1949,7 +1950,7 @@ const PROCESS = [
 function ProcessSection() {
   return (
     <section className={`${EXP_SCREEN} bg-luxury-creamSoft`} aria-labelledby="process">
-      <h2 id="process" className={`${EXP_HEADING} max-w-[20ch]`}>The signature process.</h2>
+      <h2 id="process" className={`${EXP_HEADING} heading-rule max-w-[20ch]`}>The signature process.</h2>
 
       {/* The rules between phases are the list's own background showing
           through a one pixel gap, so they meet cleanly at every breakpoint. */}
@@ -1958,7 +1959,7 @@ function ProcessSection() {
           <li key={phase.title} className="flex flex-col bg-luxury-creamSoft px-[clamp(1.25rem,2.2vw,2rem)] py-[3.5svh]">
             <span className={`${SOFT} font-serif text-[clamp(1.4rem,4.5svh,2.2rem)] font-light leading-none`}>{bayNumber(i)}</span>
             <h3 className="mt-[3svh] font-serif text-[clamp(1.1rem,3.2svh,1.5rem)] font-light leading-[1.2] md:mt-auto">{phase.title}</h3>
-            <p className={`${MID} mt-[1.6svh] text-[clamp(0.8125rem,2.2svh,0.9375rem)] leading-[1.65]`}>{phase.body}</p>
+            <p className={`${MID} mt-[1.6svh] text-[clamp(1rem,2.7svh,1.1875rem)] leading-[1.55]`}>{phase.body}</p>
           </li>
         ))}
       </ol>
@@ -1979,7 +1980,7 @@ function TestimonialsSection() {
 
   return (
     <section className={EXP_SCREEN} aria-labelledby="testimonials">
-      <h2 id="testimonials" className={`${EXP_HEADING} max-w-[20ch]`}>In our clients&apos; words.</h2>
+      <h2 id="testimonials" className={`${EXP_HEADING} heading-rule max-w-[20ch]`}>In our clients&apos; words.</h2>
 
       {loading && <div className="mt-[5svh]"><Loading label="Loading the testimonials" /></div>}
 
@@ -2025,7 +2026,7 @@ function FaqSection() {
   return (
     <section className={`${EXP_SCREEN} justify-center bg-luxury-creamSoft`} aria-labelledby="faq">
       <div className="grid gap-[5svh] lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
-        <h2 id="faq" className={`${EXP_HEADING} max-w-[14ch]`}>Questions, answered.</h2>
+        <h2 id="faq" className={`${EXP_HEADING} heading-rule max-w-[14ch]`}>Questions, answered.</h2>
 
         <div className="border-t border-luxury-linen">
           {FAQS.map((item) => (
@@ -2039,7 +2040,7 @@ function FaqSection() {
                   className="shrink-0 transition-transform duration-[420ms] ease-out group-open:rotate-45"
                 />
               </summary>
-              <p className={`${MID} max-w-[60ch] pb-[3svh] text-[clamp(0.8125rem,2.3svh,0.9375rem)] leading-[1.7]`}>{item.a}</p>
+              <p className={`${MID} max-w-[60ch] pb-[3svh] text-[clamp(1rem,2.8svh,1.1875rem)] leading-[1.6]`}>{item.a}</p>
             </details>
           ))}
         </div>
@@ -2174,7 +2175,7 @@ function AboutView() {
 
   return (
     <div className={`animate-rise ${GUTTER} pt-28 lg:pt-36`}>
-      <h1 className={`${T.d1} max-w-[20ch]`}>The hands that build what the mind draws.</h1>
+      <h1 className={`${T.d1} heading-rule max-w-[20ch]`}>The hands that build what the mind draws.</h1>
 
       <div className="mt-20 grid gap-16 lg:mt-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-24">
         <div className="max-w-[66ch]">
@@ -2207,7 +2208,7 @@ function AboutView() {
             <Plate label="Anil Chitroda" sublabel="Founder" toneKey="founder" ratio="aspect-[4/5]" />
           </div>
           <div className="mt-8 border-t border-luxury-linen pt-8">
-            <p className={`${MID} text-[1rem] leading-[1.85]`}>
+            <p className={`${MID} text-[1.25rem] leading-[1.75]`}>
               Bhanu Enterprise has been on site since {CONTACT.established}, working alongside the
               practices whose names sit on the drawings. The founder still walks the floor.
             </p>
@@ -2260,7 +2261,7 @@ function AboutView() {
       </section>
 
       <div className="mx-auto mt-24 flex max-w-[54ch] flex-col items-center text-center lg:mt-32">
-        <h2 className={T.d3}>Work with us.</h2>
+        <h2 className={`${T.d3} heading-rule`}>Work with us.</h2>
         <p className={`${MID} ${T.body} mt-6`}>
           We look for site engineers, supervisors and craftspeople who care about the half of the job
           nobody sees. You learn on live sites, next to people who have done it for years, and you
@@ -2283,7 +2284,7 @@ function JournalView() {
 
   return (
     <div className={`animate-rise ${GUTTER} pt-28 lg:pt-36`}>
-      <h1 className={`${T.d1} max-w-[20ch]`}>Notes from the site.</h1>
+      <h1 className={`${T.d1} heading-rule max-w-[20ch]`}>Notes from the site.</h1>
       <p className={`${SOFT} ${T.lede} mt-14 max-w-[54ch]`}>
         What we learn between the drawing and the finished room. Written and published from the
         studio dashboard.
@@ -2311,7 +2312,7 @@ function JournalView() {
                   </div>
                   <div className="mt-5 px-1">
                     <h2 className={T.d4}><span className={TLINK}>{tx(post.title)}</span></h2>
-                    {post.excerpt && <p className={`${SOFT} mt-3 max-w-[42ch] text-[0.875rem] leading-[1.75]`}>{tx(post.excerpt)}</p>}
+                    {post.excerpt && <p className={`${SOFT} mt-3 max-w-[42ch] text-[1.125rem] leading-[1.7]`}>{tx(post.excerpt)}</p>}
                     <p className={`${SOFT} mt-4 text-[0.8125rem]`}>
                       {[tx(post.author), post.publishedAt ? formatDate(post.publishedAt) : null].filter(Boolean).join('. ')}
                     </p>
@@ -2345,7 +2346,7 @@ function JournalPostView({ slug }) {
         <>
           <header className="mt-14 max-w-[28ch]">
             <h1 className={T.d1}>{tx(post.title)}</h1>
-            <p className={`${SOFT} mt-8 text-[0.9375rem]`}>
+            <p className={`${SOFT} mt-8 text-[1.1875rem]`}>
               {[tx(post.kind), tx(post.author), post.publishedAt ? formatDate(post.publishedAt) : null].filter(Boolean).join('. ')}
             </p>
           </header>
@@ -2354,7 +2355,7 @@ function JournalPostView({ slug }) {
             <Plate src={post.coverImage} label={tx(post.kind)} toneKey={post.slug} ratio="aspect-[16/9]" large />
           </div>
 
-          {post.excerpt && <p className={`${MID} mt-16 max-w-[58ch] text-[1.125rem] leading-[1.85]`}>{tx(post.excerpt)}</p>}
+          {post.excerpt && <p className={`${MID} mt-16 max-w-[58ch] text-[1.375rem] leading-[1.75]`}>{tx(post.excerpt)}</p>}
           {post.content && <div className="mt-12"><Prose text={post.content} /></div>}
 
           {tags.length > 0 && (
@@ -2383,7 +2384,7 @@ function CareersView() {
 
   return (
     <div className={`animate-rise ${GUTTER} pt-28 lg:pt-36`}>
-      <h1 className={`${T.d1} max-w-[20ch]`}>There is room for a few more.</h1>
+      <h1 className={`${T.d1} heading-rule max-w-[20ch]`}>There is room for a few more.</h1>
       <p className={`${SOFT} ${T.lede} mt-14 max-w-[54ch]`}>
         We hire people who want to be on site, who read a drawing properly, and who care about the
         half of the work nobody photographs.
@@ -2409,7 +2410,7 @@ function CareersView() {
                 className="group grid w-full gap-3 border-b border-luxury-linen py-8 text-left sm:grid-cols-[1.2fr_1fr_auto] sm:items-baseline sm:gap-10"
               >
                 <h2 className={T.d3}><span className={TLINK}>{tx(job.title)}</span></h2>
-                <p className={`${SOFT} text-[0.9375rem]`}>
+                <p className={`${SOFT} text-[1.1875rem]`}>
                   {[job.department, job.location, tx(job.experience)].filter(Boolean).join('. ')}
                 </p>
                 <span className={`${T.nav} ${MID} inline-flex items-center gap-2`}>
@@ -2496,11 +2497,11 @@ function JobDetailView({ slug }) {
           <div>
             <header className="max-w-[24ch]">
               <h1 className={T.d1}>{tx(job.title)}</h1>
-              <p className={`${SOFT} mt-8 text-[0.9375rem]`}>
+              <p className={`${SOFT} mt-8 text-[1.1875rem]`}>
                 {[job.department, job.employmentType, job.location, tx(job.experience),
                   job.openings > 1 ? `${job.openings} openings` : null].filter(Boolean).join('. ')}
               </p>
-              {job.closesAt && <p className={`${SOFT} mt-3 text-[0.875rem]`}>Applications close {formatDate(job.closesAt)}.</p>}
+              {job.closesAt && <p className={`${SOFT} mt-3 text-[1.125rem]`}>Applications close {formatDate(job.closesAt)}.</p>}
             </header>
 
             {job.summary && <p className={`${MID} ${T.lede} mt-12 max-w-[56ch]`}>{tx(job.summary)}</p>}
@@ -2531,8 +2532,8 @@ function JobDetailView({ slug }) {
 
           <aside className="lg:sticky lg:top-28 lg:self-start">
             <div className="border-t border-luxury-linen pt-8">
-              <h2 className={T.d3}>Apply</h2>
-              <p className={`${SOFT} mt-4 max-w-[34ch] text-[0.9375rem] leading-[1.7]`}>
+              <h2 className={`${T.d3} heading-rule`}>Apply</h2>
+              <p className={`${SOFT} mt-4 max-w-[34ch] text-[1.1875rem] leading-[1.65]`}>
                 Tell us where you have worked. We read every one.
               </p>
               <div className="mt-10"><ApplyForm role={tx(job.title)} /></div>
@@ -2562,7 +2563,7 @@ function JobDetailView({ slug }) {
 function ContactBlock({ heading, id }) {
   return (
     <div id={id}>
-      <h2 className={`${T.d1} max-w-[18ch]`}>{heading}</h2>
+      <h2 className={`${T.d1} heading-rule max-w-[18ch]`}>{heading}</h2>
 
       <div className="mt-20 grid gap-16 lg:mt-24 lg:grid-cols-[0.85fr_1.15fr] lg:gap-24">
         <div>
@@ -2577,14 +2578,14 @@ function ContactBlock({ heading, id }) {
           <div className="mt-12 border-t border-luxury-linen pt-8">
             <Meta className={SOFT}>Direct</Meta>
             <a href={`tel:${CONTACT.phoneHref}`} className={`${T.d4} ${TLINK} mt-4 block w-fit`}>{CONTACT.phoneDisplay}</a>
-            <p className={`${SOFT} mt-4 text-[0.9375rem]`}>{CONTACT.contactPerson}. Landline {CONTACT.landline}.</p>
+            <p className={`${SOFT} mt-4 text-[1.1875rem]`}>{CONTACT.contactPerson}. Landline {CONTACT.landline}.</p>
           </div>
         </div>
 
         <div className="border-t border-luxury-linen pt-8">
           <Meta className={SOFT}>Enquiry</Meta>
           <p className={`${T.d3} mt-4 max-w-[24ch]`}>Tell us about the project in an email.</p>
-          <p className={`${SOFT} mt-6 max-w-[42ch] text-[0.9375rem] leading-[1.7]`}>
+          <p className={`${SOFT} mt-6 max-w-[42ch] text-[1.1875rem] leading-[1.65]`}>
             The button opens a Gmail draft with the enquiry already started: the name of your
             practice, where the project sits and a line on its scope is all we need to begin. We
             reply within two working days.
@@ -2605,7 +2606,7 @@ function ContactBlock({ heading, id }) {
           <div className="mt-16 border-t border-luxury-linen pt-8">
             <Meta className={SOFT}>WhatsApp</Meta>
             <p className={`${T.d3} mt-4 max-w-[24ch]`}>Or send us a message.</p>
-            <p className={`${SOFT} mt-6 max-w-[42ch] text-[0.9375rem] leading-[1.7]`}>
+            <p className={`${SOFT} mt-6 max-w-[42ch] text-[1.1875rem] leading-[1.65]`}>
               The chat opens with the first line already written. Add a photograph or a drawing
               if you have one to hand.
             </p>
@@ -2779,15 +2780,19 @@ function SiteHeader({ pathname, services }) {
     };
   }, [pathname]);
 
-  // Off the hero the bar stands on its own deep field, so it takes that ink.
-  const ink = !overHero ? BAR_INK.deep : heroInk === 'light' ? BAR_INK.photo : BAR_INK.page;
+  // Off the hero the bar stands on its translucent cream ground, so it takes the page ink.
+  const ink = overHero && heroInk === 'light' ? BAR_INK.photo : BAR_INK.page;
 
   return (
     <header data-nav="bar" className="pointer-events-none fixed inset-x-0 top-0 z-40">
       <span
         aria-hidden="true"
-        className={`absolute inset-x-0 top-0 h-[var(--nav-h)] border-b transition-[opacity,background-color,border-color] duration-500 ease-out ${
-          overHero ? 'border-transparent opacity-0' : 'border-luxury-accent/60 bg-luxury-deep opacity-100'
+        className={`absolute inset-x-0 top-0 h-[calc(var(--nav-h)+36px)] transition-[opacity,background-color,backdrop-filter] duration-500 ease-out [mask-image:linear-gradient(to_bottom,#000_0,#000_calc(100%-80px),rgba(0,0,0,0.92)_calc(100%-64px),rgba(0,0,0,0.74)_calc(100%-48px),rgba(0,0,0,0.5)_calc(100%-33px),rgba(0,0,0,0.26)_calc(100%-19px),rgba(0,0,0,0.08)_calc(100%-7px),transparent_100%)] ${
+          overHero
+            ? 'opacity-0'
+            : scrolled
+            ? 'bg-[rgb(var(--lx-light-rgb)/0.62)] backdrop-blur-md [@media(prefers-reduced-transparency:reduce)]:bg-luxury-cream'
+            : 'bg-[rgb(var(--lx-light-rgb)/0.48)] backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:bg-luxury-cream'
         }`}
       />
 
@@ -2854,7 +2859,12 @@ const BAR_INK = {
 // button: Contact is the last row of the hamburger's list instead, so the
 // display is set where it is used rather than here.
 const NAV_BTN =
-  'btn-pill btn-accent h-10 items-center px-5 font-sans text-[13px] font-medium uppercase tracking-[0.16em] whitespace-nowrap aria-[current=page]:border-luxury-velvet/30';
+  'btn-pill btn-accent btn-glass h-10 items-center px-5 font-sans text-[13px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap';
+
+// The dropdowns' type: the hamburger's rows and the menu cards' names, a size
+// up on the pill's labels and set in the bar's weight.
+const MENU_LABEL = 'font-sans text-[13px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap';
+const MENU_CARD_LABEL = 'font-sans text-[13px] font-semibold uppercase leading-[1.4] tracking-[0.14em]';
 
 // Contact has the button at the right of the bar, so the centre leaves it out.
 const BAR_NAV = PILL_NAV.filter((v) => v.to !== '/contact');
@@ -2982,7 +2992,7 @@ function BarNav({ pathname, services, ink }) {
       {open && (
         <ul
           id="bar-nav-list"
-          className="absolute right-0 top-full mt-3 grid w-[min(86vw,320px)] animate-label-in gap-1 rounded-[20px] border border-luxury-accent/40 bg-luxury-deep p-2 shadow-[0_10px_24px_rgb(var(--lx-velvet-rgb)/0.10),0_20px_40px_rgb(var(--lx-velvet-rgb)/0.07)] lg:hidden"
+          className="absolute right-0 top-full mt-3 grid w-[min(86vw,320px)] animate-label-in gap-1 rounded-[20px] border border-luxury-accent/40 bg-luxury-menu p-2 shadow-[0_10px_24px_rgb(var(--lx-velvet-rgb)/0.10),0_20px_40px_rgb(var(--lx-velvet-rgb)/0.07)] lg:hidden"
         >
           {[...items, { to: '/contact', label: 'Contact' }].map((v, i) => (
             <li key={v.to} style={{ '--i': i }} className="animate-pill-item [animation-delay:calc(var(--i)_*_55ms)]">
@@ -2990,7 +3000,7 @@ function BarNav({ pathname, services, ink }) {
                 to={v.to}
                 end={v.to === '/'}
                 onClick={closeAll}
-                className={`${PILL_LABEL} block rounded-[14px] px-4 py-3 text-luxury-cream/70 transition-colors duration-200 hover:bg-luxury-cream/10 hover:text-luxury-cream focus-visible:text-luxury-cream aria-[current=page]:bg-luxury-accent aria-[current=page]:text-luxury-accentInk`}
+                className={`${MENU_LABEL} block rounded-[14px] px-4 py-3 text-luxury-menuInk/90 transition-colors duration-200 hover:bg-luxury-menuInk/10 hover:text-luxury-menuInk focus-visible:text-luxury-menuInk aria-[current=page]:bg-luxury-accent aria-[current=page]:text-luxury-accentInk`}
               >
                 {v.label}
               </NavLink>
@@ -3002,7 +3012,7 @@ function BarNav({ pathname, services, ink }) {
       {openMenu && (
         <ul
           data-lenis-prevent=""
-          className={`absolute right-0 top-full mt-3 hidden animate-label-in gap-3 rounded-[26px] border border-luxury-accent/40 bg-luxury-deep p-3 shadow-[0_10px_24px_rgb(var(--lx-velvet-rgb)/0.10),0_20px_40px_rgb(var(--lx-velvet-rgb)/0.07)] lg:grid ${
+          className={`absolute right-0 top-full mt-3 hidden animate-label-in gap-3 rounded-[26px] border border-luxury-accent/40 bg-luxury-menu p-3 shadow-[0_10px_24px_rgb(var(--lx-velvet-rgb)/0.10),0_20px_40px_rgb(var(--lx-velvet-rgb)/0.07)] lg:grid ${
             openMenu.children.length >= 4 ? 'w-[min(84vw,900px)] grid-cols-4' : 'w-[min(84vw,720px)] grid-cols-3'
           }`}
         >
@@ -3017,9 +3027,9 @@ function BarNav({ pathname, services, ink }) {
                   to={c.to}
                   onClick={closeAll}
                   aria-current={c.discipline && c.discipline === discipline && pathname === '/projects' ? 'page' : undefined}
-                  className="group block rounded-[20px] border border-luxury-cream/10 bg-luxury-cream/5 p-2 transition-colors duration-200 hover:border-luxury-accent hover:bg-luxury-cream/10 focus-visible:bg-luxury-cream/10 aria-[current=page]:border-luxury-accent aria-[current=page]:bg-luxury-cream/10"
+                  className="group block rounded-[20px] border border-luxury-menuInk/10 bg-luxury-menuInk/5 p-2 transition-colors duration-200 hover:border-luxury-accent hover:bg-luxury-menuInk/10 focus-visible:bg-luxury-menuInk/10 aria-[current=page]:border-luxury-accent aria-[current=page]:bg-luxury-menuInk/10"
                 >
-                  <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] bg-luxury-velvet/30">
+                  <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] bg-luxury-menuInk/15">
                     {image && (
                       <img
                         src={image}
@@ -3032,11 +3042,11 @@ function BarNav({ pathname, services, ink }) {
                   </span>
 
                   <span className="mt-3 block min-w-0 px-1.5 pb-1">
-                    <span className={`${PILL_CARD_LABEL} block text-[11px] text-luxury-cream/80 transition-colors duration-200 group-hover:text-luxury-cream group-aria-[current=page]:text-luxury-cream`}>
+                    <span className={`${MENU_CARD_LABEL} block text-luxury-menuInk/90 transition-colors duration-200 group-hover:text-luxury-menuInk group-aria-[current=page]:text-luxury-menuInk`}>
                       {c.label}
                     </span>
                     {meta && (
-                      <span className="mt-1.5 block font-sans text-[10px] uppercase tracking-[0.2em] text-luxury-cream/55">
+                      <span className="mt-1.5 block font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-luxury-menuInk/85">
                         {meta}
                       </span>
                     )}
@@ -3436,9 +3446,11 @@ function Reveal({ delay = 0, className = '', children }) {
   );
 }
 
-// The footer stands on velvet, so its type is cream rather than MID and SOFT.
-const FOOT_SOFT = 'text-luxury-cream/65';
-const FOOTER_LINK = `${TLINK} text-luxury-cream/80 transition-colors duration-300 hover:text-luxury-accent inline-flex w-fit items-center gap-1.5 text-[0.8125rem]`;
+// The footer stands on the deep field, so its type is cream rather than MID
+// and SOFT, and fuller than elsewhere: a lighter deep (Gilt's gold) leaves
+// thin cream short of 4.5:1.
+const FOOT_SOFT = 'text-luxury-cream/85';
+const FOOTER_LINK = `${TLINK} text-luxury-cream/90 transition-colors duration-300 hover:text-luxury-cream inline-flex w-fit items-center gap-1.5 text-[0.8125rem]`;
 
 /* A single compact band: the name and the office, the pages, and the outside
    links in one row, with the line of record beneath. Elsewhere its height is
@@ -3465,7 +3477,7 @@ function Footer({ closing = false }) {
 
   return (
     <footer
-      className={`border-t-2 border-luxury-accent bg-luxury-velvet px-section text-luxury-cream md:px-[2vw] py-6 md:py-5 ${
+      className={`border-t-2 border-luxury-accent bg-luxury-deep px-section text-luxury-cream md:px-[2vw] py-6 md:py-5 ${
         closing ? 'flex flex-col justify-between md:min-h-[calc(100svh-var(--closing-h))] md:pt-[clamp(1.25rem,5svh,3.5rem)]' : ''
       }`}
     >

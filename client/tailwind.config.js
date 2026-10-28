@@ -38,6 +38,10 @@ export default {
           // and the ink that sits on it.
           accent: 'var(--lx-accent)',
           accentInk: 'var(--lx-accent-ink)',
+          // The header's dropdowns and the ink on them. A theme may set them
+          // apart from the deep field; otherwise they are deep with cream.
+          menu: 'var(--lx-menu, var(--lx-deep))',
+          menuInk: 'var(--lx-menu-ink, var(--lx-cream))',
         },
         // Form errors only. A warm rust, so an error still belongs to the palette.
         danger: 'var(--lx-danger)',
@@ -53,11 +57,11 @@ export default {
       },
 
       fontFamily: {
-        // Both families are Author (index.css), so the whole public site is set
+        // Both families are Magreb (index.css), so the whole public site is set
         // in the one face. The two names stay so the markup's font-serif
         // (display) and font-sans (text) still mark which role a line plays.
-        serif: ['Author', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
-        sans: ['Author', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        serif: ['Magreb', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        sans: ['Magreb', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
       },
 
       // The page gutter: px-section, py-section, and so on.

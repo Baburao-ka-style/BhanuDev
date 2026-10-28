@@ -76,7 +76,7 @@ Tailwind v4, configured by `client/tailwind.config.js` loaded through `@config` 
 - The `luxury` palette is the only palette. **Tailwind's gray families and `white` are removed from the
   theme**, so `bg-white` or `text-gray-500` generate nothing. Softer text is `text-luxury-velvet/65` etc.
 - Its values are CSS variables from `src/styles/themes.css`, chosen by `data-theme` on `<html>` in
-  `index.html`: `slate-penthouse` (Slate Penthouse), `ivory-marble` (Ivory Marble, current), `sapphire`
+  `index.html`: `slate-penthouse` (Slate Penthouse), `ivory-marble` (Ivory Marble), `marigold` (Marigold), `gilt` (Gilt, white and gold, current), `sapphire`
   (Sapphire Lounge) or `original` (the launch palette). New colour goes through a `--lx-*` variable in every theme, never a hex or `rgba()`
   in markup. The logo stays the brand cyan in all of them.
 - Cards are separated by `border-luxury-linen` hairlines, not shadows. Radius is 0 everywhere on the public

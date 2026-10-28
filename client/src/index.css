@@ -33,14 +33,17 @@
 @import './styles/tokens/elevation.css';
 @import './styles/tokens/motion.css';
 
-/* The public site's tokens: the luxury palette, Author, the 8vw section
+/* The public site's tokens: the luxury palette, Magreb, the 8vw section
    spacing, keyframes. */
 @config '../tailwind.config.js';
 
-/* Author (Indian Type Foundry, via Fontshare), self-hosted from
-   public/fonts under the ITF Free Font License, which permits self-hosting
-   for the licensee's own site. One variable file per style covers every
-   weight from 200 to 700. index.html preloads the upright one. */
+/* Magreb (38.lineart), self-hosted from public/fonts: regular, medium,
+   semibold and bold, each with its italic. There is no light, so the
+   display type's font-light is drawn from the regular. index.html preloads
+   the regular.
+
+   Author, the face before it, is still in public/fonts: put these two
+   blocks back and set it first in tailwind.config.js to return to it.
 @font-face {
   font-family: 'Author';
   src: url('/fonts/Author-Variable.woff2') format('woff2');
@@ -52,6 +55,63 @@
   font-family: 'Author';
   src: url('/fonts/Author-VariableItalic.woff2') format('woff2');
   font-weight: 200 700;
+  font-style: italic;
+  font-display: swap;
+}
+*/
+@font-face {
+  font-family: 'Magreb';
+  src: url('/fonts/Magreb-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Magreb';
+  src: url('/fonts/Magreb-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Magreb';
+  src: url('/fonts/Magreb-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Magreb';
+  src: url('/fonts/Magreb-MediumItalic.woff2') format('woff2');
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Magreb';
+  src: url('/fonts/Magreb-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Magreb';
+  src: url('/fonts/Magreb-SemiBoldItalic.woff2') format('woff2');
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Magreb';
+  src: url('/fonts/Magreb-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Magreb';
+  src: url('/fonts/Magreb-BoldItalic.woff2') format('woff2');
+  font-weight: 700;
   font-style: italic;
   font-display: swap;
 }
@@ -162,20 +222,24 @@
 @layer components {
   .btn-pill {
     --pill-lit: rgb(var(--lx-light-rgb) / 0.2);
-    --pill-ground: var(--lx-deep);
+    --pill-ground: var(--lx-button, var(--lx-deep));
     border-radius: 9999px;
     border: 1px solid rgb(var(--lx-velvet-rgb) / 0.35);
-    color: var(--lx-cream);
+    color: var(--lx-button-ink, var(--lx-cream));
     background:
       linear-gradient(180deg, rgb(var(--lx-light-rgb) / 0.16) 0%, rgb(var(--lx-light-rgb) / 0.05) 45%, transparent 100%) top / 100% 55% no-repeat,
       linear-gradient(0deg, rgb(var(--lx-velvet-rgb) / 0.18) 0%, transparent 50%),
       var(--pill-ground);
+    /* Sized to the outer edge: from the padding box a gradient ground repeats
+       under the border, putting its foot along the top edge and its light
+       top along the bottom. */
+    background-origin: border-box;
     box-shadow:
       inset 0 1px 0 var(--pill-lit),
       inset 0 -2px 6px rgb(var(--lx-velvet-rgb) / 0.18),
       0 2px 4px rgb(var(--lx-velvet-rgb) / 0.08),
       0 10px 22px rgb(var(--lx-velvet-rgb) / 0.12);
-    text-shadow: 0 1px 0 rgb(var(--lx-velvet-rgb) / 0.3);
+    text-shadow: 0 1px 0 var(--lx-button-ink-shadow, rgb(var(--lx-velvet-rgb) / 0.3));
     transition:
       box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1),
       transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -184,10 +248,25 @@
 
   .btn-accent {
     --pill-lit: rgb(var(--lx-light-rgb) / 0.5);
-    --pill-ground: var(--lx-accent);
+    --pill-ground: var(--lx-accent-button, var(--lx-accent));
     border-color: rgb(var(--lx-velvet-rgb) / 0.2);
     color: var(--lx-accent-ink);
     text-shadow: 0 1px 0 rgb(var(--lx-light-rgb) / 0.3);
+  }
+
+  /* The header's Contact: the same accent pill, its fill let down to a tint
+     with the page blurred through it, to sit on the bar's translucent cream.
+     Readers who ask for less transparency get the solid accent back. */
+  .btn-glass {
+    --pill-ground: var(--lx-accent-glass, rgb(var(--lx-accent-rgb) / 0.7));
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .btn-glass {
+      --pill-ground: var(--lx-accent);
+    }
   }
 
   .btn-pill:hover {
@@ -213,9 +292,57 @@
       0 1px 2px rgb(var(--lx-velvet-rgb) / 0.1);
   }
 
+  /* The bevel's lit top line, dark foot and shaded lower half read as
+     separate white and brown bands through a translucent fill, so the glass
+     pill drops them, and its edge, keeping only the sheen and the drop. The
+     border stays as a transparent pixel so the pill keeps its size. Its
+     states follow the same rule. */
+  .btn-glass {
+    background:
+      linear-gradient(180deg, rgb(var(--lx-light-rgb) / 0.16) 0%, rgb(var(--lx-light-rgb) / 0.05) 45%, transparent 100%) top / 100% 55% no-repeat,
+      var(--pill-ground);
+    background-origin: border-box;
+  }
+
+  .btn-glass,
+  .btn-glass:active {
+    border-color: transparent;
+    box-shadow:
+      0 2px 4px rgb(var(--lx-velvet-rgb) / 0.08),
+      0 10px 22px rgb(var(--lx-velvet-rgb) / 0.12);
+  }
+
+  .btn-glass:hover {
+    border-color: transparent;
+    box-shadow:
+      0 3px 6px rgb(var(--lx-velvet-rgb) / 0.1),
+      0 14px 30px rgb(var(--lx-velvet-rgb) / 0.16);
+  }
+
   .btn-pill:disabled {
     opacity: 0.55;
     transform: none;
+  }
+}
+
+/* ---------------------------------------------------------- heading rule */
+
+/* The short accent rule under a section's heading, drawn by the heading
+   itself so it works wherever the heading sits: in a row beside a filter or
+   a link, in a grid cell, or centred, where it centres with the type. */
+@layer components {
+  .heading-rule::after {
+    content: '';
+    display: block;
+    width: 6rem;
+    height: 2px;
+    margin-top: clamp(1rem, 2.5svh, 1.75rem);
+    background: var(--lx-accent);
+  }
+
+  .text-center .heading-rule::after,
+  .heading-rule.text-center::after {
+    margin-inline: auto;
   }
 }
 

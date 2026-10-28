@@ -10,7 +10,9 @@
    With none set, :root's values apply, which is Slate Penthouse.
 
      data-theme="slate-penthouse"  Slate Penthouse, kept to return to (also the fallback)
-     data-theme="ivory-marble"     Ivory Marble, the current theme
+     data-theme="ivory-marble"     Ivory Marble, kept to return to
+     data-theme="marigold"         Marigold, kept to return to
+     data-theme="gilt"             Gilt, white and gold, the current theme
      data-theme="sapphire"         Sapphire Lounge, kept to return to
      data-theme="original"      the site's first palette, kept to return to
 
@@ -33,7 +35,16 @@
                  on it. Cream is the 60, deep and velvet the 30 (the header,
                  its menus, the footer, every other button).
    The *-rgb values are the same colours as bare channels, for the shadows
-   and tints that need an alpha inside plain CSS. */
+   and tints that need an alpha inside plain CSS.
+
+   Optional, for a theme whose buttons are not the plain deep field (each
+   falls back in index.css when a theme leaves it out):
+     button             the ordinary button's fill, a colour or a gradient (deep)
+     button-ink         its type (cream)
+     button-ink-shadow  the 1px shadow under that type (velvet at 0.3)
+     accent-button      the main call to action's fill (accent)
+     accent-glass       the header's translucent Contact (accent at 0.7)
+     menu, menu-ink     the header's dropdowns and their type (deep, cream) */
 
 /* Slate Penthouse: #1C1F24 #3A4452 #9AA3AD #F2EEE7 #C79C5A, and nothing
    else but the logo's cyan. Every other value below is one of the five, or
@@ -105,6 +116,100 @@
 
   --lx-pill-sheen: linear-gradient(135deg, #f8f6f1 0%, #f8f6f1 45%, #d8d2c8 100%);
   --lx-menu-sheen: linear-gradient(135deg, #f8f6f1 0%, #f8f6f1 55%, #d8d2c8 100%);
+}
+
+/* Gilt: white and gold. #FFFDF8 #FAF5EA #E6D3A3 #7D5E16 #D4AF37 #2A2210,
+   and nothing else but the logo's cyan, except the steps of the buttons'
+   cast gold gradients. Every other value below is one of them, or one of
+   them at reduced opacity. Warm white grounds, cast gold buttons, antique
+   gold for the menus, the footer and the plates, pale gold
+   hairlines and mats, bright gold as the 10%, and a near black ink. */
+:root[data-theme='gilt'] {
+  --lx-cream: #fffdf8;
+  --lx-cream-soft: #faf5ea;
+  --lx-velvet: #2a2210;
+  --lx-deep: #7d5e16;
+  --lx-travertine: #e6d3a3;
+  --lx-linen: #e6d3a3;
+  --lx-frame: #e6d3a3;
+  --lx-frame-alt: #e6d3a3;
+  --lx-glass: #fffdf8;
+  --lx-danger: #7d5e16;
+  --lx-brand: #00adfc;
+  --lx-brand-photo: #00adfc;
+  /* 60/30/10: white grounds are the 60, antique gold (buttons, menus,
+     footer, plates, and the buttons as lighter cast gold) the 30 with white
+     type on it (5.9:1), bright gold the
+     10 with near black ink on it (7.5:1). Bright gold type on white fails
+     contrast, so on the light grounds it is fills and rules only. */
+  --lx-accent: #d4af37;
+  --lx-accent-ink: #2a2210;
+  --lx-accent-rgb: 212 175 55;
+  --lx-deep-rgb: 125 94 22;
+
+  --lx-velvet-rgb: 42 34 16;
+  --lx-linen-rgb: 230 211 163;
+  /* The lit edge and sheen on the pill material. */
+  --lx-light-rgb: 255 253 248;
+
+  /* The buttons are cast gold: a bar of light gold lit along its top edge
+     and falling to a darker gold at the foot, with near black type on it
+     (5.3:1 at the darkest stop). The ordinary button is the lighter bar; the
+     main call to action is cast deeper and brighter, so it still leads. */
+  --lx-button: linear-gradient(180deg, #fbf0c4 0%, #f0d78c 30%, #e3bf5a 62%, #c9a23a 100%);
+  --lx-button-ink: #2a2210;
+  --lx-button-ink-shadow: rgb(255 253 248 / 0.45);
+  --lx-accent-button: linear-gradient(180deg, #f0d78c 0%, #d4af37 48%, #b8912a 100%);
+  /* The same cast gold let down to 0.7, for the header's Contact, which
+     shows the page through it. */
+  --lx-accent-glass: linear-gradient(180deg, rgb(240 215 140 / 0.7) 0%, rgb(212 175 55 / 0.7) 48%, rgb(184 145 42 / 0.7) 100%);
+
+  /* The dropdowns are a lighter gold than the footer, with near black type
+     on them (12:1). */
+  --lx-menu: #f3e4b4;
+  --lx-menu-ink: #2a2210;
+
+  --lx-pill-sheen: linear-gradient(135deg, #fffdf8 0%, #faf5ea 55%, #e6d3a3 100%);
+  --lx-menu-sheen: linear-gradient(135deg, #fffdf8 0%, #faf5ea 100%);
+}
+
+/* Marigold: #FF9B00 #FFE100 #FFC900 #EBE389, from colorhunt.co, plus one
+   warm near black, #2A1F0F, which the palette lacks and the site needs for
+   its ink and its dark fields, and two very light tints of the citron,
+   #FDFBF0 and #F8F4DC, for the grounds, which the palette's own colours are
+   too strong to carry. Every other value below is one of these, or one of
+   them at reduced opacity. Cream grounds alternating, near black ink and dark
+   fields, lemon placeholders, saffron mats and hairlines, and orange as the
+   10%. The logo keeps the practice's own cyan. */
+:root[data-theme='marigold'] {
+  --lx-cream: #fdfbf0;
+  --lx-cream-soft: #f8f4dc;
+  --lx-velvet: #2a1f0f;
+  --lx-deep: #2a1f0f;
+  --lx-travertine: #ffe100;
+  --lx-linen: #ffc900;
+  --lx-frame: #ffc900;
+  --lx-frame-alt: #ffc900;
+  --lx-glass: #fdfbf0;
+  --lx-danger: #2a1f0f;
+  --lx-brand: #00adfc;
+  --lx-brand-photo: #00adfc;
+  /* 60/30/10: the cream grounds are the 60, the near black (header menus,
+     footer, buttons) the 30, orange the 10, with near black ink on it
+     (7.6:1). Cream on the near black is 15.6:1. Orange type on cream
+     fails contrast, so on the light grounds it is fills and rules only. */
+  --lx-accent: #ff9b00;
+  --lx-accent-ink: #2a1f0f;
+  --lx-accent-rgb: 255 155 0;
+  --lx-deep-rgb: 42 31 15;
+
+  --lx-velvet-rgb: 42 31 15;
+  --lx-linen-rgb: 255 201 0;
+  /* The lit edge and sheen on the pill material. */
+  --lx-light-rgb: 253 251 240;
+
+  --lx-pill-sheen: linear-gradient(135deg, #fdfbf0 0%, #f8f4dc 55%, #ebe389 100%);
+  --lx-menu-sheen: linear-gradient(135deg, #fdfbf0 0%, #f8f4dc 100%);
 }
 
 /* Sapphire Lounge: #0B1B3A #1E3A8A #A1B2D6 #E7E2D9 #B48A5A, and nothing
