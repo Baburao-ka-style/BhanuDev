@@ -29,6 +29,31 @@ export default function Enquiries() {
     reload();
   }
 
+  // The workbook comes from the API with the session cookie, so it is fetched
+  // and handed to the browser as a file rather than opened as a link. It
+  // carries what the page is showing: the same search and status filter.
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(null);
+  async function download() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const res = await fetch(`/api/admin/enquiries/export${qs({ q, status })}`, { credentials: 'include' });
+      if (!res.ok) throw new Error(`The download failed (${res.status}).`);
+      const name = res.headers.get('content-disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'enquiries.xlsx';
+      const url = URL.createObjectURL(await res.blob());
+      const link = Object.assign(document.createElement('a'), { href: url, download: name });
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setExportError(err.message);
+    } finally {
+      setExporting(false);
+    }
+  }
+
   async function remove(id) {
     await api.delete(`/admin/enquiries/${id}`);
     if (openId === id) setOpenId(null);
@@ -46,7 +71,12 @@ export default function Enquiries() {
 
   return (
     <>
-      <AdminHeader eyebrow="Enquiries" title="From the contact form" />
+      <AdminHeader eyebrow="Enquiries" title="From the contact form">
+        <Button variant="ghost" onClick={download} disabled={exporting || items.length === 0}>
+          {exporting ? 'Preparing' : 'Download enquiries'}
+        </Button>
+      </AdminHeader>
+      {exportError && <div style={{ marginTop: 'var(--sp-6)' }}><Notice tone="danger">{exportError}</Notice></div>}
 
       <div className="flex flex-wrap items-end gap-10" style={{ marginTop: 'var(--sp-12)' }}>
         <Input

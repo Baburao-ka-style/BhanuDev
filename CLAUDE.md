@@ -14,6 +14,7 @@ npm run build                # builds the client only (client/dist)
 
 npm run db:migrate           # prisma migrate dev
 npm run seed                 # the admin account, from ADMIN_* in server/.env
+npm run admin:password       # set the admin's password to ADMIN_PASSWORD; signs out every session
 npm run seed:content         # sample projects, journal, roles, services, hero slide
 npm run db:studio            # browse the tables
 npm run db:check -w server   # table list and row counts
@@ -43,6 +44,15 @@ in both the install and build commands, because a bare `vite build` cannot see h
 
 `app.js` mounts each content type twice: a public router at `/api/<thing>` and an admin router at
 `/api/admin/<thing>` behind `requireAuth`/`requireAdmin` (httpOnly cookie session).
+
+Security, enforced by `check:api`'s security section: session tokens are HS256 only and carry the user's
+`sessionVersion`, which logout and a password change bump, ending every older session. Sign-in is limited
+per address and per account, and an unknown email costs the same bcrypt time as a wrong password.
+Record URL fields (`coverImage`, `gallery`, `image`, `file`, `logo`, `ctaHref`) accept only `/path` or
+`http(s)://` (`safeUrl` in `schemas.js`). Production refuses to start with a short or example `JWT_SECRET`, a
+localhost `CLIENT_ORIGIN`, or an admin still on the example password. The hosted site's headers (CSP,
+frame-ancestors, HSTS) live in both `vercel.json` files; `vite preview` serves the same set, so test a new
+third-party origin there before adding it.
 
 `controllers/crudFactory.js` generates list/read/create/update/delete for every content model. A route
 file supplies only what differs:
@@ -116,8 +126,8 @@ plugin was tried first and replaced: it waits for the wheel to go quiet and then
 | `Blog` | Journal index and entry, home journal rows |
 | `Job` | Careers list and detail |
 | `Client` | The home page's client marquee (name, caption, optional logo; initials when there is no logo) |
-| `Testimonial` | `/expertise`, under the process; the section is left out entirely while none is published |
-| `Enquiry` | Written by both the contact form and role applications, into one inbox |
+| `Testimonial` | Nowhere on the public site: the section was removed; the dashboard still keeps the records |
+| `Enquiry` | Written by the Make an enquiry dialog (home and `/contact`; it saves the copy, then opens the Gmail draft) and by role applications, into one inbox |
 
 Service bays are numbered by **position** in the published list (first published is `01`), never stored, so
 deleting one renumbers the rest. The anchors the nav menu jumps to (`#bay-01`) follow the same rule.

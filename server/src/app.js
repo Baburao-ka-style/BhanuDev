@@ -14,7 +14,6 @@ import { publicSlides, adminSlides } from './routes/slides.routes.js';
 import { publicServices, adminServices } from './routes/services.routes.js';
 import { publicDocuments, adminDocuments } from './routes/documents.routes.js';
 import { publicClients, adminClients } from './routes/clients.routes.js';
-import { publicTestimonials, adminTestimonials } from './routes/testimonials.routes.js';
 import uploadRoutes from './routes/uploads.routes.js';
 import { publicProjects, adminProjects } from './routes/projects.routes.js';
 import { publicBlogs, adminBlogs } from './routes/blogs.routes.js';
@@ -44,9 +43,22 @@ export function createApp() {
   app.use(cookieParser());
   app.use(morgan(isProd ? 'combined' : 'dev'));
 
-  app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
+  // An uploaded SVG can carry script. Served with a sandboxing policy, one
+  // opened directly from /uploads can draw itself but never run code here.
+  // Only SVGs: the same policy would stop a browser's PDF viewer opening the
+  // brochure, and raster images cannot carry script.
+  app.use('/uploads', express.static(UPLOAD_DIR, {
+    maxAge: '7d',
+    setHeaders: (res, filePath) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      if (filePath.toLowerCase().endsWith('.svg')) {
+        res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox");
+      }
+    },
+  }));
 
-  app.get('/api/health', (req, res) => res.json({ ok: true, env: env.nodeEnv }));
+  // Says the API is up and nothing else: no environment, versions or config.
+  app.get('/api/health', (req, res) => res.json({ ok: true }));
 
   app.use('/api/auth', authRoutes);
   app.use('/api/projects', publicProjects);
@@ -57,7 +69,6 @@ export function createApp() {
   app.use('/api/services', publicServices);
   app.use('/api/documents', publicDocuments);
   app.use('/api/clients', publicClients);
-  app.use('/api/testimonials', publicTestimonials);
 
   app.use('/api/admin/stats', statsRoutes);
   app.use('/api/admin/projects', adminProjects);
@@ -68,7 +79,6 @@ export function createApp() {
   app.use('/api/admin/services', adminServices);
   app.use('/api/admin/documents', adminDocuments);
   app.use('/api/admin/clients', adminClients);
-  app.use('/api/admin/testimonials', adminTestimonials);
   app.use('/api/admin/uploads', uploadRoutes);
 
   app.use(notFound);

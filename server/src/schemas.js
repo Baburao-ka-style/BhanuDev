@@ -3,6 +3,16 @@ import { z } from 'zod';
 const trimmed = (max) => z.string().trim().max(max);
 const optionalText = (max) => trimmed(max).optional().default('');
 
+/* A link or file path stored in a record ends up in an href or src on the
+   public site, so only two shapes are accepted: a path on this site
+   ("/uploads/x.jpg", "/projects") or an absolute http(s) address. That rules
+   out javascript: and data: links, and protocol-relative ("//evil") ones. */
+const SAFE_URL = /^(?:\/(?!\/)|https?:\/\/)/i;
+const isSafeUrl = (v) => v === '' || SAFE_URL.test(v);
+const safeUrl = (max, { min = 0, required } = {}) =>
+  trimmed(max).min(min, required).refine(isSafeUrl, 'Use a path on this site (starting with /) or an http(s) address');
+const optionalUrl = (max) => safeUrl(max).optional().default('');
+
 // z.coerce.boolean() would read the string "false" as true, which is exactly
 // what an HTML form or query string sends. Handle the string forms explicitly.
 const flexibleBoolean = z.preprocess((v) => {
@@ -10,15 +20,21 @@ const flexibleBoolean = z.preprocess((v) => {
   return v;
 }, z.boolean());
 
+// Bounded, so an oversized body cannot be used to make bcrypt do needless work.
 export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
+  email: z.string().trim().toLowerCase().max(190).email('Enter a valid email address'),
+  password: z.string().min(1, 'Password is required').max(200),
 });
 
-export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'Current password is required'),
-  newPassword: z.string().min(8, 'New password must be at least 8 characters'),
-});
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required').max(200),
+    newPassword: z.string().min(12, 'New password must be at least 12 characters').max(200),
+  })
+  .refine((v) => v.newPassword !== v.currentPassword, {
+    path: ['newPassword'],
+    message: 'Choose a password different from the current one',
+  });
 
 const statusEnum = z.enum(['draft', 'published']);
 
@@ -33,8 +49,8 @@ export const projectSchema = z.object({
   location: optionalText(150),
   summary: optionalText(500),
   description: optionalText(20000),
-  coverImage: optionalText(1000),
-  gallery: z.array(trimmed(1000)).max(30).optional().default([]),
+  coverImage: optionalUrl(1000),
+  gallery: z.array(safeUrl(1000)).max(30).optional().default([]),
   completedAt: z.coerce.date().optional().nullable(),
   featured: flexibleBoolean.optional().default(false),
   status: statusEnum.optional().default('draft'),
@@ -48,7 +64,7 @@ export const blogSchema = z.object({
   slug: trimmed(200).optional(),
   excerpt: optionalText(500),
   content: optionalText(50000),
-  coverImage: optionalText(1000),
+  coverImage: optionalUrl(1000),
   kind: trimmed(60).optional().default('Practice'),
   tags: z.array(trimmed(50)).max(20).optional().default([]),
   author: optionalText(120),
@@ -89,7 +105,7 @@ export const serviceSchema = z.object({
   body: optionalText(20000),
   lines: bullets,
   material: optionalText(500),
-  image: optionalText(1000),
+  image: optionalUrl(1000),
   status: statusEnum.optional().default('draft'),
   order: z.coerce.number().int().optional().default(0),
 });
@@ -102,7 +118,7 @@ export const serviceUpdateSchema = serviceSchema.partial();
 export const documentSchema = z.object({
   title: trimmed(200).min(1, 'Title is required'),
   slug: trimmed(200).optional(),
-  file: trimmed(1000).min(1, 'Upload a PDF, or paste the path to one'),
+  file: safeUrl(1000, { min: 1, required: 'Upload a PDF, or paste the path to one' }),
   size: z.coerce.number().int().min(0).optional().default(0),
   status: statusEnum.optional().default('draft'),
   order: z.coerce.number().int().optional().default(0),
@@ -114,23 +130,12 @@ export const clientSchema = z.object({
   name: trimmed(150).min(1, 'Name is required'),
   slug: trimmed(200).optional(),
   caption: optionalText(150),
-  logo: optionalText(1000),
+  logo: optionalUrl(1000),
   status: statusEnum.optional().default('draft'),
   order: z.coerce.number().int().optional().default(0),
 });
 
 export const clientUpdateSchema = clientSchema.partial();
-
-export const testimonialSchema = z.object({
-  name: trimmed(120).min(1, 'Name is required'),
-  slug: trimmed(200).optional(),
-  context: optionalText(150),
-  quote: trimmed(2000).min(1, 'Quote is required'),
-  status: statusEnum.optional().default('draft'),
-  order: z.coerce.number().int().optional().default(0),
-});
-
-export const testimonialUpdateSchema = testimonialSchema.partial();
 
 export const enquirySchema = z.object({
   name: trimmed(120).min(1, 'Name is required'),
@@ -157,9 +162,9 @@ export const slideSchema = z.object({
   title: trimmed(200).min(1, 'Title is required'),
   slug: trimmed(200).optional(),
   caption: optionalText(300),
-  image: optionalText(1000),
+  image: optionalUrl(1000),
   ctaLabel: optionalText(80),
-  ctaHref: optionalText(500),
+  ctaHref: optionalUrl(500),
   startsAt: z.coerce.date().optional().nullable(),
   endsAt: z.coerce.date().optional().nullable(),
   status: statusEnum.optional().default('draft'),

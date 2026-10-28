@@ -30,34 +30,50 @@ const WHATSAPP_MESSAGE =
 
 /**
  * The enquiry, as an email already started. Every Make an enquiry button on
- * the public site opens this rather than a form, addressed, with a subject and
- * the questions the studio asks first, so the reader only has to fill in the
- * blanks and send.
+ * the public site takes the reader's details in a short form first (the
+ * studio keeps a copy in the dashboard's inbox), then opens this with those
+ * details written in, so all that is left is to send it. With nothing filled
+ * in, the same questions are left blank for the reader to answer.
  */
 const ENQUIRY_SUBJECT = 'Project enquiry';
 
-const ENQUIRY_BODY = [
-  'Hello Bhanu Enterprise,',
-  '',
-  'I would like to enquire about a project.',
-  '',
-  'Name:',
-  'Architect practice or company:',
-  'Phone:',
-  'Project location:',
-  'Project scope:',
-  '',
-  'Thank you.',
-].join('\r\n');
+// TESTING: enquiry drafts go to this address instead of the studio's. Put
+// it back to CONTACT.email before launch; nothing else needs to change.
+const ENQUIRY_TO = 'karanbhandari.kb@gmail.com';
+
+const line = (label, value) => `${label}: ${value ?? ''}`.trimEnd();
+
+export function enquiryBody({ name, company, phone, email, location, scope } = {}) {
+  return [
+    'Hello Bhanu Enterprise,',
+    '',
+    'I would like to enquire about a project.',
+    '',
+    line('Name', name),
+    line('Architect practice or company', company),
+    line('Phone', phone),
+    ...(email ? [line('Email', email)] : []),
+    line('Project location', location),
+    line('Project scope', scope),
+    '',
+    'Thank you.',
+  ].join('\r\n');
+}
 
 /**
  * Opened as a Gmail compose window in a new tab rather than a mailto link,
  * which does nothing on a machine with no mail app set to handle it (common
  * on Windows), so the button appeared dead.
  */
-export const ENQUIRY_GMAIL_HREF = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
-  CONTACT.email,
-)}&su=${encodeURIComponent(ENQUIRY_SUBJECT)}&body=${encodeURIComponent(ENQUIRY_BODY)}`;
+export function enquiryGmailHref(details) {
+  const subject = details?.company ? `${ENQUIRY_SUBJECT}: ${details.company}` : ENQUIRY_SUBJECT;
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    ENQUIRY_TO,
+  )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(enquiryBody(details))}`;
+}
+
+/** The draft with every question left blank. */
+export const ENQUIRY_GMAIL_HREF = enquiryGmailHref();
 
 export const WHATSAPP_HREF = `https://wa.me/${CONTACT.phoneHref.replace(
   /\D/g,

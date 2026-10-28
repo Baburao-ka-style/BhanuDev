@@ -16,6 +16,7 @@
     "seed:content": "node server/src/scripts/seed-content.js",
     "db:migrate": "npm run db:migrate -w server",
     "db:studio": "npm run db:studio -w server",
+    "admin:password": "npm run admin:password -w server",
     "check:api": "npm run smoke -w server",
     "check:render": "npm run check:render -w client",
     "check:e2e": "node server/src/scripts/e2e.js"

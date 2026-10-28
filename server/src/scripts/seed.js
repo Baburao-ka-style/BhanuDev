@@ -1,5 +1,5 @@
 import { prisma, connectDb, disconnectDb } from '../config/db.js';
-import { env } from '../config/env.js';
+import { env, EXAMPLE_ADMIN_PASSWORD } from '../config/env.js';
 import { hashPassword } from '../lib/password.js';
 
 /**
@@ -11,8 +11,12 @@ async function seed() {
   if (!email || !password) {
     throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD in server/.env before seeding.');
   }
-  if (password.length < 8) {
-    throw new Error('ADMIN_PASSWORD must be at least 8 characters.');
+  if (password.length < 12) {
+    throw new Error('ADMIN_PASSWORD must be at least 12 characters.');
+  }
+  // The example value is published in the public repository.
+  if (password === EXAMPLE_ADMIN_PASSWORD) {
+    throw new Error('ADMIN_PASSWORD is still the example from .env.example. Set your own before seeding.');
   }
 
   await connectDb();

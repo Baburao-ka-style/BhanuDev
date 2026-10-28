@@ -64,7 +64,7 @@ export default function Login() {
           Studio administration
         </p>
 
-        <form onSubmit={onSubmit} style={{ marginTop: 'var(--sp-12)' }} noValidate>
+        <form method="post" onSubmit={onSubmit} style={{ marginTop: 'var(--sp-12)' }} noValidate>
           {error && <Notice tone="danger" style={{ marginBottom: 'var(--sp-8)' }}>{error}</Notice>}
 
           <Input

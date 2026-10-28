@@ -25,3 +25,19 @@ export const env = {
 };
 
 export const isProd = env.nodeEnv === 'production';
+
+/* The values published in server/.env.example. The repository is public, so
+   anything still set to one of these is known to everyone who reads it. */
+export const EXAMPLE_JWT_SECRET = 'change-me-to-a-long-random-string';
+export const EXAMPLE_ADMIN_PASSWORD = 'ChangeMe123!';
+
+// A weak or published signing secret lets anyone mint an admin session, so
+// production refuses to start with one rather than starting insecure.
+if (isProd) {
+  if (env.jwtSecret === EXAMPLE_JWT_SECRET || env.jwtSecret.length < 32) {
+    throw new Error('JWT_SECRET must be a long random string (32+ characters) in production, not the example value.');
+  }
+  if (/localhost|127\.0\.0\.1/.test(env.clientOrigin)) {
+    throw new Error('CLIENT_ORIGIN still points at localhost; set it to the site\'s real origin in production.');
+  }
+}

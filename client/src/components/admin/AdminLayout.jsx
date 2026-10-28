@@ -9,7 +9,6 @@ const LINKS = [
   { to: '/admin/projects', label: 'Projects' },
   { to: '/admin/clients', label: 'Clients' },
   { to: '/admin/expertise', label: 'Expertise' },
-  { to: '/admin/testimonials', label: 'Testimonials' },
   { to: '/admin/journal', label: 'Journal' },
   { to: '/admin/careers', label: 'Careers' },
   { to: '/admin/documents', label: 'Downloads' },

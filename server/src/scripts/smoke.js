@@ -5,6 +5,8 @@
  *
  *   node src/scripts/smoke.js
  */
+import ExcelJS from 'exceljs';
+import jwt from 'jsonwebtoken';
 import { createApp } from '../app.js';
 import { connectDb, disconnectDb, prisma } from '../config/db.js';
 import { env } from '../config/env.js';
@@ -204,21 +206,9 @@ async function run() {
     check('empty client name -> 422', noName.status === 422, noName.body);
 
     console.log('\ntestimonials');
-    const tm = await api('POST', '/api/admin/testimonials', {
-      name: 'Smoke Tester',
-      context: 'Homeowner, Pune',
-      quote: 'A temporary quote created by the smoke test.',
-    });
-    made.testimonialId = tm.body.item?.id;
-    check('create testimonial -> 201', tm.status === 201, tm.body);
-    check('testimonial defaults to draft', tm.body.item?.status === 'draft');
-    const tmPublic = await api('GET', '/api/testimonials?limit=100');
-    check('draft testimonial hidden publicly', !tmPublic.body.items?.some((t) => t.id === made.testimonialId));
-    await api('PATCH', `/api/admin/testimonials/${made.testimonialId}`, { status: 'published' });
-    const tmPublic2 = await api('GET', '/api/testimonials?limit=100');
-    check('published testimonial appears publicly', tmPublic2.body.items?.some((t) => t.id === made.testimonialId));
-    const noQuote = await api('POST', '/api/admin/testimonials', { name: 'X', quote: '' });
-    check('empty quote -> 422', noQuote.status === 422, noQuote.body);
+    // Removed from the site and the API; the route must not come back by accident.
+    const tmGone = await api('GET', '/api/testimonials');
+    check('testimonials endpoint is gone -> 404', tmGone.status === 404, tmGone.status);
 
     console.log('\nenquiries');
     const enq = await api('POST', '/api/enquiries', {
@@ -246,6 +236,21 @@ async function run() {
     const read = await api('GET', `/api/admin/enquiries/${made.enquiryId}`);
     check('opening an enquiry marks it read', read.body.item?.status === 'read', read.body.item?.status);
 
+    // The Excel export: a real workbook, filtered like the list, admin only.
+    const xlsx = await fetch(`${base}/api/admin/enquiries/export?q=Smoke%20Tester`, { headers: { cookie } });
+    check('export -> 200 xlsx', xlsx.status === 200 && xlsx.headers.get('content-type')?.includes('spreadsheetml'), xlsx.status);
+    check('export is named as a file', /attachment; filename="bhanu-enquiries-\d{4}-\d{2}-\d{2}\.xlsx"/.test(xlsx.headers.get('content-disposition') ?? ''));
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(Buffer.from(await xlsx.arrayBuffer()));
+    const sheet = book.getWorksheet('Enquiries');
+    const header = sheet?.getRow(1).values.slice(1);
+    const row = sheet?.getRow(2).values.slice(1);
+    check('export has the columns', header?.join('|') === 'Received (IST)|Status|Name|Email|Phone|Subject|Message|Source|Notes', header);
+    check('export carries the enquiry', sheet?.rowCount === 2 && row?.[2] === 'Smoke Tester' && row?.[3] === 'smoke@example.com', row);
+    check('export dates are real dates', row?.[0] instanceof Date);
+    const anon = await fetch(`${base}/api/admin/enquiries/export`);
+    check('export needs a session', anon.status === 401, anon.status);
+
     console.log('\nstats + errors');
     const stats = await api('GET', '/api/admin/stats');
     check('stats -> 200', stats.status === 200, stats.body);
@@ -259,6 +264,40 @@ async function run() {
 
     const noRoute = await api('GET', '/api/nope');
     check('unknown route -> 404', noRoute.status === 404);
+
+    console.log('\nsecurity');
+    const health = await api('GET', '/api/health');
+    check('health reveals nothing but ok', JSON.stringify(health.body) === '{"ok":true}', health.body);
+
+    const noAccount = await api('POST', '/api/auth/login', { email: 'nobody@example.com', password: 'whatever-it-is' });
+    check('unknown email and wrong password read the same',
+      noAccount.status === 401 && noAccount.body.error === badLogin.body.error, noAccount.body);
+    check('session cookie lives as long as its token', /Max-Age=\d+/i.test(rawSetCookie), rawSetCookie);
+
+    const anonStatus = async (method, path) => (await fetch(base + path, { method })).status;
+    const ADMIN = ['stats', 'projects', 'blogs', 'jobs', 'enquiries', 'enquiries/export', 'slides', 'services', 'documents', 'clients'];
+    const anonReads = await Promise.all(ADMIN.map((r) => anonStatus('GET', `/api/admin/${r}`)));
+    check('every admin read rejects anonymous', anonReads.every((st) => st === 401), anonReads);
+    const anonWrites = await Promise.all([
+      anonStatus('POST', '/api/admin/projects'),
+      anonStatus('DELETE', '/api/admin/enquiries/1'),
+      anonStatus('POST', '/api/admin/uploads'),
+      anonStatus('POST', '/api/auth/change-password'),
+    ]);
+    check('admin writes and uploads reject anonymous', anonWrites.every((st) => st === 401), anonWrites);
+
+    const forged = jwt.sign({ sub: '1', role: 'admin', sv: 0 }, 'not-the-real-secret');
+    const unsigned = `${Buffer.from('{"alg":"none","typ":"JWT"}').toString('base64url')}.${Buffer.from('{"sub":"1","role":"admin","sv":0}').toString('base64url')}.`;
+    const withToken = async (token) => (await fetch(`${base}/api/admin/stats`, { headers: { authorization: `Bearer ${token}` } })).status;
+    check('a token signed with another secret is refused', (await withToken(forged)) === 401);
+    check('an unsigned (alg none) token is refused', (await withToken(unsigned)) === 401);
+
+    const badLinks = await Promise.all([
+      api('POST', '/api/admin/slides', { title: 'Smoke', image: '/uploads/a.jpg', ctaLabel: 'Go', ctaHref: 'javascript:alert(1)' }),
+      api('POST', '/api/admin/projects', { title: 'Smoke link', coverImage: '//evil.example/x.jpg' }),
+      api('POST', '/api/admin/projects', { title: 'Smoke link', gallery: ['data:text/html,<script>alert(1)</script>'] }),
+    ]);
+    check('javascript:, data: and // links are rejected', badLinks.every((r) => r.status === 422), badLinks.map((r) => r.status));
   } finally {
     console.log('\ncleanup');
     if (made.projectId) await api('DELETE', `/api/admin/projects/${made.projectId}`);
@@ -266,9 +305,22 @@ async function run() {
     if (made.jobId) await api('DELETE', `/api/admin/jobs/${made.jobId}`);
     if (made.enquiryId) await api('DELETE', `/api/admin/enquiries/${made.enquiryId}`);
     if (made.clientId) await api('DELETE', `/api/admin/clients/${made.clientId}`);
-    if (made.testimonialId) await api('DELETE', `/api/admin/testimonials/${made.testimonialId}`);
     await prisma.enquiry.deleteMany({ where: { email: { in: ['smoke@example.com', 'bot@example.com'] } } });
     console.log('  removed test rows');
+
+    // Last, because it ends the session the cleanup above still needed.
+    console.log('\nsession revocation');
+    const stolen = cookie;
+    const out = await api('POST', '/api/auth/logout');
+    check('logout -> 200', out.status === 200, out.body);
+    const replay = await fetch(`${base}/api/admin/stats`, { headers: { cookie: stolen } });
+    check('a token copied before sign-out no longer works', replay.status === 401, replay.status);
+
+    const tries = [];
+    for (let i = 0; i < 6; i += 1) {
+      tries.push((await api('POST', '/api/auth/login', { email: 'nobody@example.com', password: `guess-${i}` })).status);
+    }
+    check('repeated wrong passwords for one account are stopped', tries.at(-1) === 429, tries);
 
     server.close();
     await disconnectDb();

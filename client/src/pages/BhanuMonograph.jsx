@@ -54,7 +54,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, MapPin, MessageCircle
 
 import { api } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
-import { CONTACT, ENQUIRY_GMAIL_HREF, WHATSAPP_HREF } from '../lib/contact.js';
+import { CONTACT, enquiryGmailHref, WHATSAPP_HREF } from '../lib/contact.js';
 import { formatBytes } from '../lib/format.js';
 import { prefersReducedMotion, scrollToHash, scrollToTop, useScrollLock, useSectionSnap, useSmoothScroll } from '../lib/motion.js';
 
@@ -396,8 +396,8 @@ function Field({ label, name, type = 'text', textarea = false, required = false,
 }
 
 /**
- * Posts to the endpoint the dashboard reads, for role applications. (The
- * contact page used to share it; enquiries are an email now.)
+ * Posts to the endpoint the dashboard reads, for role applications. (Project
+ * enquiries post there too, from EnquiryDialog, which opens Gmail first.)
  * `website` is the server honeypot: real people leave it empty.
  */
 function useEnquiry() {
@@ -444,6 +444,171 @@ function Honeypot({ id }) {
       <label htmlFor={id}>Website</label>
       <input id={id} type="text" name="website" tabIndex={-1} autoComplete="off" />
     </div>
+  );
+}
+
+/**
+ * Every Make an enquiry button. It opens EnquiryDialog rather than going
+ * straight to Gmail, so the studio keeps a copy of the enquiry on the site.
+ */
+function EnquiryButton({ className, source, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={className}>
+        {children}
+      </button>
+      {open && <EnquiryDialog source={source} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/**
+ * The enquiry, taken on the site and then handed to the reader's own email.
+ *
+ * Gmail is opened in the submit handler itself, before the request to the
+ * API, because a window opened after an await is no longer the reader's
+ * click and a popup blocker stops it. The copy is then posted to the same
+ * inbox the dashboard reads (Enquiries), which stamps the date and time it
+ * arrived. What the reader goes on to change in Gmail is beyond the site's
+ * reach; the copy is what they typed here.
+ *
+ * A native <dialog> opened with showModal(): it sits in the top layer above
+ * the fixed header, keeps focus inside, closes on Escape, and hands focus
+ * back to the button. The page behind it is held still.
+ */
+function EnquiryDialog({ source, onClose }) {
+  const ref = useRef(null);
+  const [state, setState] = useState('idle');
+  const [errors, setErrors] = useState({});
+  const [saved, setSaved] = useState(null);
+  const [href, setHref] = useState('');
+  useScrollLock(true);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    // showModal() focuses the first control, which is Close; start on Name.
+    dialog?.querySelector('input[name="name"]')?.focus();
+  }, []);
+
+  const onSubmit = async (event) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const get = (k) => String(data.get(k) ?? '').trim();
+
+    const next = {};
+    if (!get('name')) next.name = 'Please tell us your name.';
+    if (!get('email')) next.email = 'We need an address to reply to.';
+    else if (!emailOk(get('email'))) next.email = 'Enter a valid email address.';
+    if (!get('scope')) next.scope = 'A line on the project is enough to begin.';
+    setErrors(next);
+    if (Object.keys(next).length) return;
+
+    const details = {
+      name: get('name'),
+      email: get('email'),
+      phone: get('phone'),
+      company: get('company'),
+      location: get('location'),
+      scope: get('scope'),
+    };
+    const draft = enquiryGmailHref(details);
+    setHref(draft);
+    window.open(draft, '_blank', 'noopener');
+
+    setState('sending');
+    try {
+      await api.post('/enquiries', {
+        name: details.name,
+        email: details.email,
+        phone: details.phone,
+        subject: details.company ? `Project enquiry: ${details.company}` : 'Project enquiry',
+        // The two optional answers head the message, a blank line under them.
+        message: [
+          ...[
+            details.company && `Architect practice or company: ${details.company}`,
+            details.location && `Project location: ${details.location}`,
+          ].filter(Boolean).flatMap((v, i, all) => (i === all.length - 1 ? [v, ''] : [v])),
+          details.scope,
+        ].join('\n'),
+        source,
+        website: get('website'),
+      });
+      setSaved(new Date());
+    } catch {
+      // No API behind the site (a frontend-only deploy), or it refused: the
+      // email is already open, so the reader is told to send it from there.
+      setSaved(false);
+    }
+    setState('sent');
+  };
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      aria-labelledby="enquiry-title"
+      data-lenis-prevent=""
+      className="m-auto max-h-[92svh] w-[min(92vw,42rem)] overflow-y-auto border border-luxury-linen bg-luxury-cream p-8 text-luxury-velvet md:p-12 backdrop:bg-luxury-velvet/60 backdrop:backdrop-blur-sm"
+    >
+      <div className="flex items-start justify-between gap-6">
+        <h2 id="enquiry-title" className={`${T.d3} heading-rule`}>Make an enquiry</h2>
+        <button
+          type="button"
+          onClick={() => ref.current?.close()}
+          aria-label="Close the enquiry"
+          className={`${T.nav} ${TLINK} ${SOFT} shrink-0 pt-2`}
+        >
+          Close
+        </button>
+      </div>
+
+      {state !== 'sent' ? (
+        <>
+          <p className={`${SOFT} ${T.body} mt-8 max-w-[46ch]`}>
+            We keep a copy, then open it in Gmail written out, ready for you to send.
+          </p>
+          <form onSubmit={onSubmit} noValidate className="relative mt-10 grid gap-8">
+            <div className="grid gap-8 sm:grid-cols-2">
+              <Field label="Name" name="name" required error={errors.name} autoComplete="name" />
+              <Field label="Email" name="email" type="email" required error={errors.email} autoComplete="email" />
+              <Field label="Phone" name="phone" type="tel" autoComplete="tel" />
+              <Field label="Architect practice or company" name="company" autoComplete="organization" />
+            </div>
+            <Field label="Project location" name="location" />
+            <Field label="Project scope" name="scope" textarea rows={4} required error={errors.scope} />
+            <Honeypot id="enquiry-website" />
+            <button type="submit" disabled={state === 'sending'} className={`${T.nav} ${BTN_SOLID}`}>
+              {state === 'sending' ? 'Opening Gmail' : 'Continue in Gmail'}
+              <ArrowUpRight size={14} strokeWidth={STROKE} aria-hidden="true" />
+            </button>
+          </form>
+        </>
+      ) : (
+        <div role="status" className="mt-8">
+          <p className={`${INK} ${T.d4}`}>
+            {saved
+              ? `Thank you. We have your enquiry, received ${saved.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}.`
+              : 'Your enquiry is written out in Gmail.'}
+          </p>
+          <p className={`${SOFT} ${T.body} mt-4 max-w-[46ch]`}>
+            {saved
+              ? 'Gmail has opened in a new tab with it written out. Send it from there and we reply within two working days.'
+              : 'We could not keep a copy on the site just now, so please send the email from Gmail.'}
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-6">
+            <a href={href} target="_blank" rel="noopener noreferrer" className={`${T.nav} ${BTN_OUTLINE}`}>
+              Open Gmail again
+              <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
+            </a>
+            <button type="button" onClick={() => ref.current?.close()} className={`${T.nav} ${TLINK} ${INK}`}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+    </dialog>
   );
 }
 
@@ -1540,17 +1705,15 @@ function ClientsMarquee() {
       <div className="flex shrink-0 flex-col items-center justify-center px-section md:px-[2vw] pb-[5svh] pt-[3svh] text-center md:pb-[4svh] md:pt-[1svh] md:[@media(max-height:760px)]:flex-row md:[@media(max-height:760px)]:gap-10 md:[@media(max-height:760px)]:pb-[3svh]">
         <p className="max-w-[22ch] text-balance font-serif text-[clamp(1.35rem,2.1vw,1.8rem)] font-light leading-[1.15] tracking-[-0.01em]">Bring us in at the drawing.</p>
 
-        {/* Opens the enquiry as a Gmail draft in a new tab, already addressed
-            and started (lib/contact.js), rather than sending them to a form. */}
-        <a
-          href={ENQUIRY_GMAIL_HREF}
-          target="_blank"
-          rel="noopener noreferrer"
+        {/* Takes the enquiry in a short form, keeps a copy for the dashboard,
+            then opens it as a Gmail draft written out (EnquiryDialog). */}
+        <EnquiryButton
+          source="enquiry-home"
           className={`${T.nav} ${BTN_CTA} mt-5 md:mt-[clamp(0.75rem,2.5svh,1.5rem)] md:[@media(max-height:760px)]:mt-0`}
         >
           Make an enquiry
           <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
-        </a>
+        </EnquiryButton>
       </div>
     </section>
   );
@@ -2006,7 +2169,6 @@ function ExpertiseView({ services, loading, error }) {
 
       <CompetenciesSection />
       <ProcessSection />
-      <TestimonialsSection />
       <FaqSection />
     </div>
   );
@@ -2095,44 +2257,6 @@ function ProcessSection() {
   );
 }
 
-/* Clients' own words, from the dashboard (Testimonials). Nothing is typed into
-   the markup: a testimonial nobody gave is a review that is not true. With
-   none published the section is left out entirely rather than apologising for
-   being empty, because an empty testimonial block reads as a missing one. */
-function TestimonialsSection() {
-  const { data, error, loading } = useApi('/testimonials?limit=12');
-  // Three at most: the section is one screen, and three is what it holds.
-  const items = (data?.items ?? []).slice(0, 3);
-
-  if (error || (!loading && items.length === 0)) return null;
-
-  return (
-    <section className={EXP_SCREEN} aria-labelledby="testimonials">
-      <h2 id="testimonials" className={`${EXP_HEADING} heading-rule max-w-[20ch]`}>In our clients&apos; words.</h2>
-
-      {loading && <div className="mt-[5svh]"><Loading label="Loading the testimonials" /></div>}
-
-      {items.length > 0 && (
-        <div className="mt-[6svh] grid content-center gap-x-12 gap-y-[5svh] md:min-h-0 md:flex-1 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((t) => (
-            <figure key={t.id} className="flex min-h-0 flex-col border-t border-luxury-velvet pt-[3.5svh]">
-              {/* Clamped as a last resort only: a quote long enough to need it
-                  is better shortened in the dashboard. */}
-              <blockquote className={`${INK} font-serif text-[clamp(1rem,3svh,1.375rem)] font-light leading-[1.45]`}>
-                <p className="md:line-clamp-[7]">&ldquo;{tx(t.quote)}&rdquo;</p>
-              </blockquote>
-              <figcaption className="mt-[3svh]">
-                <span className={`${T.d4} block`}>{tx(t.name)}</span>
-                {t.context && <span className={`${T.meta} ${SOFT} mt-2 block`}>{tx(t.context)}</span>}
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
 const FAQS = [
   {
     q: 'When should I bring you onto the project?',
@@ -2152,7 +2276,7 @@ const FAQS = [
    script, and the browser handles the keyboard and the expanded state. */
 function FaqSection() {
   return (
-    <section className={`${EXP_SCREEN} justify-center bg-luxury-creamSoft`} aria-labelledby="faq">
+    <section className={`${EXP_SCREEN} justify-center`} aria-labelledby="faq">
       <div className="grid gap-[5svh] lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
         <h2 id="faq" className={`${EXP_HEADING} heading-rule max-w-[14ch] md:max-w-none md:whitespace-nowrap`}>Questions, answered.</h2>
 
@@ -2689,10 +2813,11 @@ function JobDetailView({ slug }) {
 /* ---------------------------------------------------------------- contact */
 
 /**
- * The /contact page's content. There is no form: the enquiry is an email the
- * reader sends, opened as a Gmail draft already addressed and started
- * (ENQUIRY_GMAIL_HREF, lib/contact.js). The details on the left stay for anyone who
- * would rather call or visit. The caller supplies the gutter.
+ * The /contact page's content. The enquiry is an email the reader sends: the
+ * button takes their details in a short form, keeps a copy for the dashboard,
+ * and opens it as a Gmail draft written out (EnquiryDialog). The details on
+ * the left stay for anyone who would rather call or visit. The caller
+ * supplies the gutter.
  */
 function ContactBlock({ heading, id }) {
   return (
@@ -2720,19 +2845,14 @@ function ContactBlock({ heading, id }) {
           <Meta className={SOFT}>Enquiry</Meta>
           <p className={`${T.d3} mt-4 max-w-[24ch]`}>Tell us about the project in an email.</p>
           <p className={`${SOFT} mt-6 max-w-[42ch] text-[1.1875rem] leading-[1.65]`}>
-            The button opens a Gmail draft with the enquiry already started: the name of your
-            practice, where the project sits and a line on its scope is all we need to begin. We
-            reply within two working days.
+            The button asks for the name of your practice, where the project sits and a line on
+            its scope, keeps a copy, and opens it in Gmail ready to send. We reply within two
+            working days.
           </p>
-          <a
-            href={ENQUIRY_GMAIL_HREF}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${T.nav} ${BTN_SOLID} mt-10`}
-          >
+          <EnquiryButton source="enquiry-contact" className={`${T.nav} ${BTN_SOLID} mt-10`}>
             Make an enquiry
             <ArrowUpRight size={14} strokeWidth={STROKE} aria-hidden="true" />
-          </a>
+          </EnquiryButton>
 
           {/* The same enquiry for readers who would rather message than write.
               Opens a WhatsApp chat with the first line already typed

@@ -1270,8 +1270,6 @@ const COLLECTIONS = {
   services: { rows: SERVICES, filter: () => true },
   documents: { rows: DOCUMENTS, filter: () => true },
   clients: { rows: CLIENTS, filter: () => true },
-  // Testimonials are a client's own words, so the demo has none to show.
-  testimonials: { rows: [], filter: () => true },
 };
 
 /**
