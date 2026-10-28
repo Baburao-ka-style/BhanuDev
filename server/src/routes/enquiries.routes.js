@@ -6,7 +6,7 @@ import { asyncHandler } from '../middleware/asyncHandler.js';
 import { ApiError } from '../middleware/errors.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
-import { enquirySchema, enquiryUpdateSchema, listQuerySchema } from '../schemas.js';
+import { adminEnquirySchema, enquiryBulkSchema, enquirySchema, enquiryUpdateSchema, listQuerySchema } from '../schemas.js';
 
 const submitLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -35,9 +35,17 @@ publicEnquiries.post(
 export const adminEnquiries = Router();
 adminEnquiries.use(requireAuth, requireAdmin);
 
-/** The inbox's search and status filter, shared by the list and the export. */
-function inboxWhere({ q, status }) {
-  const where = {};
+/** Role applications arrive with this source; everything else is an enquiry. */
+export const APPLICATION_SOURCE = 'careers';
+const boxWhere = (box) => {
+  if (box === 'applications') return { source: APPLICATION_SOURCE };
+  if (box === 'enquiries') return { NOT: { source: APPLICATION_SOURCE } };
+  return {};
+};
+
+/** The inbox's box, search and status filter, shared by the list and the export. */
+function inboxWhere({ q, status, box }) {
+  const where = { ...boxWhere(box) };
   if (status) where.status = status;
   if (q) {
     where.OR = [
@@ -54,8 +62,8 @@ adminEnquiries.get(
   '/',
   validateQuery(listQuerySchema),
   asyncHandler(async (req, res) => {
-    const { page, limit, q, status } = req.validatedQuery;
-    const where = inboxWhere({ q, status });
+    const { page, limit, q, status, box } = req.validatedQuery;
+    const where = inboxWhere({ q, status, box });
 
     const [items, total, unread] = await Promise.all([
       prisma.enquiry.findMany({
@@ -65,10 +73,34 @@ adminEnquiries.get(
         take: limit,
       }),
       prisma.enquiry.count({ where }),
-      prisma.enquiry.count({ where: { status: 'new' } }),
+      prisma.enquiry.count({ where: { ...boxWhere(box), status: 'new' } }),
     ]);
 
     res.json({ items, total, unread, page, limit, pages: Math.ceil(total / limit) || 1 });
+  }),
+);
+
+/** Adds an entry by hand, to either inbox (source "careers" for Applications). */
+adminEnquiries.post(
+  '/',
+  validateBody(adminEnquirySchema),
+  asyncHandler(async (req, res) => {
+    const item = await prisma.enquiry.create({ data: req.body });
+    res.status(201).json({ item });
+  }),
+);
+
+/** Deletes, or sets the status of, several entries in one request. */
+adminEnquiries.post(
+  '/bulk',
+  validateBody(enquiryBulkSchema),
+  asyncHandler(async (req, res) => {
+    const { ids, action, status } = req.body;
+    const where = { id: { in: ids } };
+    const result = action === 'delete'
+      ? await prisma.enquiry.deleteMany({ where })
+      : await prisma.enquiry.updateMany({ where, data: { status } });
+    res.json({ ok: true, count: result.count });
   }),
 );
 
@@ -87,16 +119,17 @@ adminEnquiries.get(
   '/export',
   validateQuery(listQuerySchema),
   asyncHandler(async (req, res) => {
-    const { q, status } = req.validatedQuery;
+    const { q, status, box } = req.validatedQuery;
     const items = await prisma.enquiry.findMany({
-      where: inboxWhere({ q, status }),
+      where: inboxWhere({ q, status, box }),
       orderBy: { createdAt: 'desc' },
     });
 
     const book = new ExcelJS.Workbook();
     book.creator = 'Bhanu Enterprise';
     book.created = new Date();
-    const sheet = book.addWorksheet('Enquiries', { views: [{ state: 'frozen', ySplit: 1 }] });
+    const label = box === 'applications' ? 'Applications' : 'Enquiries';
+    const sheet = book.addWorksheet(label, { views: [{ state: 'frozen', ySplit: 1 }] });
 
     sheet.columns = [
       { header: 'Received (IST)', key: 'received', width: 22, style: { numFmt: 'dd mmm yyyy, hh:mm AM/PM' } },
@@ -131,7 +164,7 @@ adminEnquiries.get(
 
     const day = inIndia(new Date()).toISOString().slice(0, 10);
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename="bhanu-enquiries-${day}.xlsx"`);
+    res.setHeader('Content-Disposition', `attachment; filename="bhanu-${label.toLowerCase()}-${day}.xlsx"`);
     await book.xlsx.write(res);
     res.end();
   }),

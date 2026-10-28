@@ -65,11 +65,43 @@ export function enquiryBody({ name, company, phone, email, location, scope } = {
  * which does nothing on a machine with no mail app set to handle it (common
  * on Windows), so the button appeared dead.
  */
+const gmailCompose = (subject, body) =>
+  `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    ENQUIRY_TO,
+  )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
 export function enquiryGmailHref(details) {
   const subject = details?.company ? `${ENQUIRY_SUBJECT}: ${details.company}` : ENQUIRY_SUBJECT;
-  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
-    ENQUIRY_TO,
-  )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(enquiryBody(details))}`;
+  return gmailCompose(subject, enquiryBody(details));
+}
+
+/**
+ * A role application, written out the same way: the applicant's answers from
+ * the form on the role's page, addressed to the studio, so they can attach a
+ * CV in Gmail and send it.
+ */
+export function applicationBody({ role, name, email, phone, experience } = {}) {
+  return [
+    // First, in capitals, so it is the first thing the applicant sees in Gmail.
+    'ATTACH YOUR CV TO THIS EMAIL BEFORE SENDING IT.',
+    '',
+    'Hello Bhanu Enterprise,',
+    '',
+    `I would like to apply for the ${role ?? ''} role.`.replace(' the  role', ' a role'),
+    '',
+    line('Name', name),
+    line('Email', email),
+    line('Phone', phone),
+    line('Where I have worked', experience),
+    '',
+    'My CV is attached.',
+    '',
+    'Thank you.',
+  ].join('\r\n');
+}
+
+export function applicationGmailHref(details) {
+  return gmailCompose(`Application: ${details?.role ?? 'Open role'}`, applicationBody(details));
 }
 
 /** The draft with every question left blank. */

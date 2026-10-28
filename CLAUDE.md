@@ -127,7 +127,7 @@ plugin was tried first and replaced: it waits for the wheel to go quiet and then
 | `Job` | Careers list and detail |
 | `Client` | The home page's client marquee (name, caption, optional logo; initials when there is no logo) |
 | `Testimonial` | Nowhere on the public site: the section was removed; the dashboard still keeps the records |
-| `Enquiry` | Written by the Make an enquiry dialog (home and `/contact`; it saves the copy, then opens the Gmail draft) and by role applications, into one inbox |
+| `Enquiry` | Written by the Make an enquiry dialog (home and `/contact`) and by the Apply form on a role's page; both open a Gmail draft and save a copy. The admin splits the table into two inboxes by `box`: Enquiries, and Applications (`source: careers`) |
 
 Service bays are numbered by **position** in the published list (first published is `01`), never stored, so
 deleting one renumbers the rest. The anchors the nav menu jumps to (`#bay-01`) follow the same rule.

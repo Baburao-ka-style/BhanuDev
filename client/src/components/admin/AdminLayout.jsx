@@ -13,13 +13,15 @@ const LINKS = [
   { to: '/admin/careers', label: 'Careers' },
   { to: '/admin/documents', label: 'Downloads' },
   { to: '/admin/enquiries', label: 'Enquiries' },
+  { to: '/admin/applications', label: 'Applications' },
 ];
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { data: stats } = useApi('/admin/stats');
-  const unread = stats?.enquiries?.new ?? 0;
+  // Each inbox carries its own unread count beside its name.
+  const unreadFor = { Enquiries: stats?.enquiries?.new ?? 0, Applications: stats?.applications?.new ?? 0 };
 
   async function signOut() {
     await logout();
@@ -67,7 +69,7 @@ export default function AdminLayout() {
                     >
                       {l.label}
                     </span>
-                    {l.label === 'Enquiries' && unread > 0 && (
+                    {unreadFor[l.label] > 0 && (
                       <span
                         style={{
                           font: '500 10px/1 var(--font-brand)',
@@ -76,7 +78,7 @@ export default function AdminLayout() {
                           padding: '3px 5px',
                         }}
                       >
-                        {unread}
+                        {unreadFor[l.label]}
                       </span>
                     )}
                   </span>

@@ -54,7 +54,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, MapPin, MessageCircle
 
 import { api } from '../lib/api.js';
 import { useApi } from '../lib/useApi.js';
-import { CONTACT, enquiryGmailHref, WHATSAPP_HREF } from '../lib/contact.js';
+import { CONTACT, applicationGmailHref, enquiryGmailHref, WHATSAPP_HREF } from '../lib/contact.js';
 import { formatBytes } from '../lib/format.js';
 import { prefersReducedMotion, scrollToHash, scrollToTop, useScrollLock, useSectionSnap, useSmoothScroll } from '../lib/motion.js';
 
@@ -371,7 +371,7 @@ function Prose({ text, className = '' }) {
 }
 
 /** Underline-only field, label above the input. Never placeholder as label. */
-function Field({ label, name, type = 'text', textarea = false, required = false, error, autoComplete, hint, rows = 3 }) {
+function Field({ label, name, type = 'text', textarea = false, required = false, error, autoComplete, hint, rows = 3, grow = false }) {
   const id = useId();
   const errId = `${id}-err`;
   const hintId = `${id}-hint`;
@@ -383,57 +383,18 @@ function Field({ label, name, type = 'text', textarea = false, required = false,
     // a field's visible boundary.
     className: `w-full border-0 border-b bg-transparent pb-3 pt-1 text-[1rem] font-light ${INK} outline-none transition-colors duration-500 focus:border-luxury-velvet ${
       error ? 'border-danger' : 'border-luxury-velvet/50'
-    }`,
+    } ${grow ? 'min-h-[4.5rem] flex-1 resize-none' : ''}`,
   };
+  // `grow`: the field takes whatever height its column leaves, so a form held
+  // to one screen stretches its message box rather than running off the end.
   return (
-    <div className="flex flex-col gap-2">
+    <div className={`flex flex-col gap-2 ${grow ? 'min-h-0 flex-1' : ''}`}>
       <label htmlFor={id} className={`${T.meta} ${SOFT}`}>{label}</label>
       {textarea ? <textarea rows={rows} {...shared} /> : <input type={type} {...shared} />}
       {hint && !error && <p id={hintId} className={`${SOFT} text-[0.8125rem]`}>{hint}</p>}
       {error && <p id={errId} className="text-[0.8125rem] text-danger">{error}</p>}
     </div>
   );
-}
-
-/**
- * Posts to the endpoint the dashboard reads, for role applications. (Project
- * enquiries post there too, from EnquiryDialog, which opens Gmail first.)
- * `website` is the server honeypot: real people leave it empty.
- */
-function useEnquiry() {
-  const [state, setState] = useState('idle');
-  const [errors, setErrors] = useState({});
-  const [serverError, setServerError] = useState(null);
-
-  const submit = async (form, { validate, build }) => {
-    const data = new FormData(form);
-    const get = (k) => String(data.get(k) ?? '').trim();
-
-    const next = validate(get);
-    setErrors(next);
-    setServerError(null);
-    if (Object.keys(next).length) return;
-
-    setState('sending');
-    try {
-      await api.post('/enquiries', build(get));
-    } catch (err) {
-      // With no API behind the site (a frontend-only deploy) nothing can be
-      // sent, and a raw status code would read as a bug. Point to the inbox.
-      setServerError(err.offline
-        ? `This form cannot reach the studio right now. Email ${CONTACT.email} and we will reply directly.`
-        : (err.message ?? 'That did not send. Please try again.'));
-      setState('idle');
-      return;
-    }
-    // Outside the try on purpose: a throw from reset() on a form React has
-    // already unmounted must not be reported as a failed send.
-    form.reset();
-    setState('sent');
-  };
-
-  const reset = () => { setState('idle'); setErrors({}); setServerError(null); };
-  return { state, errors, serverError, submit, reset };
 }
 
 const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -2684,82 +2645,138 @@ function CareersView() {
   );
 }
 
-function ApplyForm({ role }) {
-  const { state, errors, serverError, submit, reset } = useEnquiry();
+/**
+ * A role application, taken the way an enquiry is (EnquiryDialog): Gmail is
+ * opened in the submit handler, before the request, so no popup blocker
+ * stops it, with the application written out for the applicant to attach a
+ * CV and send. The copy goes to the dashboard's Applications inbox
+ * (source `careers`), stamped with the time it arrived.
+ */
+function ApplyForm({ role, className = '' }) {
+  const [state, setState] = useState('idle');
+  const [errors, setErrors] = useState({});
+  const [saved, setSaved] = useState(null);
+  const [href, setHref] = useState('');
 
-  const onSubmit = (event) => {
+  const onSubmit = async (event) => {
     event.preventDefault();
-    submit(event.currentTarget, {
-      validate: (get) => {
-        const next = {};
-        if (!get('name')) next.name = 'Please tell us your name.';
-        if (!get('email')) next.email = 'We need an address to reply to.';
-        else if (!emailOk(get('email'))) next.email = 'Enter a valid email address.';
-        if (!get('message')) next.message = 'A short note about your experience is enough.';
-        return next;
-      },
-      build: (get) => ({
-        name: get('name'),
-        email: get('email'),
-        phone: get('phone'),
+    const data = new FormData(event.currentTarget);
+    const get = (k) => String(data.get(k) ?? '').trim();
+
+    const next = {};
+    if (!get('name')) next.name = 'Please tell us your name.';
+    if (!get('email')) next.email = 'We need an address to reply to.';
+    else if (!emailOk(get('email'))) next.email = 'Enter a valid email address.';
+    if (!get('message')) next.message = 'A short note about your experience is enough.';
+    setErrors(next);
+    if (Object.keys(next).length) return;
+
+    const details = { role, name: get('name'), email: get('email'), phone: get('phone'), experience: get('message') };
+    const draft = applicationGmailHref(details);
+    setHref(draft);
+    window.open(draft, '_blank', 'noopener');
+
+    setState('sending');
+    try {
+      await api.post('/enquiries', {
+        name: details.name,
+        email: details.email,
+        phone: details.phone,
         subject: `Application: ${role}`,
-        message: get('message'),
+        message: details.experience,
         source: 'careers',
         website: get('website'),
-      }),
-    });
+      });
+      setSaved(new Date());
+    } catch {
+      // No API behind the site, or it refused: the email is open regardless.
+      setSaved(false);
+    }
+    setState('sent');
   };
 
   if (state === 'sent') {
     return (
-      <div role="status">
-        <p className={T.d3}>Thank you. We have your application and will be in touch.</p>
-        <button type="button" onClick={reset} className={`${T.nav} ${TLINK} ${INK} mt-8`}>Send another</button>
+      <div role="status" className={className}>
+        <p className={`${INK} ${T.d4}`}>
+          {saved
+            ? `Thank you. We have your application, received ${saved.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}.`
+            : 'Your application is written out in Gmail.'}
+        </p>
+        <p className={`${SOFT} ${T.body} mt-4 max-w-[40ch]`}>
+          {saved
+            ? 'Gmail has opened in a new tab with it written out. Attach your CV and send it from there.'
+            : 'We could not keep a copy on the site just now, so please attach your CV and send the email from Gmail.'}
+        </p>
+        <a href={href} target="_blank" rel="noopener noreferrer" className={`${T.nav} ${BTN_OUTLINE} mt-8`}>
+          Open Gmail again
+          <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
+        </a>
       </div>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="relative grid gap-8">
-      <Field label="Name" name="name" required error={errors.name} autoComplete="name" />
-      <Field label="Email" name="email" type="email" required error={errors.email} autoComplete="email" />
-      <Field label="Phone" name="phone" type="tel" autoComplete="tel" />
-      <Field label="Where you have worked" name="message" textarea rows={4} required error={errors.message} />
+    <form onSubmit={onSubmit} noValidate className={`relative flex flex-col gap-[clamp(0.9rem,2.6svh,2rem)] ${className}`}>
+      <div className="grid gap-[clamp(0.9rem,2.6svh,2rem)] sm:grid-cols-2 sm:gap-x-8">
+        <Field label="Name" name="name" required error={errors.name} autoComplete="name" />
+        <Field label="Email" name="email" type="email" required error={errors.email} autoComplete="email" />
+        <Field label="Phone" name="phone" type="tel" autoComplete="tel" />
+      </div>
+      <Field label="Where you have worked" name="message" textarea rows={4} grow required error={errors.message} />
       <Honeypot id="apply-website" />
-      {serverError && <p className="text-[0.875rem] text-danger" role="alert">{serverError}</p>}
-      <button type="submit" disabled={state === 'sending'} className={`${T.nav} ${BTN_SOLID} mt-1`}>
-        {state === 'sending' ? 'Sending' : 'Apply for this role'}
+      <button type="submit" disabled={state === 'sending'} className={`${T.nav} ${BTN_SOLID} shrink-0`}>
+        {state === 'sending' ? 'Opening Gmail' : 'Apply in Gmail'}
         <ArrowUpRight size={14} strokeWidth={STROKE} aria-hidden="true" />
       </button>
     </form>
   );
 }
 
+/**
+ * A role, with the application beside it. From lg the Apply panel starts at
+ * the top of the page and is held to exactly one screen below the header,
+ * sticky while the description scrolls, so the whole form is always in view;
+ * its message box takes the height the fields leave. Below lg the panel
+ * follows the description, and an Apply button near the top jumps to it.
+ */
 function JobDetailView({ slug }) {
   const { data, error, loading, reload } = useApi(`/jobs/${slug}`);
   const job = data?.item ?? null;
   const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
 
-  return (
-    <div className={`animate-rise ${GUTTER} pt-28 lg:pt-36`}>
-      <Link to="/careers" className={BACK_LINK}>
-        <ArrowLeft size={13} strokeWidth={STROKE} aria-hidden="true" />
-        All roles
-      </Link>
+  const back = (
+    <Link to="/careers" className={BACK_LINK}>
+      <ArrowLeft size={13} strokeWidth={STROKE} aria-hidden="true" />
+      All roles
+    </Link>
+  );
 
+  return (
+    <div className={`animate-rise ${GUTTER} pt-28 lg:pt-[calc(var(--nav-h)+2rem)]`}>
+      {!job && back}
       {loading && <div className="mt-16"><Loading label="Loading the role" /></div>}
       {error && <div className="mt-16"><Failed error={error} onRetry={reload} /></div>}
 
       {job && (
-        <div className="mt-14 grid gap-16 lg:grid-cols-[1.15fr_0.85fr] lg:gap-24">
-          <div>
-            <header className="max-w-[24ch]">
+        <div className="grid gap-16 lg:grid-cols-[1.15fr_0.85fr] lg:gap-24">
+          <div className="lg:pt-8">
+            {back}
+            <header className="mt-14 max-w-[24ch]">
               <h1 className={T.d1}>{tx(job.title)}</h1>
               <p className={`${SOFT} mt-8 text-[1.1875rem]`}>
                 {[job.department, job.employmentType, job.location, tx(job.experience),
                   job.openings > 1 ? `${job.openings} openings` : null].filter(Boolean).join('. ')}
               </p>
               {job.closesAt && <p className={`${SOFT} mt-3 text-[1.125rem]`}>Applications close {formatDate(job.closesAt)}.</p>}
+              <a
+                href="#apply"
+                onClick={(e) => { e.preventDefault(); scrollToHash('#apply'); }}
+                className={`${T.nav} ${BTN_OUTLINE} mt-10 lg:hidden`}
+              >
+                Apply for this role
+                <ArrowRight size={13} strokeWidth={STROKE} aria-hidden="true" />
+              </a>
             </header>
 
             {job.summary && <p className={`${MID} ${T.lede} mt-12 max-w-[56ch]`}>{tx(job.summary)}</p>}
@@ -2788,13 +2805,16 @@ function JobDetailView({ slug }) {
             )}
           </div>
 
-          <aside className="lg:sticky lg:top-28 lg:self-start">
-            <div className="border-t border-luxury-linen pt-8">
-              <h2 className={`${T.d3} heading-rule`}>Apply</h2>
-              <p className={`${SOFT} mt-4 max-w-[34ch] text-[1.1875rem] leading-[1.65]`}>
-                Tell us where you have worked. We read every one.
+          <aside
+            id="apply"
+            className="scroll-mt-[calc(var(--nav-h)+1rem)] lg:sticky lg:top-[calc(var(--nav-h)+2rem)] lg:flex lg:h-[calc(100svh-var(--nav-h)-3rem)] lg:flex-col lg:self-start"
+          >
+            <div className="flex min-h-0 flex-1 flex-col border-t border-luxury-linen pt-[clamp(1rem,3svh,2rem)]">
+              <h2 className={`${T.d3} heading-rule shrink-0`}>Apply</h2>
+              <p className={`${SOFT} mt-[clamp(0.75rem,2svh,1rem)] max-w-[40ch] shrink-0 text-[1.0625rem] leading-[1.6] lg:[@media(max-height:720px)]:hidden`}>
+                Tell us where you have worked. Gmail opens with it written out, ready for your CV.
               </p>
-              <div className="mt-10"><ApplyForm role={tx(job.title)} /></div>
+              <ApplyForm role={tx(job.title)} className="mt-[clamp(1rem,3svh,2.5rem)] min-h-0 flex-1" />
             </div>
           </aside>
         </div>

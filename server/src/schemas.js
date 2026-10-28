@@ -150,10 +150,41 @@ export const enquirySchema = z.object({
   website: z.string().max(200).optional(),
 });
 
+const ENQUIRY_STATUSES = ['new', 'read', 'responded', 'archived'];
+
+/* Every field optional and none defaulted: a PATCH that only sets the status
+   must leave the notes and the details exactly as they were. (The notes used
+   to default to empty, so a status change wiped them.) */
 export const enquiryUpdateSchema = z.object({
-  status: z.enum(['new', 'read', 'responded', 'archived']).optional(),
+  status: z.enum(ENQUIRY_STATUSES).optional(),
+  adminNotes: trimmed(5000).optional(),
+  name: trimmed(120).min(1, 'Name is required').optional(),
+  email: z.string().trim().toLowerCase().max(190).email('Enter a valid email address').optional(),
+  phone: trimmed(40).optional(),
+  subject: trimmed(200).optional(),
+  message: trimmed(5000).min(1, 'Message is required').optional(),
+});
+
+/** An entry the studio adds by hand: a phone call, a walk-in, a CV by post. */
+export const adminEnquirySchema = z.object({
+  name: trimmed(120).min(1, 'Name is required'),
+  email: z.string().trim().toLowerCase().max(190).email('Enter a valid email address'),
+  phone: optionalText(40),
+  subject: optionalText(200),
+  message: trimmed(5000).min(1, 'Message is required'),
+  source: z.enum(['admin', 'careers']).optional().default('admin'),
+  status: z.enum(ENQUIRY_STATUSES).optional().default('new'),
   adminNotes: optionalText(5000),
 });
+
+/** Several entries at once: delete them, or set one status on all of them. */
+export const enquiryBulkSchema = z
+  .object({
+    ids: z.array(z.coerce.number().int().positive()).min(1, 'Select at least one').max(500),
+    action: z.enum(['delete', 'status']),
+    status: z.enum(ENQUIRY_STATUSES).optional(),
+  })
+  .refine((v) => v.action !== 'status' || v.status, { path: ['status'], message: 'Choose a status' });
 
 
 /* A hero carousel slide. `image` is the only thing the slide really needs; the
@@ -189,4 +220,7 @@ export const listQuerySchema = z.object({
   department: z.string().trim().optional(),
   employmentType: z.string().trim().optional(),
   featured: z.enum(['true', 'false']).optional(),
+  // The admin's two inboxes over the one Enquiry table: role applications
+  // (source "careers") and everything else.
+  box: z.enum(['enquiries', 'applications']).optional(),
 });

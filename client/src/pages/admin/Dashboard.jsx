@@ -25,6 +25,7 @@ export default function Dashboard() {
       to: '/admin/careers',
     },
     { label: 'Enquiries', value: data.enquiries.total, sub: `${data.enquiries.new} unread`, to: '/admin/enquiries' },
+    { label: 'Applications', value: data.applications.total, sub: `${data.applications.new} unread`, to: '/admin/applications' },
   ];
 
   return (
@@ -50,7 +51,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4" style={{ marginTop: 'var(--sp-16)' }}>
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" style={{ marginTop: 'var(--sp-16)' }}>
         {cards.map((c) => (
           <Link
             key={c.label}

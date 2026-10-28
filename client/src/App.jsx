@@ -20,6 +20,7 @@ const JournalForm = lazy(() => import('./pages/admin/JournalForm.jsx'));
 const CareersList = lazy(() => import('./pages/admin/CareersList.jsx'));
 const CareersForm = lazy(() => import('./pages/admin/CareersForm.jsx'));
 const Enquiries = lazy(() => import('./pages/admin/Enquiries.jsx'));
+const Applications = lazy(() => import('./pages/admin/Applications.jsx'));
 const SlidesList = lazy(() => import('./pages/admin/SlidesList.jsx'));
 const SlideForm = lazy(() => import('./pages/admin/SlideForm.jsx'));
 const ExpertiseList = lazy(() => import('./pages/admin/ExpertiseList.jsx'));
@@ -100,6 +101,7 @@ export default function App() {
         <Route path="careers" element={admin(CareersList)} />
         <Route path="careers/:id" element={admin(CareersForm)} />
         <Route path="enquiries" element={admin(Enquiries)} />
+        <Route path="applications" element={admin(Applications)} />
       </Route>
 
       <Route path="*" element={<NotFound />} />

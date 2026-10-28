@@ -248,6 +248,57 @@ async function run() {
     check('export has the columns', header?.join('|') === 'Received (IST)|Status|Name|Email|Phone|Subject|Message|Source|Notes', header);
     check('export carries the enquiry', sheet?.rowCount === 2 && row?.[2] === 'Smoke Tester' && row?.[3] === 'smoke@example.com', row);
     check('export dates are real dates', row?.[0] instanceof Date);
+    // Applications and enquiries share a table but not an inbox.
+    const applied = await api('POST', '/api/enquiries', {
+      name: 'Smoke Applicant', email: 'smoke-apply@example.com', subject: 'Application: Smoke Role',
+      message: 'Two years on site.', source: 'careers',
+    });
+    check('application -> 201', applied.status === 201, applied.body);
+    const apps = await api('GET', '/api/admin/enquiries?box=applications&limit=100');
+    const enqs = await api('GET', '/api/admin/enquiries?box=enquiries&limit=100');
+    check('the application is in Applications', apps.body.items?.some((e) => e.email === 'smoke-apply@example.com'));
+    check('and not in Enquiries', !enqs.body.items?.some((e) => e.email === 'smoke-apply@example.com'));
+    check('the enquiry is in Enquiries, not Applications',
+      enqs.body.items?.some((e) => e.email === 'smoke@example.com') && !apps.body.items?.some((e) => e.email === 'smoke@example.com'));
+    const boxStats = await api('GET', '/api/admin/stats');
+    check('stats count applications apart', boxStats.body.applications?.total >= 1 && boxStats.body.applications?.new >= 1, boxStats.body.applications);
+    check('recent enquiries leave applications out', !boxStats.body.recentEnquiries?.some((e) => e.source === 'careers'));
+    const appsXlsx = await fetch(`${base}/api/admin/enquiries/export?box=applications`, { headers: { cookie } });
+    check('applications export is named as such', /bhanu-applications-/.test(appsXlsx.headers.get('content-disposition') ?? ''));
+    await appsXlsx.arrayBuffer();
+
+    // Admin CRUD: add by hand, edit, notes kept across a status change, bulk actions.
+    const added = await api('POST', '/api/admin/enquiries', {
+      name: 'Smoke Added', email: 'smoke-added@example.com', message: 'Called the studio.', adminNotes: 'Keep this note.',
+    });
+    check('admin adds an enquiry -> 201', added.status === 201 && added.body.item?.source === 'admin', added.body);
+    const addedApp = await api('POST', '/api/admin/enquiries', {
+      name: 'Smoke Added Applicant', email: 'smoke-added@example.com', subject: 'Application: Site engineer',
+      message: 'CV by post.', source: 'careers',
+    });
+    const inApps = await api('GET', '/api/admin/enquiries?box=applications&limit=100');
+    check('an application added by hand lands in Applications', inApps.body.items?.some((e) => e.id === addedApp.body.item?.id));
+    const badAdd = await api('POST', '/api/admin/enquiries', { name: 'X', email: 'nope', message: 'y' });
+    check('adding with a bad email -> 422', badAdd.status === 422, badAdd.status);
+
+    const addedId = added.body.item?.id;
+    const edited = await api('PATCH', `/api/admin/enquiries/${addedId}`, { name: 'Smoke Edited', phone: '+91 90000 00002' });
+    check('details can be edited', edited.body.item?.name === 'Smoke Edited' && edited.body.item?.phone === '+91 90000 00002', edited.body);
+    const statusOnly = await api('PATCH', `/api/admin/enquiries/${addedId}`, { status: 'responded' });
+    check('a status change keeps the notes', statusOnly.body.item?.adminNotes === 'Keep this note.', statusOnly.body.item?.adminNotes);
+
+    const both = [addedId, addedApp.body.item?.id];
+    const marked = await api('POST', '/api/admin/enquiries/bulk', { ids: both, action: 'status', status: 'archived' });
+    check('bulk status updates every selected entry', marked.status === 200 && marked.body.count === 2, marked.body);
+    const noStatus = await api('POST', '/api/admin/enquiries/bulk', { ids: both, action: 'status' });
+    check('bulk status without a status -> 422', noStatus.status === 422, noStatus.status);
+    const anonBulk = await fetch(`${base}/api/admin/enquiries/bulk`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: both, action: 'delete' }) });
+    check('bulk actions reject anonymous', anonBulk.status === 401, anonBulk.status);
+    const wiped = await api('POST', '/api/admin/enquiries/bulk', { ids: both, action: 'delete' });
+    check('bulk delete removes every selected entry', wiped.body.count === 2, wiped.body);
+    const gone = await api('GET', `/api/admin/enquiries/${addedId}`);
+    check('a deleted entry is gone', gone.status === 404, gone.status);
+
     const anon = await fetch(`${base}/api/admin/enquiries/export`);
     check('export needs a session', anon.status === 401, anon.status);
 
@@ -305,7 +356,7 @@ async function run() {
     if (made.jobId) await api('DELETE', `/api/admin/jobs/${made.jobId}`);
     if (made.enquiryId) await api('DELETE', `/api/admin/enquiries/${made.enquiryId}`);
     if (made.clientId) await api('DELETE', `/api/admin/clients/${made.clientId}`);
-    await prisma.enquiry.deleteMany({ where: { email: { in: ['smoke@example.com', 'bot@example.com'] } } });
+    await prisma.enquiry.deleteMany({ where: { email: { in: ['smoke@example.com', 'bot@example.com', 'smoke-apply@example.com', 'smoke-added@example.com'] } } });
     console.log('  removed test rows');
 
     // Last, because it ends the session the cleanup above still needed.
