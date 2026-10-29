@@ -946,15 +946,8 @@ const JOURNAL = [
   },
 ];
 
-const SLIDES = [
-  {
-    title: 'Built to the drawing',
-    caption: 'Structural execution and turnkey interiors, carried from bare shell to handover by our own teams.',
-    image: '/work/apartment-in-world-towers/01.jpg',
-    ctaLabel: 'See all work',
-    ctaHref: '/projects',
-  },
-];
+/* No sample slides: the hero carousel runs on the featured projects alone. */
+const SLIDES = [];
 
 /* The three bays on /expertise, as the brochure's Work Expertise page lists
    them. This copy used to live in the page itself; it is a database row now,
@@ -1259,7 +1252,7 @@ async function seedContent() {
   }
 
   console.log(
-    `[seed] ${PROJECTS.length} projects, ${JOURNAL.length} journal entries, ${SLIDES.length} slide, `
+    `[seed] ${PROJECTS.length} projects, ${JOURNAL.length} journal entries, ${SLIDES.length} slides, `
     + `${SERVICES.length} services, ${DOCUMENTS.length} download, ${CLIENTS.length} clients and ${JOBS.length} roles upserted`,
   );
   console.log('[seed] projects, bays and clients from the 2026 brochure; journal and roles are sample copy');

@@ -196,7 +196,8 @@ const demoLists = ['/projects?limit=24', '/blogs?limit=40', '/jobs?limit=60', '/
 
 demoCheck(
   'every list answers in the API shape',
-  demoLists.every((r) => Array.isArray(r?.items) && r.items.length > 0 && typeof r.total === 'number'),
+  // Slides may be empty: the demo has none, and the hero falls back to featured projects.
+  demoLists.every((r, i) => Array.isArray(r?.items) && (i === 3 || r.items.length > 0) && typeof r.total === 'number'),
 );
 for (const p of ['/projects/apartment-in-trump-tower', '/blogs/on-the-honest-edge-of-a-stone', '/jobs/junior-architect']) {
   demoCheck(`${p} resolves`, Boolean(demoGet(p)?.item));

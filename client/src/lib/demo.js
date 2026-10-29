@@ -1128,24 +1128,8 @@ const JOBS = [
   updatedAt: PUBLISHED,
 }));
 
-const SLIDES = [
-  {
-    id: 1,
-    title: 'Built to the drawing',
-    slug: 'built-to-the-drawing',
-    caption: 'Structural execution and turnkey interiors, carried from bare shell to handover by our own teams.',
-    image: '/work/apartment-in-world-towers/01.jpg',
-    ctaLabel: 'See all work',
-    ctaHref: '/projects',
-    hasCta: true,
-    startsAt: null,
-    endsAt: null,
-    status: 'published',
-    order: 0,
-    createdAt: PUBLISHED,
-    updatedAt: PUBLISHED,
-  },
-];
+/* No demo slides: the hero carousel runs on the featured projects alone. */
+const SLIDES = [];
 
 /* The three bays on /expertise, as the brochure's Work Expertise page lists
    them. A database row now, so the practice edits them in the dashboard;
