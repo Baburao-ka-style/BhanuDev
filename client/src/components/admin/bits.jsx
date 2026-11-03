@@ -4,6 +4,10 @@ import { Button, Input, Notice, Tag, EYEBROW } from '../ds/index.jsx';
 import { formatBytes } from '../../lib/format.js';
 
 /** Page header used by every admin list and form. */
+/** Fired on window when an inbox entry changes status or goes away, so the
+ *  header's unread counts (AdminLayout) fetch again. */
+export const INBOX_CHANGED = 'admin:inbox-changed';
+
 export function AdminHeader({ eyebrow, title, children }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-8">
@@ -12,7 +16,7 @@ export function AdminHeader({ eyebrow, title, children }) {
         <h1
           style={{
             margin: 'var(--sp-4) 0 0',
-            font: '300 var(--fs-h1)/1.1 var(--font-display)',
+            font: 'var(--w-light) var(--fs-h1)/1.1 var(--font-display)',
             letterSpacing: 'var(--ls-display)',
             color: 'var(--bone-100)',
           }}
@@ -247,7 +251,7 @@ export function DropZone({
               ? 'Drop to upload'
               : (label ?? (multiple ? 'Drag photos here, or click to choose' : 'Drag a photo here, or click to choose'))}
         </span>
-        <span id={`${id}-hint`} style={{ font: '300 var(--fs-caption)/1.5 var(--font-ui)', color: 'var(--bone-500)' }}>
+        <span id={`${id}-hint`} style={{ font: 'var(--w-light) var(--fs-caption)/1.5 var(--font-ui)', color: 'var(--bone-500)' }}>
           {busy ? busy.name : (hint ?? 'JPG, PNG, WebP, AVIF, GIF or SVG. Up to 5 MB each.')}
         </span>
       </div>
@@ -300,7 +304,7 @@ export function GalleryField({ value = [], onChange, label = 'Gallery' }) {
       />
 
       {value.length === 0 ? (
-        <p style={{ font: '300 var(--fs-small)/1.5 var(--font-ui)', color: 'var(--bone-500)', marginTop: 'var(--sp-4)' }}>
+        <p style={{ font: 'var(--w-light) var(--fs-small)/1.5 var(--font-ui)', color: 'var(--bone-500)', marginTop: 'var(--sp-4)' }}>
           No gallery photographs yet. The project page shows this section only once there is at least one.
         </p>
       ) : (
@@ -318,7 +322,7 @@ export function GalleryField({ value = [], onChange, label = 'Gallery' }) {
               />
               <span
                 className="flex-1 truncate"
-                style={{ font: '300 var(--fs-small)/1.4 var(--font-ui)', color: 'var(--bone-300)' }}
+                style={{ font: 'var(--w-light) var(--fs-small)/1.4 var(--font-ui)', color: 'var(--bone-300)' }}
                 title={src}
               >
                 {src}
@@ -363,7 +367,7 @@ export function ImageField({ label, value, onChange, hint }) {
           />
           <span
             className="flex-1 truncate"
-            style={{ font: '300 var(--fs-small)/1.4 var(--font-ui)', color: 'var(--bone-300)' }}
+            style={{ font: 'var(--w-light) var(--fs-small)/1.4 var(--font-ui)', color: 'var(--bone-300)' }}
             title={value}
           >
             {value}
@@ -403,7 +407,7 @@ export function BulletList({ label, value, onChange, placeholder = 'Add a point'
       <div style={{ ...EYEBROW, color: 'var(--bone-400)', marginBottom: 'var(--sp-4)' }}>{label}</div>
 
       {value.length === 0 && (
-        <p style={{ font: '300 var(--fs-small)/1.5 var(--font-ui)', color: 'var(--bone-500)' }}>{empty}</p>
+        <p style={{ font: 'var(--w-light) var(--fs-small)/1.5 var(--font-ui)', color: 'var(--bone-500)' }}>{empty}</p>
       )}
 
       {value.map((item, i) => (
@@ -413,7 +417,7 @@ export function BulletList({ label, value, onChange, placeholder = 'Add a point'
           style={{ borderTop: '1px solid var(--line-hairline)', padding: 'var(--sp-3) 0' }}
         >
           <span style={{ font: '400 11px/1.7 var(--font-brand)', color: 'var(--accent)' }}>/</span>
-          <span className="flex-1" style={{ font: '300 var(--fs-small)/1.5 var(--font-ui)', color: 'var(--bone-200)' }}>
+          <span className="flex-1" style={{ font: 'var(--w-light) var(--fs-small)/1.5 var(--font-ui)', color: 'var(--bone-200)' }}>
             {item}
           </span>
           <Button size="sm" variant="ghost" disabled={i === 0} onClick={() => move(i, -1)}>↑</Button>
@@ -477,13 +481,13 @@ export function FileField({ label, value, size, onChange, hint }) {
             target="_blank"
             rel="noopener noreferrer"
             className="flex-1 truncate"
-            style={{ font: '300 var(--fs-small)/1.4 var(--font-ui)', color: 'var(--bone-300)' }}
+            style={{ font: 'var(--w-light) var(--fs-small)/1.4 var(--font-ui)', color: 'var(--bone-300)' }}
             title={value}
           >
             {value}
           </a>
           {size > 0 && (
-            <span style={{ font: '300 var(--fs-caption)/1.4 var(--font-ui)', color: 'var(--bone-500)', flex: 'none' }}>
+            <span style={{ font: 'var(--w-light) var(--fs-caption)/1.4 var(--font-ui)', color: 'var(--bone-500)', flex: 'none' }}>
               {formatBytes(size)}
             </span>
           )}
@@ -501,7 +505,7 @@ export function Row({ to, title, meta, tags, actions }) {
       className="grid items-center gap-6 md:grid-cols-[1.6fr_1.2fr_auto]"
       style={{ borderTop: '1px solid var(--line-hairline)', padding: 'var(--sp-5) 0' }}
     >
-      <Link to={to} style={{ font: '300 var(--fs-h4)/1.3 var(--font-display)', color: 'var(--bone-100)' }}>
+      <Link to={to} style={{ font: 'var(--w-light) var(--fs-h4)/1.3 var(--font-display)', color: 'var(--bone-100)' }}>
         {title}
       </Link>
       <div className="flex flex-wrap items-center gap-3">

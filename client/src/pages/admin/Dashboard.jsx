@@ -36,7 +36,7 @@ export default function Dashboard() {
           <h1
             style={{
               margin: 'var(--sp-4) 0 0',
-              font: '300 var(--fs-h1)/1.1 var(--font-display)',
+              font: 'var(--w-light) var(--fs-h1)/1.1 var(--font-display)',
               letterSpacing: 'var(--ls-display)',
               color: 'var(--bone-100)',
             }}
@@ -76,7 +76,7 @@ export default function Dashboard() {
           <h2
             style={{
               margin: 0,
-              font: '300 var(--fs-h3)/1.2 var(--font-display)',
+              font: 'var(--w-light) var(--fs-h3)/1.2 var(--font-display)',
               color: 'var(--bone-100)',
             }}
           >
@@ -98,8 +98,8 @@ export default function Dashboard() {
                 className="grid items-center gap-4 md:grid-cols-[1.2fr_1.6fr_auto_auto]"
                 style={{ borderTop: '1px solid var(--line-hairline)', padding: 'var(--sp-5) 0' }}
               >
-                <span style={{ font: '300 var(--fs-body)/1.4 var(--font-ui)', color: 'var(--bone-100)' }}>{e.name}</span>
-                <span style={{ font: '300 var(--fs-small)/1.4 var(--font-ui)', color: 'var(--bone-400)' }}>
+                <span style={{ font: 'var(--w-light) var(--fs-body)/1.4 var(--font-ui)', color: 'var(--bone-100)' }}>{e.name}</span>
+                <span style={{ font: 'var(--w-light) var(--fs-small)/1.4 var(--font-ui)', color: 'var(--bone-400)' }}>
                   {e.subject || e.email}
                 </span>
                 <Tag tone={STATUS_TONE[e.status]}>{e.status}</Tag>

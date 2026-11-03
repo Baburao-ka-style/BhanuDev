@@ -58,17 +58,18 @@ export function Eyebrow({ children, tone = 'muted', rule = false, className = ''
 
 /* ------------------------------------------------------------------ Button */
 
+// The site's button type: Montserrat 500, title case (--font-brand is
+// Montserrat in the Atelier tokens).
 const BTN_BASE = {
-  font: 'var(--w-medium) var(--fs-caption)/1 var(--font-ui)',
-  letterSpacing: 'var(--ls-nav)',
-  textTransform: 'uppercase',
+  font: 'var(--w-medium) var(--fs-small)/1 var(--font-brand)',
+  letterSpacing: '.04em',
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
   gap: 'var(--sp-3)',
   cursor: 'pointer',
   border: 'var(--border-w) solid transparent',
-  borderRadius: 'var(--r-none)',
+  borderRadius: 'var(--r-xs)',
   transition: 'var(--t-hover)',
   whiteSpace: 'nowrap',
   textDecoration: 'none',
@@ -80,12 +81,14 @@ const BTN_SIZES = {
   lg: { padding: '0 var(--sp-10)', height: 58, fontSize: 'var(--fs-small)' },
 };
 
+// Primary, secondary and brass are all the site's solid bronze button, as
+// every button on the public site is; ghost, link and danger keep their looks.
+const BTN_SOLID = { background: 'var(--accent)', color: 'var(--text-on-accent)', borderColor: 'var(--accent)' };
 const BTN_LOOKS = {
-  primary: { background: 'var(--accent)', color: 'var(--text-on-accent)', borderColor: 'var(--accent)' },
-  secondary: { background: 'transparent', color: 'var(--text-display)', borderColor: 'var(--line-strong)' },
+  primary: BTN_SOLID,
+  secondary: BTN_SOLID,
   ghost: { background: 'transparent', color: 'var(--text-secondary)', borderColor: 'transparent', padding: '0 var(--sp-2)' },
-  // The section-level call to action: champagne outline on the dark ground.
-  brass: { background: 'transparent', color: 'var(--gold-300)', borderColor: 'var(--line-metal)' },
+  brass: BTN_SOLID,
   link: {
     background: 'transparent', color: 'var(--text-display)', borderColor: 'transparent',
     padding: 0, height: 'auto', borderBottom: '1px solid var(--line-strong)',
@@ -93,11 +96,13 @@ const BTN_LOOKS = {
   danger: { background: 'transparent', color: 'var(--red-500)', borderColor: 'rgba(216,99,90,.4)' },
 };
 
+// Hover sinks the bronze to the cocoa, as on the site.
+const BTN_SOLID_HOVER = { background: 'var(--void)', borderColor: 'var(--void)', color: 'var(--text-on-accent)' };
 const BTN_HOVERS = {
-  primary: { background: 'var(--accent-hover)', borderColor: 'var(--accent-hover)' },
-  secondary: { borderColor: 'var(--accent)', color: 'var(--accent)' },
+  primary: BTN_SOLID_HOVER,
+  secondary: BTN_SOLID_HOVER,
   ghost: { color: 'var(--text-display)' },
-  brass: { borderColor: 'var(--accent)', color: 'var(--gold-100)', background: 'var(--gold-wash)' },
+  brass: BTN_SOLID_HOVER,
   link: { color: 'var(--accent)', borderBottomColor: 'var(--accent)' },
   danger: { background: 'rgba(216,99,90,.10)', borderColor: 'var(--red-500)' },
 };

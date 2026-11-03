@@ -5,7 +5,7 @@ import { AdminHeader, DeleteButton, GalleryField, ImageField } from '../../compo
 import { useApi } from '../../lib/useApi.js';
 import { api } from '../../lib/api.js';
 
-const DISCIPLINES = ['Residential', 'Hospitality', 'Workplace', 'Retail'];
+const DISCIPLINES = ['Residential', 'Commercial', 'Hospitality', 'Additional'];
 
 const BLANK = {
   title: '',

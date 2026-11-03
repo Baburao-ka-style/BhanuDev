@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Input, Loading, Notice, Select, Tag, EYEBROW } from '../../components/ds/index.jsx';
-import { AdminHeader, DeleteButton } from '../../components/admin/bits.jsx';
+import { AdminHeader, DeleteButton, INBOX_CHANGED } from '../../components/admin/bits.jsx';
 import { useApi } from '../../lib/useApi.js';
 import { api, qs } from '../../lib/api.js';
 import { dateTime } from '../../lib/format.js';
@@ -55,6 +55,25 @@ export function Inbox({
   const { data, error, loading, reload } = useApi(`/admin/enquiries${qs({ box, q, status, limit: 100 })}`);
   const items = data?.items ?? [];
 
+  // Every change reloads the list and tells the header, whose unread counts
+  // would otherwise hold the figure from when the dashboard opened.
+  const changed = () => {
+    reload();
+    window.dispatchEvent(new Event(INBOX_CHANGED));
+  };
+
+  // Opening an entry reads it: the API marks a new entry read when it is
+  // fetched on its own, so an open one that is still new is fetched once.
+  // This covers a row opened by hand and the dashboard's ?open= deep link.
+  const marking = useRef(new Set());
+  useEffect(() => {
+    const entry = items.find((e) => e.id === openId);
+    if (!entry || entry.status !== 'new' || marking.current.has(entry.id)) return;
+    marking.current.add(entry.id);
+    api.get(`/admin/enquiries/${entry.id}`).then(changed, () => marking.current.delete(entry.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId, items]);
+
   // Deep link from the dashboard: ?open=<id> expands that enquiry.
   useEffect(() => {
     const open = params.get('open');
@@ -73,7 +92,7 @@ export function Inbox({
 
   async function setStatusOf(id, next) {
     await api.patch(`/admin/enquiries/${id}`, { status: next });
-    reload();
+    changed();
   }
 
   // The workbook comes from the API with the session cookie, so it is fetched
@@ -104,7 +123,7 @@ export function Inbox({
   async function remove(id) {
     await api.delete(`/admin/enquiries/${id}`);
     if (openId === id) setOpenId(null);
-    reload();
+    changed();
   }
 
   function toggle(id) {
@@ -132,7 +151,7 @@ export function Inbox({
     await api.post('/admin/enquiries/bulk', { ids, action, status: next });
     if (action === 'delete' && ids.includes(openId)) setOpenId(null);
     setSelected(new Set());
-    reload();
+    changed();
   }
 
   return (
@@ -158,7 +177,7 @@ export function Inbox({
             onSubmit={async (values) => {
               await api.post('/admin/enquiries', { ...values, source });
               setAdding(false);
-              reload();
+              changed();
             }}
           />
         </div>
@@ -228,13 +247,13 @@ export function Inbox({
                 >
                   <span
                     style={{
-                      font: '300 var(--fs-h4)/1.3 var(--font-display)',
+                      font: 'var(--w-light) var(--fs-h4)/1.3 var(--font-display)',
                       color: e.status === 'new' ? 'var(--bone-100)' : 'var(--bone-300)',
                     }}
                   >
                     {e.name}
                   </span>
-                  <span style={{ font: '300 var(--fs-small)/1.4 var(--font-ui)', color: 'var(--bone-400)' }}>
+                  <span style={{ font: 'var(--w-light) var(--fs-small)/1.4 var(--font-ui)', color: 'var(--bone-400)' }}>
                     {heading(e)}
                   </span>
                   <Tag tone={TONE[e.status]}>{e.status}</Tag>
@@ -252,7 +271,7 @@ export function Inbox({
                   messageLabel={messageLabel}
                   onStatus={setStatusOf}
                   onDelete={() => remove(e.id)}
-                  onSaved={reload}
+                  onSaved={changed}
                 />
               )}
             </div>
@@ -315,7 +334,7 @@ function Field({ label, children }) {
   return (
     <div>
       <div style={{ ...EYEBROW, color: 'var(--bone-500)' }}>{label}</div>
-      <div style={{ marginTop: 'var(--sp-2)', font: '300 var(--fs-body)/1.5 var(--font-ui)', color: 'var(--bone-100)' }}>
+      <div style={{ marginTop: 'var(--sp-2)', font: 'var(--w-light) var(--fs-body)/1.5 var(--font-ui)', color: 'var(--bone-100)' }}>
         {children}
       </div>
     </div>

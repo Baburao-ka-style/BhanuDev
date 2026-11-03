@@ -32,15 +32,18 @@
 @import './styles/tokens/radius.css';
 @import './styles/tokens/elevation.css';
 @import './styles/tokens/motion.css';
+/* The admin in the site's Atelier theme; drop this line to return it to the dark tokens above. */
+@import './styles/tokens/atelier.css';
 
-/* The public site's tokens: the luxury palette, Magreb, the 8vw section
+/* The public site's tokens: the luxury palette, the faces, the 8vw section
    spacing, keyframes. */
 @config '../tailwind.config.js';
 
 /* Magreb (38.lineart), self-hosted from public/fonts: regular, medium,
    semibold and bold, each with its italic. There is no light, so the
-   display type's font-light is drawn from the regular. index.html preloads
-   the regular.
+   display type's font-light is drawn from the regular. Retired for the
+   deck's Cormorant Garamond, Inter and Montserrat (tailwind.config.js); set
+   it first there again, and preload the regular in index.html, to return.
 
    Author, the face before it, is still in public/fonts: put these two
    blocks back and set it first in tailwind.config.js to return to it.
@@ -160,7 +163,7 @@
   }
 
   body {
-    @apply font-light;
+    @apply font-normal;
   }
 
   ::selection {
@@ -210,118 +213,67 @@
 
 /* ------------------------------------------------------------- pill button */
 
-/* Every public button is one pill: the nav's shape, lit top edge, inset bevel
-   and soft drop, in one of two fills from the 60/30/10 split. Plain
-   `.btn-pill` is the 30%: the deep field with cream ink, as the header and
-   footer are. `.btn-accent` on top of it is the 10%: the accent with its own
-   ink, kept for the one action a view most wants taken (Contact, an enquiry,
-   a submit), so it is never the commonest button on a page.
+/* Every public button, after the website discussion deck: a flat rectangle
+   in the deck's solid bronze with cream ink, set in Montserrat 500, title
+   case, like Explore Our Work. No bevel, no sheen, no drop. Hover sinks it to
+   the deep field. The one exception is the header's Contact, the deck's
+   outline: `.btn-light` (cream ink) over the hero, `.btn-line` (velvet ink)
+   on the bar's cream ground. `.btn-round` makes any of them the round arrow control.
+   The class keeps its old name so every caller still reads the same.
    Layered as a component, so a utility on the element (a margin, a width)
-   still wins. Hover deepens the drop and lifts it a pixel; press sets it
-   down. The ink holds on every state, so a hover never inverts it. */
+   still wins. */
 @layer components {
   .btn-pill {
-    --pill-lit: rgb(var(--lx-light-rgb) / 0.2);
-    --pill-ground: var(--lx-button, var(--lx-deep));
-    border-radius: 9999px;
-    border: 1px solid rgb(var(--lx-velvet-rgb) / 0.35);
-    color: var(--lx-button-ink, var(--lx-cream));
-    background:
-      linear-gradient(180deg, rgb(var(--lx-light-rgb) / 0.16) 0%, rgb(var(--lx-light-rgb) / 0.05) 45%, transparent 100%) top / 100% 55% no-repeat,
-      linear-gradient(0deg, rgb(var(--lx-velvet-rgb) / 0.18) 0%, transparent 50%),
-      var(--pill-ground);
-    /* Sized to the outer edge: from the padding box a gradient ground repeats
-       under the border, putting its foot along the top edge and its light
-       top along the bottom. */
-    background-origin: border-box;
-    box-shadow:
-      inset 0 1px 0 var(--pill-lit),
-      inset 0 -2px 6px rgb(var(--lx-velvet-rgb) / 0.18),
-      0 2px 4px rgb(var(--lx-velvet-rgb) / 0.08),
-      0 10px 22px rgb(var(--lx-velvet-rgb) / 0.12);
-    text-shadow: 0 1px 0 var(--lx-button-ink-shadow, rgb(var(--lx-velvet-rgb) / 0.3));
+    border-radius: 2px;
+    border: 1px solid var(--lx-accent-button, var(--lx-accent));
+    background-color: var(--lx-accent-button, var(--lx-accent));
+    color: var(--lx-accent-button-ink, var(--lx-accent-ink));
+    font-family: Montserrat, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-weight: 500;
     transition:
-      box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 420ms ease;
-  }
-
-  .btn-accent {
-    --pill-lit: rgb(var(--lx-light-rgb) / 0.5);
-    --pill-ground: var(--lx-accent-button, var(--lx-accent));
-    border-color: rgb(var(--lx-velvet-rgb) / 0.2);
-    color: var(--lx-accent-ink);
-    text-shadow: 0 1px 0 rgb(var(--lx-light-rgb) / 0.3);
-  }
-
-  /* The header's Contact: the same accent pill, its fill let down to a tint
-     with the page blurred through it, to sit on the bar's translucent cream.
-     Readers who ask for less transparency get the solid accent back. */
-  .btn-glass {
-    --pill-ground: var(--lx-accent-glass, rgb(var(--lx-accent-rgb) / 0.7));
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    .btn-glass {
-      --pill-ground: var(--lx-accent);
-    }
+      background-color 300ms ease,
+      border-color 300ms ease,
+      color 300ms ease;
   }
 
   .btn-pill:hover {
-    border-color: rgb(var(--lx-accent-rgb) / 1);
-    transform: translateY(-1px);
-    box-shadow:
-      inset 0 1px 0 var(--pill-lit),
-      inset 0 -2px 6px rgb(var(--lx-velvet-rgb) / 0.18),
-      0 3px 6px rgb(var(--lx-velvet-rgb) / 0.1),
-      0 14px 30px rgb(var(--lx-velvet-rgb) / 0.16),
-      0 26px 50px rgb(var(--lx-velvet-rgb) / 0.08);
+    background-color: var(--lx-deep);
+    border-color: var(--lx-deep);
+    color: var(--lx-cream);
   }
 
-  .btn-accent:hover {
-    border-color: rgb(var(--lx-velvet-rgb) / 0.45);
+  .btn-light {
+    background-color: transparent;
+    border-color: rgb(var(--lx-light-rgb) / 0.6);
+    color: var(--lx-cream);
   }
 
-  .btn-pill:active {
-    transform: translateY(0);
-    box-shadow:
-      inset 0 1px 0 var(--pill-lit),
-      inset 0 -1px 4px rgb(var(--lx-velvet-rgb) / 0.22),
-      0 1px 2px rgb(var(--lx-velvet-rgb) / 0.1);
+  .btn-light:hover {
+    background-color: var(--lx-cream);
+    border-color: var(--lx-cream);
+    color: var(--lx-velvet);
   }
 
-  /* The bevel's lit top line, dark foot and shaded lower half read as
-     separate white and brown bands through a translucent fill, so the glass
-     pill drops them, and its edge, keeping only the sheen and the drop. The
-     border stays as a transparent pixel so the pill keeps its size. Its
-     states follow the same rule. */
-  .btn-glass {
-    background:
-      linear-gradient(180deg, rgb(var(--lx-light-rgb) / 0.16) 0%, rgb(var(--lx-light-rgb) / 0.05) 45%, transparent 100%) top / 100% 55% no-repeat,
-      var(--pill-ground);
-    background-origin: border-box;
+  /* The same outline on a light ground: the header's Contact on its
+     cream bar, velvet ink on a bronze hairline. */
+  .btn-line {
+    background-color: transparent;
+    border-color: var(--lx-accent);
+    color: var(--lx-velvet);
   }
 
-  .btn-glass,
-  .btn-glass:active {
-    border-color: transparent;
-    box-shadow:
-      0 2px 4px rgb(var(--lx-velvet-rgb) / 0.08),
-      0 10px 22px rgb(var(--lx-velvet-rgb) / 0.12);
+  .btn-line:hover {
+    background-color: var(--lx-deep);
+    border-color: var(--lx-deep);
+    color: var(--lx-cream);
   }
 
-  .btn-glass:hover {
-    border-color: transparent;
-    box-shadow:
-      0 3px 6px rgb(var(--lx-velvet-rgb) / 0.1),
-      0 14px 30px rgb(var(--lx-velvet-rgb) / 0.16);
+  .btn-round {
+    border-radius: 9999px;
   }
 
   .btn-pill:disabled {
     opacity: 0.55;
-    transform: none;
   }
 }
 

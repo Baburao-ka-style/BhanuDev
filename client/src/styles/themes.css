@@ -12,7 +12,8 @@
      data-theme="slate-penthouse"  Slate Penthouse, kept to return to (also the fallback)
      data-theme="ivory-marble"     Ivory Marble, kept to return to
      data-theme="marigold"         Marigold, kept to return to
-     data-theme="gilt"             Gilt, white and gold, the current theme
+     data-theme="atelier"          Atelier, cocoa and bronze, the current theme
+     data-theme="gilt"             Gilt, white and gold, kept to return to
      data-theme="sapphire"         Sapphire Lounge, kept to return to
      data-theme="original"      the site's first palette, kept to return to
 
@@ -43,8 +44,10 @@
      button-ink         its type (cream)
      button-ink-shadow  the 1px shadow under that type (velvet at 0.3)
      accent-button      the main call to action's fill (accent)
+     accent-button-ink  its type (accent-ink)
      accent-glass       the header's translucent Contact (accent at 0.7)
-     menu, menu-ink     the header's dropdowns and their type (deep, cream) */
+     menu, menu-ink     the header's dropdowns and their type (deep, cream)
+     select             a chosen item in a list (cream-soft) */
 
 /* Slate Penthouse: #1C1F24 #3A4452 #9AA3AD #F2EEE7 #C79C5A, and nothing
    else but the logo's cyan. Every other value below is one of the five, or
@@ -116,6 +119,52 @@
 
   --lx-pill-sheen: linear-gradient(135deg, #f8f6f1 0%, #f8f6f1 45%, #d8d2c8 100%);
   --lx-menu-sheen: linear-gradient(135deg, #f8f6f1 0%, #f8f6f1 55%, #d8d2c8 100%);
+}
+
+/* Atelier: from the website discussion deck (Websitediscussion_10312026).
+   #FCF4EC #F6E9DA #E6D3BD #B98544 #93652C #3B2E22 #1A130E, and nothing else
+   but the logo's cyan. Every other value below is one of them, or one of
+   them at reduced opacity. A warm cream ground with a sand tint for the
+   alternate sections, cocoa for the header off the hero, the menus' frame
+   and the footer, bronze for the rules and the main call to action, sand
+   hairlines and mats, and a warm near black ink. */
+:root[data-theme='atelier'] {
+  --lx-cream: #fcf4ec;
+  --lx-cream-soft: #f6e9da;
+  --lx-velvet: #1a130e;
+  --lx-deep: #3b2e22;
+  --lx-travertine: #e6d3bd;
+  --lx-linen: #e6d3bd;
+  --lx-frame: #e6d3bd;
+  --lx-frame-alt: #e6d3bd;
+  --lx-glass: #fcf4ec;
+  --lx-danger: #93652c;
+  --lx-brand: #00adfc;
+  --lx-brand-photo: #00adfc;
+  /* 60/30/10: the creams are the 60, cocoa (header off the hero, footer,
+     plates) the 30 with cream type on it (12:1), bronze the 10. Near black
+     on the bronze is 4.6:1; the bronze button is cast a step deeper, #93652C,
+     so the deck's cream type holds on it (4.7:1). Bronze type on cream fails
+     contrast, so on the light grounds bronze is fills and rules only. */
+  --lx-accent: #b98544;
+  --lx-accent-ink: #1a130e;
+  --lx-accent-rgb: 185 133 68;
+  --lx-deep-rgb: 59 46 34;
+  --lx-accent-button: #93652c;
+  --lx-accent-button-ink: #fcf4ec;
+  /* A chosen item in a list: a deeper sand than cream-soft. */
+  --lx-select: #fbe9d1;
+
+  --lx-velvet-rgb: 26 19 14;
+  --lx-linen-rgb: 230 211 189;
+  --lx-light-rgb: 252 244 236;
+
+  /* The Portfolio and Expertise menus are cream cards, as in the deck. */
+  --lx-menu: #fcf4ec;
+  --lx-menu-ink: #1a130e;
+
+  --lx-pill-sheen: linear-gradient(135deg, #fcf4ec 0%, #f6e9da 100%);
+  --lx-menu-sheen: linear-gradient(135deg, #fcf4ec 0%, #fcf4ec 100%);
 }
 
 /* Gilt: white and gold. #FFFDF8 #FAF5EA #E6D3A3 #7D5E16 #D4AF37 #2A2210,

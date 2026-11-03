@@ -17,7 +17,7 @@ const ROUTES = [
   ['/', 'Our specialty is making utility feel premium.'],
   ['/projects', 'Built work, plate by plate.'],
   ['/projects/apartment-in-trump-tower', 'All work'],
-  ['/expertise', 'bays of capability.'],
+  ['/expertise', '>Expertise</h1>'],
   ['/about', 'The hands that build what the mind draws.'],
   ['/journal', 'Notes from the site.'],
   ['/journal/on-the-honest-edge-of-a-stone', 'All entries'],
@@ -99,7 +99,7 @@ siteCheck('the nav carries a menu', (home.match(/aria-expanded="false"/g) ?? [])
 siteCheck('the expertise page states it is loading the bays', render('/expertise').includes('Loading the bays'));
 siteCheck(
   'a discipline in the URL renders the portfolio',
-  render('/projects?discipline=Retail').includes('Built work, plate by plate.'),
+  render('/projects?discipline=Additional').includes('Built work, plate by plate.'),
 );
 siteCheck('sections use the 8vw gutter', (home.match(/\bpx-section\b/g) ?? []).length >= 4);
 siteCheck(

@@ -86,7 +86,7 @@ async function run() {
     console.log('\nprojects');
     const created = await api('POST', '/api/admin/projects', {
       title: 'Smoke Test Warehouse',
-      discipline: 'Workplace',
+      discipline: 'Commercial',
       year: 2025,
       client: 'Acme',
       location: 'Pune',

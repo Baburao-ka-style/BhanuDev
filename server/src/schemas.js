@@ -38,7 +38,7 @@ export const changePasswordSchema = z
 
 const statusEnum = z.enum(['draft', 'published']);
 
-export const DISCIPLINES = ['Residential', 'Hospitality', 'Workplace', 'Retail'];
+export const DISCIPLINES = ['Residential', 'Commercial', 'Hospitality', 'Additional'];
 
 export const projectSchema = z.object({
   title: trimmed(200).min(1, 'Title is required'),

@@ -42,6 +42,9 @@ export default {
           // apart from the deep field; otherwise they are deep with cream.
           menu: 'var(--lx-menu, var(--lx-deep))',
           menuInk: 'var(--lx-menu-ink, var(--lx-cream))',
+          // A chosen item in a list (the expertise page's bays). A theme may
+          // set it; otherwise it is the cream-soft tint.
+          select: 'var(--lx-select, var(--lx-cream-soft))',
         },
         // Form errors only. A warm rust, so an error still belongs to the palette.
         danger: 'var(--lx-danger)',
@@ -57,11 +60,13 @@ export default {
       },
 
       fontFamily: {
-        // Both families are Magreb (index.css), so the whole public site is set
-        // in the one face. The two names stay so the markup's font-serif
-        // (display) and font-sans (text) still mark which role a line plays.
-        serif: ['Magreb', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
-        sans: ['Magreb', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        // The faces the website discussion deck specifies: Cormorant Garamond
+        // for display (font-serif), Inter for text (font-sans), Montserrat for
+        // the navigation, labels and buttons (font-label). index.html loads
+        // all three. Magreb, the face before them, is still in index.css.
+        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        label: ['Montserrat', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
       },
 
       // The page gutter: px-section, py-section, and so on.

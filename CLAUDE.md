@@ -86,7 +86,7 @@ Tailwind v4, configured by `client/tailwind.config.js` loaded through `@config` 
 - The `luxury` palette is the only palette. **Tailwind's gray families and `white` are removed from the
   theme**, so `bg-white` or `text-gray-500` generate nothing. Softer text is `text-luxury-velvet/65` etc.
 - Its values are CSS variables from `src/styles/themes.css`, chosen by `data-theme` on `<html>` in
-  `index.html`: `slate-penthouse` (Slate Penthouse), `ivory-marble` (Ivory Marble), `marigold` (Marigold), `gilt` (Gilt, white and gold, current), `sapphire`
+  `index.html`: `atelier` (Atelier, cocoa and bronze, from the website discussion deck, current), `slate-penthouse` (Slate Penthouse), `ivory-marble` (Ivory Marble), `marigold` (Marigold), `gilt` (Gilt, white and gold), `sapphire`
   (Sapphire Lounge) or `original` (the launch palette). New colour goes through a `--lx-*` variable in every theme, never a hex or `rgba()`
   in markup. The logo stays the brand cyan in all of them.
 - Cards are separated by `border-luxury-linen` hairlines, not shadows. Radius is 0 everywhere on the public
@@ -95,13 +95,20 @@ Tailwind v4, configured by `client/tailwind.config.js` loaded through `@config` 
   bar off the hero, its menus, the footer, ordinary buttons); `accent` (`--lx-accent`, brass in Slate
   Penthouse) is the 10, for the main call to action, the current nav item's rule and short rules. Accent
   type on cream fails contrast, so on light grounds the accent is fills and rules only.
-- Every public button wears the pill material through `.btn-pill` in `index.css` (via `BTN_OUTLINE`,
-  `BTN_SOLID`, `RAIL_BTN`, `LB_CTL`): the deep fill with cream ink. Adding `.btn-accent` (`BTN_CTA`,
-  `BTN_SOLID`, the nav's Contact) switches it to the accent fill; keep that to one action per view.
+- Faces: Cormorant Garamond 400 for display (`font-serif`), Inter 400 for text (`font-sans`), Montserrat 500
+  for the nav, labels and buttons (`font-label`), loaded from Google Fonts in `index.html`.
+- Every public button is the deck's solid bronze rectangle with cream ink, `.btn-pill` in `index.css` (via
+  `BTN_OUTLINE`, `BTN_CTA`, `BTN_SOLID`, `RAIL_BTN`, `LB_CTL`, typed by `BTN_TYPE`, title case), like Explore
+  Our Work. The header's Contact button is the one outline (`.btn-light`). `.btn-round` is the round arrow control.
+- The header is transparent over the hero and a solid `deep` band everywhere else, so it always shows the
+  original wordmark artwork (`public/assets/logo-bhanu-enterprise-dark.png`).
 - `ease-out`/`ease-in-out` are pinned in the config: the admin's design tokens define `--ease-out` on
   `:root`, which would otherwise silently replace Tailwind's curve.
-- The admin keeps the old dark design system (`styles/tokens/*`), scoped to `.admin-theme` on its three
-  shells so it cannot reach the public site.
+- The admin keeps its own design system (`styles/tokens/*`), scoped to `.admin-theme` on its three
+  shells so it cannot reach the public site. `tokens/atelier.css`, imported last, re-points those tokens to
+  the site's Atelier theme and faces (the `ink` steps become the creams, `bone` the browns); drop its import
+  in `index.css` to return to the dark dashboard. The header carries `.admin-band`, which turns the type back
+  to cream on the cocoa band.
 
 ### Motion
 

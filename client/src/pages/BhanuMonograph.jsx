@@ -49,7 +49,7 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, NavLink, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, MapPin, MessageCircle, Plus } from 'lucide-react';
 
 import { api } from '../lib/api.js';
@@ -86,14 +86,14 @@ const GUTTER = 'px-section';
 const SECTION_FULL = 'px-section pt-[calc(var(--nav-h)+max(2.5rem,4vw))] pb-[max(2.5rem,4vw)] flex min-h-svh flex-col justify-center';
 
 const T = {
-  d1: 'font-serif font-light text-[clamp(2.6rem,6vw,5rem)] leading-[1.02] tracking-[-0.018em] text-balance',
-  d2: 'font-serif font-light text-[clamp(2.1rem,4.4vw,3.6rem)] leading-[1.06] tracking-[-0.015em] text-balance',
-  d3: 'font-serif font-light text-[clamp(1.5rem,2.6vw,2.2rem)] leading-[1.12] tracking-[-0.012em]',
-  d4: 'font-serif font-light text-[clamp(1.2rem,1.9vw,1.5rem)] leading-[1.18]',
-  num: 'font-serif font-light text-[clamp(3rem,7vw,5.5rem)] leading-[0.92] tracking-[-0.02em]',
+  d1: 'font-serif font-normal text-[clamp(2.6rem,6vw,5rem)] leading-[1.02] tracking-[-0.018em] text-balance',
+  d2: 'font-serif font-normal text-[clamp(2.1rem,4.4vw,3.6rem)] leading-[1.06] tracking-[-0.015em] text-balance',
+  d3: 'font-serif font-normal text-[clamp(1.5rem,2.6vw,2.2rem)] leading-[1.12] tracking-[-0.012em]',
+  d4: 'font-serif font-normal text-[clamp(1.2rem,1.9vw,1.5rem)] leading-[1.18]',
+  num: 'font-serif font-normal text-[clamp(3rem,7vw,5.5rem)] leading-[0.92] tracking-[-0.02em]',
   // Tracked-out sans for metadata and field labels. Never above a headline.
-  meta: 'font-sans text-[10px] font-medium uppercase tracking-[0.3em]',
-  nav: 'font-sans text-[11px] font-normal uppercase tracking-[0.16em]',
+  meta: 'font-label text-[10px] font-medium uppercase tracking-[0.3em]',
+  nav: 'font-label text-[11px] font-medium uppercase tracking-[0.16em]',
   body: 'text-[1.1875rem] leading-[1.75]',
   lede: 'text-[1.3125rem] leading-[1.75]',
 };
@@ -110,7 +110,7 @@ const T = {
 // every section's content and the logo share one left edge. On a phone the
 // gutter stays 8vw: 2vw of a phone is 8px.
 const HOME_HEADING_TYPE =
-  'font-serif font-light text-[clamp(1.8rem,3.3vw,2.8rem)] leading-[1.1] tracking-[-0.014em] text-balance';
+  'font-serif font-normal text-[clamp(1.8rem,3.3vw,2.8rem)] leading-[1.1] tracking-[-0.014em] text-balance';
 
 // Ink. /65 keeps small text above 4.5:1 on both creams.
 const INK = 'text-luxury-velvet';
@@ -122,14 +122,16 @@ const SOFT = 'text-luxury-velvet/65';
 const TLINK =
   'bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-0.5 box-decoration-clone transition-[background-size] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[length:0%_1px] group-hover:bg-[length:0%_1px]';
 
-// Every button is the navigation pill's material (`.btn-pill` in index.css),
-// with the pill's own label weight and tracking. The two differ only in
-// layout: a solid one is the form's submit, full width on a phone. BTN_CTA is
-// the same pill in the accent fill, for the one action a view most wants.
-const BTN_OUTLINE = 'btn-pill inline-flex items-center gap-3 px-7 py-3.5 font-medium! tracking-[0.18em]!';
-const BTN_CTA = `${BTN_OUTLINE} btn-accent`;
+// Every button is the deck's solid bronze rectangle (`.btn-pill` in
+// index.css), set in Montserrat 500, title case: BTN_TYPE carries the type,
+// so a button never takes T.nav's uppercase. BTN_OUTLINE and BTN_CTA are now
+// the same button, kept as two names so the callers still read the same;
+// BTN_SOLID is it as a form's submit, full width on a phone.
+const BTN_TYPE = 'font-label text-[14px] font-medium tracking-[0.04em] whitespace-nowrap';
+const BTN_OUTLINE = `btn-pill inline-flex items-center gap-3 px-7 py-3.5 ${BTN_TYPE}`;
+const BTN_CTA = BTN_OUTLINE;
 const BTN_SOLID =
-  'btn-pill btn-accent flex w-full items-center justify-between gap-12 px-8 py-4 font-medium! tracking-[0.18em]! sm:w-fit';
+  `btn-pill flex w-full items-center justify-between gap-12 px-8 py-4 ${BTN_TYPE} sm:w-fit`;
 
 const FILTER = `${T.nav} border-b border-transparent pb-1 text-luxury-velvet/65 transition-colors duration-[380ms] hover:text-luxury-velvet aria-pressed:border-luxury-velvet aria-pressed:text-luxury-velvet`;
 
@@ -138,7 +140,7 @@ const BACK_LINK = `${T.nav} ${TLINK} ${MID} inline-flex items-center gap-2`;
 
 const PROSE_P = `mb-6 last:mb-0 ${MID} ${T.lede}`;
 
-const LB_CTL = 'btn-pill font-medium! tracking-[0.18em]! focus-visible:outline-luxury-cream';
+const LB_CTL = `btn-pill ${BTN_TYPE} focus-visible:outline-luxury-cream`;
 
 /* ----------------------------------------------------------------- helpers */
 
@@ -223,9 +225,9 @@ const STOCK = {
   // for any discipline that has none with a photograph of its own.
   disciplines: {
     Residential: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=640&q=80',
+    Commercial: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=640&q=80',
     Hospitality: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=640&q=80',
-    Workplace: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=640&q=80',
-    Retail: 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=640&q=80',
+    Additional: 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=640&q=80',
   },
 };
 
@@ -234,7 +236,15 @@ const STOCK = {
    stored, so deleting one renumbers the rest instead of leaving a gap. */
 const bayNumber = (i) => String(i + 1).padStart(2, '0');
 
-const COUNT_WORDS = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight' };
+/** A bay's capability lines as one sentence: joined by commas, each after the
+ *  first lowered at its start (unless it opens on an acronym, like RCC), with
+ *  one full stop at the end. */
+const asSentence = (lines) => `${lines
+  .map((line, i) => {
+    const t = tx(line).trim().replace(/[.;,]+$/, '');
+    return i > 0 && /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
+  })
+  .join(', ')}.`;
 
 /* The capability index behind the three service lines. Static brand copy: the
    schema has no model for it, so it claims no records. */
@@ -381,7 +391,7 @@ function Field({ label, name, type = 'text', textarea = false, required = false,
     'aria-describedby': [error ? errId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined,
     // velvet/50 keeps the underline at 3:1 against the cream, the minimum for
     // a field's visible boundary.
-    className: `w-full border-0 border-b bg-transparent pb-3 pt-1 text-[1rem] font-light ${INK} outline-none transition-colors duration-500 focus:border-luxury-velvet ${
+    className: `w-full border-0 border-b bg-transparent pb-3 pt-1 text-[1rem] font-normal ${INK} outline-none transition-colors duration-500 focus:border-luxury-velvet ${
       error ? 'border-danger' : 'border-luxury-velvet/50'
     } ${grow ? 'min-h-[4.5rem] flex-1 resize-none' : ''}`,
   };
@@ -540,7 +550,7 @@ function EnquiryDialog({ source, onClose }) {
             <Field label="Project location" name="location" />
             <Field label="Project scope" name="scope" textarea rows={4} required error={errors.scope} />
             <Honeypot id="enquiry-website" />
-            <button type="submit" disabled={state === 'sending'} className={`${T.nav} ${BTN_SOLID}`}>
+            <button type="submit" disabled={state === 'sending'} className={`${BTN_SOLID}`}>
               {state === 'sending' ? 'Opening Gmail' : 'Continue in Gmail'}
               <ArrowUpRight size={14} strokeWidth={STROKE} aria-hidden="true" />
             </button>
@@ -559,7 +569,7 @@ function EnquiryDialog({ source, onClose }) {
               : 'We could not keep a copy on the site just now, so please send the email from Gmail.'}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-6">
-            <a href={href} target="_blank" rel="noopener noreferrer" className={`${T.nav} ${BTN_OUTLINE}`}>
+            <a href={href} target="_blank" rel="noopener noreferrer" className={`${BTN_OUTLINE}`}>
               Open Gmail again
               <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
             </a>
@@ -582,12 +592,18 @@ function EnquiryDialog({ source, onClose }) {
  * `w-full` rather than `w-screen`: 100vw counts the vertical scrollbar on
  * Windows and would push the page sideways by its width.
  *
+ * After the website discussion deck the words are static: the eyebrow, the
+ * headline, the line under it and Explore Our Work hold still while only the
+ * photograph behind them changes. The slides are the dashboard's slides and
+ * the featured projects, as before, but now only as backgrounds. A shade
+ * from the left keeps the cream type on any of them.
+ *
  * Autoplay is a plain interval, paused while focus is inside the carousel,
  * while the tab is hidden, and entirely under reduced motion. A pointer over
- * it does not pause it. The controls are one dot per slide: position without a
- * countdown.
+ * it does not pause it. The controls are the deck's two round arrows at the
+ * lower right, back and forward; the numbered progress bar is gone.
  */
-function Carousel({ projects, loading, onOpen, onNavigate }) {
+function Carousel({ projects, loading }) {
   const slides = projects.slice(0, 5);
   const count = slides.length;
   const [index, setIndex] = useState(0);
@@ -654,45 +670,21 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1); }
   };
 
-  if (!count) {
-    // Loading holds the hero's full height, so nothing jumps when the slides
-    // arrive. An empty table gets a short, plain notice instead.
-    return (
-      <section
-        data-snap
-        data-hero
-        data-hero-ink="dark"
-        className={`flex w-full items-end bg-luxury-creamSoft px-section md:px-[2vw] pb-[max(4rem,6vw)] ${
-          loading ? 'h-screen min-h-[34rem] supports-[height:100svh]:h-svh' : 'min-h-[60vh] pt-40'
-        }`}
-      >
-        {loading
-          ? <Loading label="Loading the featured work" />
-          : <Empty>No projects are published yet. Publish one in the dashboard and it appears here.</Empty>}
-      </section>
-    );
-  }
+  const current = count ? slides[Math.min(index, count - 1)] : null;
 
-  const current = slides[Math.min(index, count - 1)];
-  // Whether the header, which floats over the top of this slide with no ground
-  // of its own, should set its type light: over any photograph (the top of
-  // which is shaded for it below) and over the velvet plate.
-  const headerInk = (Boolean(current.coverImage) && !brokenCovers.has(current.id))
-    || toneFor(current.slug ?? current.title).ink === 'text-luxury-cream'
-    ? 'light'
-    : 'dark';
-
+  // The shade under the words is dark on every slide, so the header over it
+  // always sets its type light.
   return (
     <section
       data-snap
       data-hero
-      data-hero-ink={headerInk}
+      data-hero-ink="light"
       aria-roledescription="carousel"
       aria-label="Selected work"
       onFocusCapture={() => setHeld(true)}
       onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false); }}
       onKeyDown={onKeyDown}
-      className="relative h-screen min-h-[34rem] w-full overflow-hidden bg-luxury-creamSoft supports-[height:100svh]:h-svh"
+      className="relative h-screen min-h-[34rem] w-full overflow-hidden bg-luxury-deep supports-[height:100svh]:h-svh"
     >
       {slides.map((p, i) => {
         const active = i === index;
@@ -705,12 +697,11 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${count}: ${tx(p.title)}${p.location ? `, ${tx(p.location)}` : ''}`}
             aria-hidden={!active}
-            className={`absolute inset-0 transition-[opacity,visibility] duration-[1400ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${tone.field} ${tone.ink} ${
+            className={`absolute inset-0 transition-[opacity,visibility] duration-[1400ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${tone.field} ${
               active ? 'visible opacity-100' : 'invisible opacity-0'
             }`}
           >
-            {photo ? (<>
-              {near.has(i) && (
+            {photo && near.has(i) && (
               // The active photograph settles from a slight enlargement over
               // the length of its hold, which marks it as the live slide.
               <img
@@ -723,98 +714,60 @@ function Carousel({ projects, loading, onOpen, onNavigate }) {
                   active ? 'scale-100' : 'scale-[1.06]'
                 }`}
               />
-              )}
-              {/* A faint shade down from the top edge, so the header's light
-                  type holds over a bright sky as well as a dark interior. */}
-              <span aria-hidden="true" className="absolute inset-x-0 top-0 h-44 bg-linear-to-b from-luxury-velvet/45 to-transparent" />
-            </>) : (
-              <>
-                <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-[34%] ${tone.band}`} />
-                <span aria-hidden="true" className="absolute inset-x-0 bottom-[34%] h-px bg-current opacity-15" />
-                <span aria-hidden="true" className="absolute inset-y-0 left-[22%] w-px bg-current opacity-10" />
-              </>
             )}
           </div>
         );
       })}
 
-      {/* A light, translucent wash of creamSoft up from the lower edge, enough
-          to lift the velvet type off the photograph without veiling it. */}
+      {/* The deck's shade: deep from the left edge, where the words are,
+          clearing towards the right, and a little from the top for the
+          header. Cream type on velvet/75 clears AA whatever the photograph. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-linear-to-t from-luxury-creamSoft/75 via-luxury-creamSoft/35 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-linear-to-r from-luxury-velvet/80 via-luxury-velvet/45 to-luxury-velvet/5"
       />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-linear-to-b from-luxury-velvet/45 to-transparent" />
 
-      <div className="absolute inset-x-0 bottom-0 grid gap-6 px-section md:px-[2vw] pb-[max(1.5rem,2.5vw)] md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-16">
-        {/* Lower left: the title on the gutter; a slide's caption steps in
-            beneath it behind a short rule. */}
-        <div key={current.id} className="min-w-0 animate-rise" aria-live={playing ? 'off' : 'polite'}>
-          <h2 className={`max-w-[16ch] font-serif text-[clamp(2.75rem,6.4vw,6rem)] font-light leading-[0.98] tracking-[-0.02em] text-balance ${INK}`}>
-            {current.slug ? (
-              // No rule under this one. At six rem it read as a line across the
-              // hero rather than as the hairline it is elsewhere. The title is
-              // still a button, so it keeps an affordance, just a shift in ink
-              // rather than a mark under the words; :focus-visible in index.css
-              // gives the keyboard its own ring either way.
-              <button
-                type="button"
-                onClick={() => onOpen(current.slug)}
-                className="text-left transition-colors duration-[420ms] hover:text-luxury-velvet/70"
-              >
-                {tx(current.title)}
-              </button>
-            ) : tx(current.title)}
-          </h2>
-
-          {/* A project slide carries its title alone; a slide adds its caption
-              and button beneath. */}
-          {current.kind === 'slide' && (current.caption || current.ctaHref) && (
-            <div className="mt-5 flex items-start gap-6 md:ml-[12%]">
-              <span aria-hidden="true" className="mt-[0.8em] h-px w-12 shrink-0 bg-luxury-accent" />
-              <div className="min-w-0">
-                {/* A slide caption is a sentence, not a metadata label, so it
-                    is set as body copy. */}
-                {current.caption && <p className={`max-w-[46ch] ${T.lede} ${MID}`}>{tx(current.caption)}</p>}
-                {current.ctaHref && (
-                  <button
-                    type="button"
-                    onClick={() => (current.ctaHref.startsWith('/') ? onNavigate(current.ctaHref) : window.open(current.ctaHref, '_blank', 'noopener'))}
-                    className={`${T.nav} ${INK} mt-4 inline-flex items-center gap-2`}
-                  >
-                    <span className={TLINK}>{tx(current.ctaLabel)}</span>
-                    <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Lower right: one dot per slide. The documented shape exception on a
-            site with no rounded corners, because a dot is round by definition. */}
-        {count > 1 && (
-          <div className="flex shrink-0 items-center gap-3 md:justify-self-end" role="tablist" aria-label="Choose a slide">
-            {slides.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                role="tab"
-                aria-selected={i === index}
-                aria-label={`Show ${tx(p.title)}`}
-                onClick={() => go(i)}
-                className="grid h-9 w-5 place-items-center"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`block h-[7px] w-[7px] rounded-full border transition-[background-color,border-color,transform] duration-[420ms] ease-out ${
-                    i === index ? 'scale-125 border-luxury-accent bg-luxury-accent' : 'border-luxury-velvet bg-transparent'
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
-        )}
+      <div className="absolute inset-0 flex flex-col justify-center px-section pt-[var(--nav-h)] md:px-[6vw]">
+        <p className="font-label text-[11px] font-medium uppercase tracking-[0.3em] text-luxury-cream/90 sm:text-[13px]">
+          Contracting<span aria-hidden="true" className="mx-3 sm:mx-5">|</span>Execution<span aria-hidden="true" className="mx-3 sm:mx-5">|</span>Interiors
+        </p>
+        <h1 className="mt-[clamp(0.75rem,3svh,1.5rem)] max-w-[16ch] font-serif text-[clamp(2.75rem,min(6vw,11svh),6rem)] font-normal leading-[1.02] tracking-[-0.01em] text-luxury-cream text-balance">
+          Building Thoughtful Spaces
+        </h1>
+        <p className="mt-[clamp(0.75rem,3svh,1.5rem)] max-w-[40ch] text-[1.0625rem] leading-[1.6] text-luxury-cream/90 sm:text-[1.25rem]">
+          A contracting and execution partner for architects and designers, delivering precision, quality and lasting value.
+        </p>
+        <Link to="/projects" className={`${BTN_CTA} mt-[clamp(1.25rem,5svh,2.5rem)] w-fit`}>
+          Explore Our Work
+          <ArrowRight size={15} strokeWidth={STROKE} aria-hidden="true" />
+        </Link>
+        {loading && !count && <div className="mt-8 [&_p]:text-luxury-cream/80"><Loading label="Loading the featured work" /></div>}
       </div>
+
+      {/* Lower right: the deck's two round arrows, back as a cream outline,
+          forward in the buttons' solid bronze. */}
+      {count > 1 && (
+        <div className="absolute bottom-[max(1.5rem,4svh)] right-[8vw] flex items-center gap-3 md:right-[6vw]">
+          <button
+            type="button"
+            onClick={() => go(index - 1)}
+            aria-label="Show the previous photograph"
+            className="btn-pill btn-light btn-round grid h-12 w-12 place-items-center"
+          >
+            <ArrowLeft size={17} strokeWidth={STROKE} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => go(index + 1)}
+            aria-label="Show the next photograph"
+            className="btn-pill btn-round grid h-12 w-12 place-items-center"
+          >
+            <ArrowRight size={17} strokeWidth={STROKE} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      {current && <span className="sr-only" aria-live={playing ? 'off' : 'polite'}>{tx(current.title)}</span>}
     </section>
   );
 }
@@ -882,7 +835,7 @@ function ShowcasePanel({
         {/* Tight to the bottom edge, where the scrim is darkest, so the name
             never floats up into its thin top half on a short tile. */}
         <div className="absolute inset-x-0 bottom-0 px-3 pb-3 text-center sm:px-6 sm:pb-4 md:pb-5 transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-focus-visible:-translate-y-1.5">
-          <Heading className="font-serif text-[clamp(1.3rem,1.9vw,1.75rem)] font-light leading-[1.15] text-luxury-cream">
+          <Heading className="font-serif text-[clamp(1.3rem,1.9vw,1.75rem)] font-normal leading-[1.15] text-luxury-cream">
             {tx(p.title)}
           </Heading>
           {meta && <p className={`${T.meta} mt-1.5 text-luxury-cream/75`}>{meta}</p>}
@@ -899,56 +852,68 @@ function ShowcasePanel({
   );
 }
 
-/* Selected work, directly after the hero. Four photographs as two rows of
-   two, at every width: from md the grid escapes the 2vw gutter with
-   -mx-[2vw] and runs edge to edge; on a phone it keeps the gutter, or each
-   tile reads as a page with no margin.
+/* Selected work, directly after the hero. One photograph per category, so
+   four as two rows of two, at every width, inside the same gutter as the heading, so the tiles
+   and the heading share one left and right edge.
 
    Measured against the screen rather than against its own contents. At md
-   the section is exactly one screen: a narrow band for the heading and the
-   link, which sit at either end of it close under the header, and the rest
-   for the photographs. 14 and 86 are the whole hundred, so the section
-   carries no vertical padding at that width and the two meet with no seam.
+   the section is exactly one screen: a band for the heading and the link,
+   close under the header, and the rest for the photographs, which stop the
+   gutter's width short of the bottom edge so they are framed on three sides
+   alike.
 
    With three published the first tile takes both rows of the left column,
    so the grid never shows a hole; with two they stand side by side, and one
    fills the band alone. */
 function ShowcaseSection({ projects, loading, error }) {
-  const shown = projects.slice(0, 4);
+  // One tile per category, in the site's order (DISCIPLINES): the category's
+  // featured project if it has one, otherwise its first in the dashboard's
+  // order. A category with no photographed project leaves no tile.
+  const shown = DISCIPLINES
+    .map((d) => {
+      const inCategory = projects.filter((p) => p.discipline === d);
+      return inCategory.find((p) => p.featured) ?? inCategory[0];
+    })
+    .filter(Boolean);
 
   return (
     <section
       data-snap
-      className="flex h-svh min-h-[34rem] flex-col bg-luxury-creamSoft px-section md:px-[2vw] pb-[3svh] pt-[var(--nav-h)] md:pb-0"
+      className="flex h-svh min-h-[34rem] flex-col bg-luxury-creamSoft px-section md:px-[2vw] pb-[3svh] pt-[var(--nav-h)] md:pb-[2vw]"
     >
       {/* Heading and the way out of the section share the band, one at each
           end of it. Below md the two are allowed to wrap onto separate lines,
           and the band grows with them. */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-10 gap-y-3 py-[2svh] md:h-[14%] md:flex-nowrap md:py-0">
-        <h2 className={`${HOME_HEADING_TYPE} heading-rule max-w-[24ch] md:max-w-none`}>Projects</h2>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-10 gap-y-3 py-[2svh] md:h-[14svh] md:flex-nowrap md:py-0">
+        {/* The deck's heading row: Portfolio, a hairline, and the line that
+            says what is in it. */}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-8 gap-y-2 md:flex-nowrap">
+          <h2 className={`${HOME_HEADING_TYPE} shrink-0`}>Portfolio</h2>
+          <span aria-hidden="true" className="hidden h-12 w-px shrink-0 bg-luxury-velvet/30 md:block" />
+          <p className={`${MID} max-w-[44ch] text-[1rem] leading-[1.5]`}>
+            A curated selection of spaces across residential, hospitality, workplace and retail.
+          </p>
+        </div>
 
         {projects.length > 0 && (
-          <Link to="/projects" className={`${T.nav} ${BTN_OUTLINE} shrink-0`}>
-            See all work
+          <Link to="/projects" className={`${BTN_CTA} shrink-0`}>
+            See All Work
             <ArrowRight size={13} strokeWidth={STROKE} aria-hidden="true" />
           </Link>
         )}
       </div>
 
-      <div className="min-h-0 flex-1 md:h-[86%] md:flex-none">
+      <div className="min-h-0 flex-1">
         {loading && <Loading label="Loading the work" />}
         {error && <Failed error={error} />}
         {!loading && !error && shown.length === 0 && (
           <Empty>Nothing is published yet. Add a project in the dashboard and it appears here.</Empty>
         )}
 
-        {/* A rule between panels, never around them: the photographs meet
-            the page edge on both sides. There is no border property involved,
-            the line being the grid's own background showing through the gap,
-            so the gap width is what sets its thickness. */}
+        {/* A narrow gap between the photographs, in the section's own ground. */}
         {shown.length > 0 && (
           <div
-            className={`grid h-full gap-[2px] bg-luxury-accent md:-mx-[2vw] ${
+            className={`grid h-full gap-1.5 ${
               shown.length > 1 ? 'grid-cols-2' : 'grid-cols-1'
             } ${shown.length > 2 ? 'grid-rows-2' : 'grid-rows-1'}`}
           >
@@ -1139,7 +1104,9 @@ function GalleryDock({ projects, loading }) {
 
 // A step control: square like everything else on the public site, filling on
 // hover the way the outline button does.
-const RAIL_BTN = 'btn-pill grid h-12 w-12 place-items-center';
+// The round arrows: back is the outline, forward the solid bronze, as in the deck.
+const RAIL_BTN = 'btn-pill btn-round grid h-12 w-12 place-items-center';
+const RAIL_BTN_BACK = `${RAIL_BTN} btn-line`;
 
 /* Services, between the showcase and the gallery: the bays as a numbered list beside one
    photograph, a plain rectangle with a hairline border.
@@ -1217,7 +1184,7 @@ function ServicesSection({ services, loading, error }) {
                         to={`/expertise#bay-${bayNumber(i)}`}
                         onFocus={() => setActive(i)}
                         onPointerEnter={(e) => { if (e.pointerType === 'mouse') setActive(i); }}
-                        className={`flex w-full items-baseline gap-3 px-4 py-[clamp(0.3rem,1.1svh,0.85rem)] text-left font-serif text-[clamp(1.05rem,min(1.9vw,3.1svh),1.6rem)] font-light leading-[1.2] transition-colors duration-[420ms] ${
+                        className={`flex w-full items-baseline gap-3 px-4 py-[clamp(0.3rem,1.1svh,0.85rem)] text-left font-serif text-[clamp(1.05rem,min(1.9vw,3.1svh),1.6rem)] font-normal leading-[1.2] transition-colors duration-[420ms] ${
                           on ? 'bg-luxury-travertine text-luxury-velvet' : 'text-luxury-velvet/80 hover:bg-luxury-creamSoft hover:text-luxury-velvet'
                         }`}
                       >
@@ -1238,13 +1205,13 @@ function ServicesSection({ services, loading, error }) {
               </p>
 
               <div className="mt-[clamp(0.75rem,2.5svh,1.5rem)] flex flex-wrap items-center gap-3">
-                <Link to={`/expertise#bay-${bayNumber(at)}`} className={`${T.nav} ${BTN_OUTLINE} mr-auto`}>
+                <Link to={`/expertise#bay-${bayNumber(at)}`} className={`${BTN_OUTLINE} mr-auto`}>
                   Explore
                   <ArrowRight size={13} strokeWidth={STROKE} aria-hidden="true" />
                 </Link>
                 {count > 1 && (
                   <>
-                    <button type="button" onClick={() => step(-1)} aria-controls={figureId} aria-label="Show the previous bay" className={RAIL_BTN}>
+                    <button type="button" onClick={() => step(-1)} aria-controls={figureId} aria-label="Show the previous bay" className={RAIL_BTN_BACK}>
                       <ArrowLeft size={16} strokeWidth={STROKE} aria-hidden="true" />
                     </button>
                     <button type="button" onClick={() => step(1)} aria-controls={figureId} aria-label="Show the next bay" className={RAIL_BTN}>
@@ -1283,7 +1250,7 @@ function ServicesSection({ services, loading, error }) {
 
             {/* From lg only: below it the list sits right under the photograph
                 with the same bay highlighted, and the photograph needs the height. */}
-            <figcaption className="mx-auto mt-6 hidden items-baseline lg:flex gap-3 border-b border-luxury-linen pb-3 font-serif text-[clamp(1.15rem,1.6vw,1.4rem)] font-light text-luxury-velvet lg:mt-[2svh] lg:w-full">
+            <figcaption className="mx-auto mt-6 hidden items-baseline lg:flex gap-3 border-b border-luxury-linen pb-3 font-serif text-[clamp(1.15rem,1.6vw,1.4rem)] font-normal text-luxury-velvet lg:mt-[2svh] lg:w-full">
               <span className="shrink-0 whitespace-nowrap tabular-nums text-luxury-velvet/55">{bayNumber(at)} /</span>
               <span key={bay.id} className="animate-fade motion-reduce:animate-none">{tx(bay.title)}</span>
             </figcaption>
@@ -1332,11 +1299,11 @@ function SkillsSection({ published }) {
 
         <div className="flex gap-12 max-md:[@media(max-height:760px)]:hidden">
           <div>
-            <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-light leading-none`}><SlidingNumber to={years} /></span>
+            <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-normal leading-none`}><SlidingNumber to={years} /></span>
             <p className={`${SOFT} mt-3 max-w-[20ch] text-[1.0625rem] leading-[1.55]`}>Years continuously on site, since {CONTACT.established}.</p>
           </div>
           <div>
-            <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-light leading-none`}><SlidingNumber to={published} /></span>
+            <span className={`${INK} block font-serif text-[clamp(2.4rem,4.2vw,3.6rem)] font-normal leading-none`}><SlidingNumber to={published} /></span>
             <p className={`${SOFT} mt-3 max-w-[20ch] text-[1.0625rem] leading-[1.55]`}>Projects published, every one managed in the studio dashboard.</p>
           </div>
         </div>
@@ -1362,7 +1329,7 @@ function SkillsSection({ published }) {
                   aria-controls={panel}
                   onClick={() => setOpen(i)}
                   onFocus={() => setOpen(i)}
-                  className={`flex w-full items-baseline gap-2 px-4 py-2 text-left font-serif text-[clamp(1.05rem,1.5vw,1.35rem)] md:px-5 md:py-4 font-light leading-tight ${
+                  className={`flex w-full items-baseline gap-2 px-4 py-2 text-left font-serif text-[clamp(1.05rem,1.5vw,1.35rem)] md:px-5 md:py-4 font-normal leading-tight ${
                     on
                       ? ''
                       : 'md:h-full md:items-center md:[writing-mode:vertical-rl] md:rotate-180'
@@ -1384,7 +1351,7 @@ function SkillsSection({ published }) {
                     className="absolute inset-0 h-full w-full object-cover"
                   />
                 </div>
-                <p className="mt-3 font-serif text-[clamp(1.05rem,1.7vw,1.5rem)] font-light leading-snug max-md:[@media(max-height:760px)]:hidden md:mt-4">{skill.line}</p>
+                <p className="mt-3 font-serif text-[clamp(1.05rem,1.7vw,1.5rem)] font-normal leading-snug max-md:[@media(max-height:760px)]:hidden md:mt-4">{skill.line}</p>
               </div>
             </li>
           );
@@ -1441,7 +1408,7 @@ function AboutSection() {
             designers to bring concepts to life. We manage on-site execution, coordination and
             finishing, with a strong commitment to quality, precision and timely delivery.
           </p>
-          <h3 className={`${INK} font-serif font-light text-[clamp(1.15rem,min(1.9vw,3.2svh),1.5rem)] leading-[1.18] mt-[clamp(1.25rem,3.5svh,2.25rem)]`}>
+          <h3 className={`${INK} font-serif font-normal text-[clamp(1.15rem,min(1.9vw,3.2svh),1.5rem)] leading-[1.18] mt-[clamp(1.25rem,3.5svh,2.25rem)]`}>
             Execution partner for Architects and Interior Designers
           </h3>
           <p className={`${SOFT} ${ABOUT_BODY} mt-[clamp(0.6rem,1.6svh,1.1rem)]`}>
@@ -1454,11 +1421,11 @@ function AboutSection() {
           </p>
 
           <div className="mt-[clamp(1.5rem,4svh,2.5rem)] flex flex-wrap items-center gap-3">
-            <Link to="/about" className={`${T.nav} ${BTN_OUTLINE}`}>
+            <Link to="/about" className={`${BTN_OUTLINE}`}>
               About the practice
               <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
             </Link>
-            <Link to="/careers" className={`${T.nav} ${BTN_OUTLINE}`}>
+            <Link to="/careers" className={`${BTN_OUTLINE}`}>
               Join us
               <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
             </Link>
@@ -1479,8 +1446,10 @@ function AboutSection() {
    A client can carry an uploaded logo. One without shows a monogram of its
    name instead, set in the same serif as everything else. */
 // Card width and the gap-free border are one number, because the track's
-// travel is computed from it rather than measured off the DOM.
+// travel is computed from it rather than measured off the DOM. The second
+// row is logos alone, so its cards are narrower.
 const CLIENT_CARD_REM = 14;
+const CLIENT_LOGO_REM = 10;
 
 const initialsOf = (name) => name
   .split(/\s+/)
@@ -1492,9 +1461,12 @@ const initialsOf = (name) => name
 
 /* The square at the head of a card. A logo that fails to load falls back to
    the initials rather than leaving a broken image in a moving row. */
-function ClientMark({ client }) {
+function ClientMark({ client, large = false }) {
   const [failed, setFailed] = useState(false);
-  const box = 'grid h-9 w-9 shrink-0 place-items-center border border-luxury-velvet/20 bg-luxury-creamSoft';
+  // Large is the logo row's mark: the logo alone, bigger, with no box around it.
+  const box = large
+    ? 'grid h-16 w-32 shrink-0 place-items-center'
+    : 'grid h-9 w-9 shrink-0 place-items-center border border-luxury-velvet/20 bg-luxury-creamSoft';
 
   if (client.logo && !failed) {
     return (
@@ -1514,7 +1486,7 @@ function ClientMark({ client }) {
   return (
     <span
       aria-hidden="true"
-      className={`${box} font-serif text-[0.875rem] font-light tracking-[0.06em] text-luxury-velvet`}
+      className={`${box} font-serif ${large ? 'text-[1.75rem]' : 'text-[0.875rem]'} font-normal tracking-[0.06em] text-luxury-velvet`}
     >
       {initialsOf(client.name)}
     </span>
@@ -1530,12 +1502,14 @@ function ClientMark({ client }) {
  *
  * Under reduced motion the whole device collapses to a plain scrollable row.
  * The global rule in index.css would otherwise force the animation to its last
- * frame and park the track one set to the left. */
-function MarqueeRow({ clients, back = false, reduced }) {
+ * frame and park the track one set to the left.
+ *
+ * `logos` makes it the logo row: each client's mark alone, no name, no caption. */
+function MarqueeRow({ clients, back = false, logos = false, reduced }) {
   const frame = useRef(null);
   const [copies, setCopies] = useState(2);
 
-  const setRem = clients.length * CLIENT_CARD_REM;
+  const setRem = clients.length * (logos ? CLIENT_LOGO_REM : CLIENT_CARD_REM);
 
   useEffect(() => {
     if (reduced) return undefined;
@@ -1559,6 +1533,20 @@ function MarqueeRow({ clients, back = false, reduced }) {
   const cards = [];
   for (let copy = 0; copy < (reduced ? 1 : copies); copy += 1) {
     for (const client of clients) {
+      if (logos) {
+        // The name stays with the screen reader, which cannot see the mark.
+        cards.push(
+          <div
+            key={`${copy}-${client.id}`}
+            aria-hidden={copy === 0 ? undefined : true}
+            className="flex w-[10rem] shrink-0 items-center justify-center px-4 py-3"
+          >
+            <ClientMark client={client} large />
+            <span className="sr-only">{client.name}</span>
+          </div>,
+        );
+        continue;
+      }
       cards.push(
         <div
           key={`${copy}-${client.id}`}
@@ -1572,7 +1560,7 @@ function MarqueeRow({ clients, back = false, reduced }) {
               fixed for the marquee's arithmetic, and an ellipsis cut the
               caption mid-word. */}
           <span className="min-w-0">
-            <span className={`font-serif text-[1.0625rem] font-light leading-[1.2] ${INK} block`}>{client.name}</span>
+            <span className={`font-serif text-[1.0625rem] font-normal leading-[1.2] ${INK} block`}>{client.name}</span>
             {client.caption && <span className={`${T.meta} ${SOFT} mt-1 block text-[9px] leading-[1.6]`}>{client.caption}</span>}
           </span>
         </div>,
@@ -1652,7 +1640,7 @@ function ClientsMarquee() {
           {clients.length > 0 && (
             <div className="-mx-section md:-mx-[2vw] flex flex-col">
               {rows.map((row, i) => (
-                <MarqueeRow key={i} clients={row} back={i % 2 === 1} reduced={reduced} />
+                <MarqueeRow key={i} clients={row} back={i % 2 === 1} logos={i === 1} reduced={reduced} />
               ))}
             </div>
           )}
@@ -1664,13 +1652,13 @@ function ClientsMarquee() {
           rather than another row; centred, it drops the heading's gutter pull.
           A size under the section headings, so it closes rather than opens. */}
       <div className="flex shrink-0 flex-col items-center justify-center px-section md:px-[2vw] pb-[5svh] pt-[3svh] text-center md:pb-[4svh] md:pt-[1svh] md:[@media(max-height:760px)]:flex-row md:[@media(max-height:760px)]:gap-10 md:[@media(max-height:760px)]:pb-[3svh]">
-        <p className="max-w-[22ch] text-balance font-serif text-[clamp(1.35rem,2.1vw,1.8rem)] font-light leading-[1.15] tracking-[-0.01em]">Bring us in at the drawing.</p>
+        <p className="max-w-[22ch] text-balance font-serif text-[clamp(1.35rem,2.1vw,1.8rem)] font-normal leading-[1.15] tracking-[-0.01em]">Bring us in at the drawing.</p>
 
         {/* Takes the enquiry in a short form, keeps a copy for the dashboard,
             then opens it as a Gmail draft written out (EnquiryDialog). */}
         <EnquiryButton
           source="enquiry-home"
-          className={`${T.nav} ${BTN_CTA} mt-5 md:mt-[clamp(0.75rem,2.5svh,1.5rem)] md:[@media(max-height:760px)]:mt-0`}
+          className={`${BTN_CTA} mt-5 md:mt-[clamp(0.75rem,2.5svh,1.5rem)] md:[@media(max-height:760px)]:mt-0`}
         >
           Make an enquiry
           <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
@@ -1684,7 +1672,7 @@ function ClientsMarquee() {
    creamSoft the hero dissolves into: work, services, gallery, skills,
    about, clients. The clients section and the footer share the last
    screen. */
-function HomeView({ go, services, servicesLoading, servicesError }) {
+function HomeView({ services, servicesLoading, servicesError }) {
   const { data, error, loading } = useApi('/projects?limit=24');
   // Every section here is photographic, so a project listed without a
   // photograph (the portfolio's full list carries those) stays out of them.
@@ -1718,8 +1706,8 @@ function HomeView({ go, services, servicesLoading, servicesError }) {
 
   return (
     <div className="animate-rise">
-      <Carousel projects={hero} loading={loading} onOpen={(slug) => go('/projects/' + slug)} onNavigate={go} />
-      <ShowcaseSection projects={featured} loading={loading} error={error} />
+      <Carousel projects={hero} loading={loading} />
+      <ShowcaseSection projects={projects} loading={loading} error={error} />
       <ServicesSection services={services} loading={servicesLoading} error={servicesError} />
       <GalleryDock projects={projects} loading={loading} />
       <SkillsSection published={published} />
@@ -1743,15 +1731,15 @@ function PortfolioView() {
   const setFilter = (next) => setParams(next === 'All' ? {} : { discipline: next }, { replace: true });
 
   // The chips come from the disciplines actually present, so they never offer a
-  // category with nothing behind it. A discipline named in the URL is honoured
-  // even when nothing matches it, and the page says so rather than silently
-  // showing everything.
+  // category with nothing behind it, in the site's own order (DISCIPLINES).
+  // A discipline named in the URL is honoured even when nothing matches it,
+  // and the page says so rather than silently showing everything.
   const categories = useMemo(
-    () => ['All', ...[...new Set(projects.map((p) => p.discipline).filter(Boolean))].sort()],
+    () => ['All', ...DISCIPLINES.filter((d) => projects.some((p) => p.discipline === d))],
     [projects],
   );
   const listed = filter === 'All' ? projects : projects.filter((p) => p.discipline === filter);
-  // The grid is photographs; a project without one is in the list below it.
+  // The grid is photographs, so a project without one stays out of it.
   const shown = listed.filter((p) => p.coverImage);
 
   // The band under the header, and what changes when a chip is pressed: the
@@ -1808,13 +1796,12 @@ function PortfolioView() {
         )}
       </header>
 
-      {/* The same windows as the home page's Projects row, edge to edge with a
-          hairline between them, continuing for as many rows as there is work.
-          Edge to edge from md; stacked on a phone they keep the gutter, as on
-          the home page. */}
-      <div className={`${GUTTER} md:px-0`}>
+      {/* The same windows as the home page's Portfolio row, with a narrow gap
+          in the page's own cream between them and the same narrow margin at
+          the page's edges, continuing for as many rows as there is work. */}
+      <div className="px-1.5">
         {listed.length === 0 && (
-          <div className="pt-16 md:px-section">
+          <div className="pt-16 px-section">
             {loading && <Loading label="Loading the work" />}
             {error && <Failed error={error} onRetry={reload} />}
             {!loading && !error && projects.length === 0 && (
@@ -1827,7 +1814,7 @@ function PortfolioView() {
         )}
 
         {shown.length > 0 && (
-          <div className="grid grid-cols-1 gap-[2px] bg-luxury-accent md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2 lg:grid-cols-3">
             {shown.map((p) => (
               <ShowcasePanel key={p.id} project={p} height="h-[60svh] min-h-[22rem] md:h-[62svh]" heading="h2" />
             ))}
@@ -1835,68 +1822,7 @@ function PortfolioView() {
         )}
       </div>
 
-      {listed.length > 0 && <ProjectList projects={listed} />}
     </div>
-  );
-}
-
-/* Every project, photographed or not, as a plain list under the grid: the
-   practice's full record, by discipline and newest first. It follows the
-   filter above it. A project with photographs opens its page; one without
-   has no page worth opening, so it is a row of text. */
-function ProjectList({ projects }) {
-  const groups = DISCIPLINES
-    .map((d) => ({
-      discipline: d,
-      rows: projects
-        .filter((p) => p.discipline === d)
-        .sort((a, b) => (b.year ?? 0) - (a.year ?? 0)),
-    }))
-    .filter((g) => g.rows.length > 0);
-
-  return (
-    <section className={`${GUTTER} mt-24 lg:mt-32`} aria-labelledby="project-list">
-      <h2 id="project-list" className={`${T.d3} heading-rule`}>Every project.</h2>
-
-      <div className="mt-12 grid gap-16 lg:mt-16">
-        {groups.map((g) => (
-          <div key={g.discipline}>
-            <Meta className={`${SOFT} block`}>{g.discipline}. {g.rows.length}</Meta>
-            <ul className="mt-5 border-t border-luxury-linen">
-              {g.rows.map((p) => {
-                const name = (
-                  <span className={`${INK} ${T.d4} min-w-0`}>
-                    {p.coverImage ? (
-                      <>
-                        <span className={TLINK}>{tx(p.title)}</span>
-                        <ArrowUpRight size={14} strokeWidth={STROKE} aria-hidden="true" className="ml-2 inline align-baseline text-luxury-velvet/55" />
-                      </>
-                    ) : tx(p.title)}
-                  </span>
-                );
-                const meta = [p.location, p.year].filter(Boolean).map(tx).join('. ');
-                const row = (
-                  <>
-                    {name}
-                    <span className={`${SOFT} ${T.body} md:text-right`}>{meta}</span>
-                  </>
-                );
-                const cls = 'grid gap-x-10 gap-y-1 border-b border-luxury-linen py-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-baseline';
-                return (
-                  <li key={p.id}>
-                    {p.coverImage ? (
-                      <Link to={`/projects/${p.slug}`} className={`group ${cls}`}>{row}</Link>
-                    ) : (
-                      <div className={cls}>{row}</div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }
 
@@ -1961,7 +1887,7 @@ function Lightbox({ photos, index, title, onIndex, onClose }) {
         <span className={`${T.meta} text-luxury-cream/70`}>
           {count > 1 ? `${title}. ${index + 1} of ${count}` : title}
         </span>
-        <button ref={closeRef} type="button" onClick={onClose} className={`${T.nav} ${LB_CTL} px-5 py-2.5`} aria-label="Close the photograph">
+        <button ref={closeRef} type="button" onClick={onClose} className={`${LB_CTL} px-5 py-2.5`} aria-label="Close the photograph">
           Close
         </button>
       </div>
@@ -1980,10 +1906,10 @@ function Lightbox({ photos, index, title, onIndex, onClose }) {
       <div className="flex items-center justify-center gap-3 px-6 py-6 md:px-10">
         {count > 1 && (
           <>
-            <button type="button" onClick={() => onIndex((index - 1 + count) % count)} className={`${LB_CTL} grid h-11 w-11 place-items-center`} aria-label="Previous photograph">
+            <button type="button" onClick={() => onIndex((index - 1 + count) % count)} className={`${LB_CTL} btn-round grid h-11 w-11 place-items-center`} aria-label="Previous photograph">
               <ArrowLeft size={16} strokeWidth={STROKE} />
             </button>
-            <button type="button" onClick={() => onIndex((index + 1) % count)} className={`${LB_CTL} grid h-11 w-11 place-items-center`} aria-label="Next photograph">
+            <button type="button" onClick={() => onIndex((index + 1) % count)} className={`${LB_CTL} btn-round grid h-11 w-11 place-items-center`} aria-label="Next photograph">
               <ArrowRight size={16} strokeWidth={STROKE} />
             </button>
           </>
@@ -2100,33 +2026,28 @@ function ProjectDetailView({ slug }) {
 /* -------------------------------------------------------------- expertise */
 
 function ExpertiseView({ services, loading, error }) {
-  // The headline counts what is actually published, so adding a fourth bay in
-  // the dashboard cannot leave the page claiming there are three.
-  const heading = services.length === 1
-    ? 'One bay of capability.'
-    : `${COUNT_WORDS[services.length] ?? 'Our'} bays of capability.`;
-
   return (
-    <div className="animate-rise pt-28 lg:pt-36">
-      <div className={GUTTER}>
-        <h1 className={`${T.d1} heading-rule max-w-[20ch]`}>{heading}</h1>
-        <p className={`${SOFT} ${T.lede} mt-14 max-w-[56ch]`}>
-          Read this the way you would read a catalog. Each bay is a body of work we carry ourselves,
-          with our own supervisors on the floor.
-        </p>
-
-        {(loading || error || services.length === 0) && (
-          <div className="mt-14">
-            {loading && <Loading label="Loading the bays" />}
-            {error && <Failed error={error} />}
-            {!loading && !error && services.length === 0 && (
-              <Empty>Nothing published yet. Add a bay in the dashboard and it appears here.</Empty>
-            )}
+    <div className="animate-rise">
+      {/* One word close under the header, then the bays straight after it,
+          the two together exactly one screen from lg so nothing needs
+          scrolling to read. With bays published the heading is drawn by
+          BayScroller, on one line with the chosen bay's title. Both share
+          the header's 2vw gutter from md, so they stand on the logo's left
+          edge. */}
+      <div className="flex flex-col pt-[calc(var(--nav-h)+1rem)] lg:h-svh">
+        {services.length > 0 ? <BayScroller services={services} /> : (
+          <div className={`${GUTTER} md:px-[2vw]`}>
+            <h1 className={T.d2}>Expertise</h1>
+            <div className="mt-14">
+              {loading && <Loading label="Loading the bays" />}
+              {error && <Failed error={error} />}
+              {!loading && !error && (
+                <Empty>Nothing published yet. Add a bay in the dashboard and it appears here.</Empty>
+              )}
+            </div>
           </div>
         )}
       </div>
-
-      {services.length > 0 && <BayScroller services={services} />}
 
       <CompetenciesSection />
       <ProcessSection />
@@ -2208,8 +2129,8 @@ function ProcessSection() {
       <ol className="mt-[5svh] grid gap-px border border-luxury-linen bg-luxury-linen md:min-h-0 md:flex-1 md:grid-cols-2 md:grid-rows-2 lg:grid-cols-4 lg:grid-rows-1">
         {PROCESS.map((phase, i) => (
           <li key={phase.title} className="flex flex-col bg-luxury-creamSoft px-[clamp(1.25rem,2.2vw,2rem)] py-[3.5svh]">
-            <span className={`${SOFT} font-serif text-[clamp(1.4rem,4.5svh,2.2rem)] font-light leading-none`}>{bayNumber(i)}</span>
-            <h3 className="mt-[3svh] font-serif text-[clamp(1.1rem,3.2svh,1.5rem)] font-light leading-[1.2] md:mt-auto">{phase.title}</h3>
+            <span className={`${SOFT} font-serif text-[clamp(1.4rem,4.5svh,2.2rem)] font-normal leading-none`}>{bayNumber(i)}</span>
+            <h3 className="mt-[3svh] font-serif text-[clamp(1.1rem,3.2svh,1.5rem)] font-normal leading-[1.2] md:mt-auto">{phase.title}</h3>
             <p className={`${MID} mt-[1.6svh] text-[clamp(1rem,2.7svh,1.1875rem)] leading-[1.55]`}>{phase.body}</p>
           </li>
         ))}
@@ -2245,7 +2166,7 @@ function FaqSection() {
           {FAQS.map((item) => (
             <details key={item.q} className="group border-b border-luxury-linen">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-8 py-[3svh] [&::-webkit-details-marker]:hidden">
-                <span className="font-serif text-[clamp(1.1rem,3.2svh,1.5rem)] font-light leading-[1.25]">{item.q}</span>
+                <span className="font-serif text-[clamp(1.1rem,3.2svh,1.5rem)] font-normal leading-[1.25]">{item.q}</span>
                 <Plus
                   size={18}
                   strokeWidth={STROKE}
@@ -2262,11 +2183,6 @@ function FaqSection() {
   );
 }
 
-// The sticky frame and a bay card share one height, so a card standing at the
-// frame's top fills exactly the space beside the photograph it belongs to.
-const BAY_FRAME_TOP = 'top-[calc(var(--nav-h)+2rem)]';
-const BAY_FRAME_H = 'h-[calc(100svh-var(--nav-h)-4rem)]';
-
 // Each section added around the bays is exactly one screen from md up: the
 // header's height is paid for in the top padding, the rest of the spacing is
 // in svh, and the content shares what is left. Phones stack too much to fit a
@@ -2274,107 +2190,111 @@ const BAY_FRAME_H = 'h-[calc(100svh-var(--nav-h)-4rem)]';
 const EXP_SCREEN = 'flex min-h-svh flex-col px-section pt-[calc(var(--nav-h)+5svh)] pb-[6svh] md:h-svh md:min-h-0 md:overflow-hidden';
 // Display type that also answers to the screen's height, so a short laptop
 // window shrinks the heading instead of pushing the content off the bottom.
-const EXP_HEADING = 'font-serif font-light text-[clamp(1.8rem,min(3.3vw,6.5svh),2.8rem)] leading-[1.1] tracking-[-0.014em] text-balance';
+const EXP_HEADING = 'font-serif font-normal text-[clamp(1.8rem,min(3.3vw,6.5svh),2.8rem)] leading-[1.1] tracking-[-0.014em] text-balance';
 
-/* The bays as a scroll-driven pair of columns.
+/* The bays as the deck's list and detail, one bay at a time.
  *
- * At lg the photograph holds still on the left while the cards pass on the
- * right, and it crossfades to whichever bay is crossing the middle of the
- * screen. That card stands at full strength, its neighbours at half, the rest
- * further back, so the eye always knows which text the picture belongs to.
+ * From lg the published bays are a list of names down the left, behind a
+ * hairline, standing still in the page; the chosen one fills the right in
+ * full: its title, its photograph, its text, and what it covers, set off by
+ * a bronze rule. Choosing another name swaps the detail in place. The deck
+ * leaves the numbers out of the list and puts no heading over it. Below lg
+ * the list sits above the detail, and choosing a bay brings the detail up.
  *
- * Below lg there is no room for two columns: each card carries its own
- * photograph above its text and nothing fades.
- *
- * The active bay is read with an IntersectionObserver on a line through the
- * middle of the viewport. Lenis scrolls the window itself, so the observer sees
- * its scrolling as native scrolling. Before hydration, and in the SSR pass,
- * the first bay is the active one. */
+ * The nav's Expertise menu links `#bay-01` and so on. Each bay keeps an
+ * empty anchor of that name at the top of the block, so the page lands on
+ * it, and the hash chooses which bay shows. Before hydration, and in the
+ * SSR pass, the first bay is the one shown. */
 function BayScroller({ services }) {
+  const { hash } = useLocation();
   const [active, setActive] = useState(0);
-  const cards = useRef([]);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(Number(entry.target.dataset.index));
-        }
-      },
-      { rootMargin: '-50% 0px -50% 0px' },
-    );
-    for (const el of cards.current) if (el) observer.observe(el);
-    return () => observer.disconnect();
-  }, [services.length]);
+    const m = /^#bay-(\d+)$/.exec(hash);
+    if (!m) return;
+    const i = Number(m[1]) - 1;
+    if (i >= 0 && i < services.length) setActive(i);
+  }, [hash, services.length]);
 
-  const fade = (i) => {
-    if (i === active) return 'lg:opacity-100';
-    if (Math.abs(i - active) === 1) return 'lg:opacity-50';
-    return 'lg:opacity-25';
+  const choose = (i) => {
+    setActive(i);
+    // On a phone the detail is below the list, out of sight.
+    if (window.matchMedia?.('(max-width: 1023px)').matches) scrollToHash('#bay-detail');
   };
 
+  const at = Math.min(active, services.length - 1);
+  const bay = services[at];
+  const n = bayNumber(at);
+  const lines = Array.isArray(bay.lines) ? bay.lines : [];
+
   return (
-    <div className={`${GUTTER} mt-20 pb-[max(5rem,8vw)] lg:mt-28`}>
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-        {/* The photograph. Every bay's plate is stacked in the one frame and
-            only the active one is shown, so the change is a crossfade rather
-            than a reload. */}
-        <div className="hidden lg:block">
-          <div className={`sticky ${BAY_FRAME_TOP} ${BAY_FRAME_H} border border-luxury-linen bg-luxury-creamSoft p-2`}>
-            <div className="relative h-full">
-              {services.map((bay, i) => {
-                const n = bayNumber(i);
-                return (
-                  <div
-                    key={bay.id}
-                    aria-hidden={i === active ? undefined : true}
-                    className={`absolute inset-0 transition-opacity duration-[700ms] ease-out ${i === active ? 'opacity-100' : 'opacity-0'}`}
-                  >
-                    <Plate src={bay.image || STOCK.bays[n]} label={tx(bay.title)} sublabel={`Bay ${n}`} tone={i} ratio="h-full" />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+    <div className={`${GUTTER} md:px-[2vw] relative pb-[max(5rem,8vw)] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:pb-[4svh]`}>
+      {services.map((s, i) => (
+        <span key={s.id} id={`bay-${bayNumber(i)}`} aria-hidden="true" className="absolute top-0 scroll-mt-[calc(var(--nav-h)+2rem)]" />
+      ))}
 
-        <div className="grid gap-8">
-          {services.map((bay, i) => {
-            const n = bayNumber(i);
-            const lines = Array.isArray(bay.lines) ? bay.lines : [];
-            return (
-              // The id is what the navigation menu's Expertise entries land
-              // on; the scroll margin sets the card down at the frame's top.
-              <article
-                key={bay.id}
-                id={`bay-${n}`}
-                data-index={i}
-                ref={(el) => { cards.current[i] = el; }}
-                className={`scroll-mt-[calc(var(--nav-h)+2rem)] bg-luxury-creamSoft px-8 py-12 transition-opacity duration-[600ms] ease-out md:px-12 md:py-14 lg:flex lg:min-h-[calc(100svh-var(--nav-h)-4rem)] lg:flex-col lg:justify-center ${fade(i)}`}
+      {/* Two rows from lg, after the reference picture: the page's heading
+          and the chosen bay's title on one line, then the list beside the rest
+          of the bay, with one bronze hairline between the columns from the
+          title line down. Below lg it reads heading, list, title, bay. */}
+      <div className="relative grid gap-y-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(14rem,17rem)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-y-[3svh]">
+        <span aria-hidden="true" className="pointer-events-none hidden border-l border-luxury-accent/60 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block" />
+
+        <h1 className={`${T.d2} lg:col-start-1 lg:row-start-1 lg:self-end`}>Expertise</h1>
+
+        <h2 key={`t-${bay.id}`} className={`${T.d2} order-3 mt-6 animate-fade lg:order-none lg:col-start-2 lg:row-start-1 lg:mt-0 lg:self-end lg:pl-12`}>{tx(bay.title)}</h2>
+
+        <ul role="tablist" aria-label="Our expertise" aria-orientation="vertical" className="order-2 lg:order-none lg:col-start-1 lg:row-start-2 lg:pr-8">
+          {services.map((s, i) => (
+            <li key={s.id} className="border-b border-luxury-linen py-1">
+              <button
+                type="button"
+                role="tab"
+                id={`bay-tab-${bayNumber(i)}`}
+                aria-selected={i === at}
+                aria-controls="bay-detail"
+                onClick={() => choose(i)}
+                className={`w-full rounded-[6px] px-3.5 py-2.5 text-left font-serif text-[1.125rem] font-normal leading-[1.3] transition-colors duration-300 ${
+                  i === at ? 'bg-luxury-select text-luxury-velvet' : 'text-luxury-velvet/85 hover:bg-luxury-select/50 hover:text-luxury-velvet'
+                }`}
               >
-                <div className="mb-10 border border-luxury-linen bg-luxury-cream p-2 lg:hidden">
-                  <Plate src={bay.image || STOCK.bays[n]} label={tx(bay.title)} sublabel={`Bay ${n}`} tone={i} ratio="aspect-[4/3]" />
-                </div>
+                {tx(s.title)}
+              </button>
+            </li>
+          ))}
+        </ul>
 
-                <div className="flex items-baseline gap-6">
-                  <span className={`${T.d3} ${SOFT}`}>{n}</span>
-                  <h2 className={T.d2}>{tx(bay.title)}</h2>
-                </div>
-                <p className={`${MID} ${T.lede} mt-10 max-w-[54ch]`}>{tx(bay.body)}</p>
-                {lines.length > 0 && (
-                  <ul className="mt-10 grid gap-x-10 gap-y-3 sm:grid-cols-2">
-                    {lines.map((line) => (
-                      <li key={line} className={`${SOFT} border-b border-luxury-linen pb-3 text-[0.9375rem]`}>{tx(line)}</li>
-                    ))}
-                  </ul>
-                )}
-                {bay.material && (
-                  <p className={`${MID} mt-10 max-w-[48ch] font-serif text-[1.25rem] font-light italic leading-[1.5]`}>{tx(bay.material)}</p>
-                )}
-              </article>
-            );
-          })}
-        </div>
+        <article
+          id="bay-detail"
+          role="tabpanel"
+          aria-label={tx(bay.title)}
+          key={bay.id}
+          className="order-4 min-w-0 scroll-mt-[calc(var(--nav-h)+2rem)] animate-fade lg:order-none lg:col-start-2 lg:row-start-2 lg:flex lg:min-h-0 lg:flex-col lg:pl-12"
+        >
+          {/* Softly rounded and centred over the words, with no mat, as in
+              the reference picture. From lg it takes whatever height the
+              words leave, so the whole bay fits the screen. */}
+          <div className="mx-auto w-full max-w-[48rem] lg:min-h-[4.5rem] lg:flex-1">
+            <Plate src={bay.image || STOCK.bays[n]} label={tx(bay.title)} sublabel={`Bay ${n}`} tone={at} ratio="aspect-[12/5] lg:aspect-auto lg:h-full" className="rounded-[10px]" bare />
+          </div>
+
+          <p className={`${MID} mt-8 max-w-[72ch] shrink-0 text-[1.125rem] leading-[1.65] lg:mt-[2.5svh] lg:text-[clamp(0.95rem,2.1svh,1.125rem)]`}>{tx(bay.body)}</p>
+
+          {(lines.length > 0 || bay.material) && (
+            <div className="mt-8 shrink-0 border-l-2 border-luxury-accent pl-6 lg:mt-[2.5svh]">
+              <h3 className="font-label text-[13px] font-medium uppercase tracking-[0.24em] text-luxury-velvet">
+                Our {tx(bay.title)} capabilities
+              </h3>
+              {/* What the bay covers, as one sentence, as in the picture. */}
+              {lines.length > 0 && (
+                <p className={`${MID} mt-2 max-w-[80ch] text-[1.0625rem] leading-[1.6] lg:mt-[1svh] lg:text-[clamp(0.95rem,2.1svh,1.0625rem)]`}>{asSentence(lines)}</p>
+              )}
+              {bay.material && (
+                <p className={`${MID} mt-5 max-w-[60ch] font-serif text-[1.25rem] font-normal italic leading-[1.5]`}>{tx(bay.material)}</p>
+              )}
+            </div>
+          )}
+        </article>
       </div>
     </div>
   );
@@ -2486,7 +2406,7 @@ function AboutView() {
           nobody sees. You learn on live sites, next to people who have done it for years, and you
           are trusted with the detail as soon as you show you can hold it.
         </p>
-        <Link to="/careers" className={`${T.nav} ${BTN_OUTLINE} mt-9`}>
+        <Link to="/careers" className={`${BTN_OUTLINE} mt-9`}>
           Join us
           <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
         </Link>
@@ -2708,7 +2628,7 @@ function ApplyForm({ role, className = '' }) {
             ? 'Gmail has opened in a new tab with it written out. Attach your CV and send it from there.'
             : 'We could not keep a copy on the site just now, so please attach your CV and send the email from Gmail.'}
         </p>
-        <a href={href} target="_blank" rel="noopener noreferrer" className={`${T.nav} ${BTN_OUTLINE} mt-8`}>
+        <a href={href} target="_blank" rel="noopener noreferrer" className={`${BTN_OUTLINE} mt-8`}>
           Open Gmail again
           <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
         </a>
@@ -2725,7 +2645,7 @@ function ApplyForm({ role, className = '' }) {
       </div>
       <Field label="Where you have worked" name="message" textarea rows={4} grow required error={errors.message} />
       <Honeypot id="apply-website" />
-      <button type="submit" disabled={state === 'sending'} className={`${T.nav} ${BTN_SOLID} shrink-0`}>
+      <button type="submit" disabled={state === 'sending'} className={`${BTN_SOLID} shrink-0`}>
         {state === 'sending' ? 'Opening Gmail' : 'Apply in Gmail'}
         <ArrowUpRight size={14} strokeWidth={STROKE} aria-hidden="true" />
       </button>
@@ -2772,7 +2692,7 @@ function JobDetailView({ slug }) {
               <a
                 href="#apply"
                 onClick={(e) => { e.preventDefault(); scrollToHash('#apply'); }}
-                className={`${T.nav} ${BTN_OUTLINE} mt-10 lg:hidden`}
+                className={`${BTN_OUTLINE} mt-10 lg:hidden`}
               >
                 Apply for this role
                 <ArrowRight size={13} strokeWidth={STROKE} aria-hidden="true" />
@@ -2869,7 +2789,7 @@ function ContactBlock({ heading, id }) {
             its scope, keeps a copy, and opens it in Gmail ready to send. We reply within two
             working days.
           </p>
-          <EnquiryButton source="enquiry-contact" className={`${T.nav} ${BTN_SOLID} mt-10`}>
+          <EnquiryButton source="enquiry-contact" className={`${BTN_SOLID} mt-10`}>
             Make an enquiry
             <ArrowUpRight size={14} strokeWidth={STROKE} aria-hidden="true" />
           </EnquiryButton>
@@ -2888,7 +2808,7 @@ function ContactBlock({ heading, id }) {
               href={WHATSAPP_HREF}
               target="_blank"
               rel="noopener noreferrer"
-              className={`${T.nav} ${BTN_OUTLINE} mt-10`}
+              className={`${BTN_OUTLINE} mt-10`}
             >
               Message on WhatsApp
               <MessageCircle size={14} strokeWidth={STROKE} aria-hidden="true" />
@@ -2922,9 +2842,10 @@ const NAV = [
 ];
 
 /* The disciplines are the schema's own Discipline enum, so the menu can never
-   offer a category a project could not be filed under. There is deliberately no
-   Commercial: Workplace and Retail are what the schema calls that work. */
-const DISCIPLINES = ['Residential', 'Hospitality', 'Workplace', 'Retail'];
+   offer a category a project could not be filed under, in the order the site
+   lists them: Residential, Commercial, Hospitality, then Additional for
+   everything else. */
+const DISCIPLINES = ['Residential', 'Commercial', 'Hospitality', 'Additional'];
 
 /* What the pill carries. Home stays in it alongside the header's logo: the
    collapsed pill names the page you are on, and Home is that name on the front.
@@ -2982,10 +2903,10 @@ function LogoMark({ className = '' }) {
 }
 
 const PILL_LABEL =
-  'font-sans text-[11px] font-medium uppercase tracking-[0.18em] whitespace-nowrap';
+  'font-label text-[11px] font-medium uppercase tracking-[0.18em] whitespace-nowrap';
 
 // A menu card's name wraps, so it drops the pill's whitespace-nowrap.
-const PILL_CARD_LABEL = 'font-sans text-[10px] font-medium uppercase leading-[1.5] tracking-[0.16em]';
+const PILL_CARD_LABEL = 'font-label text-[10px] font-medium uppercase leading-[1.5] tracking-[0.16em]';
 
 // The collapsed label stands on the page with nothing behind it, and on the
 // home page that page is the hero photograph: its cream scrim covers the
@@ -2997,7 +2918,7 @@ const PILL_CARD_LABEL = 'font-sans text-[10px] font-medium uppercase leading-[1.
 // gets from its material instead. 600 is requested in index.html; without
 // that the browser would synthesise it and thicken the letterforms unevenly.
 const PILL_LABEL_BARE =
-  'font-sans text-[11px] font-semibold uppercase tracking-[0.18em] whitespace-nowrap [text-shadow:0_0_14px_rgb(var(--lx-light-rgb)/0.95),0_0_5px_rgb(var(--lx-light-rgb)/0.9),0_1px_0_rgb(var(--lx-light-rgb)/0.95)]';
+  'font-label text-[11px] font-semibold uppercase tracking-[0.18em] whitespace-nowrap [text-shadow:0_0_14px_rgb(var(--lx-light-rgb)/0.95),0_0_5px_rgb(var(--lx-light-rgb)/0.9),0_1px_0_rgb(var(--lx-light-rgb)/0.95)]';
 
 /**
  * The main navigation bar: the practice's logo on the left, then the links
@@ -3077,16 +2998,25 @@ function SiteHeader({ pathname, services }) {
           className="pointer-events-auto flex items-center gap-3 justify-self-start py-1"
         >
           <LogoMark className={`h-[30px] w-[36px] shrink-0 ${ink.mark}`} />
-          <span aria-hidden="true" className={`${BAR_TYPE} ${ink.halo} ${ink.strong} text-[14px] tracking-[0.16em] transition-colors duration-500 sm:text-[15px] sm:tracking-[0.2em]`}>
-            Bhanu<span className={`font-normal ${ink.soft}`}> Enterprise</span>
-          </span>
+          {/* The original wordmark artwork, as the deck asks, in the version
+              drawn for the ground under it: cream "enterprise" over a
+              photograph, the supplied grey one (Logo Trace-02.svg) on the
+              cream bar. */}
+          <img
+            src={ink.wordmark}
+            alt=""
+            width={ink === BAR_INK.photo ? 4213 : 1860}
+            height={ink === BAR_INK.photo ? 575 : 186}
+            className={`h-[22px] w-auto sm:h-[26px] ${ink === BAR_INK.photo ? '-ml-1' : ''}`}
+          />
         </Link>
 
         <BarNav pathname={pathname} services={services} ink={ink} />
 
-        <NavLink to="/contact" data-nav="contact" className={`${NAV_BTN} pointer-events-auto hidden justify-self-end lg:inline-flex`}>
+        <Link to="/contact" data-nav="contact" className={`${NAV_BTN} ${ink.button} pointer-events-auto hidden justify-self-end lg:inline-flex`}>
           Contact
-        </NavLink>
+          <ArrowUpRight size={14} strokeWidth={STROKE} aria-hidden="true" />
+        </Link>
       </div>
 
       {/* The floating pill, retired for the centred bar. Restore it by
@@ -3102,7 +3032,7 @@ function SiteHeader({ pathname, services }) {
    the cream sections and the travertine ground. `photo` is cream with a soft
    velvet halo, for a photograph or the velvet plate. The Contact button keeps
    its own material either way and needs neither. */
-const BAR_TYPE = 'font-sans text-[13px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap';
+const BAR_TYPE = 'font-label text-[14px] font-medium tracking-[0.02em] whitespace-nowrap';
 const BAR_INK = {
   // On the bar's own deep field, off the hero. The current page is cream with
   // an accent rule under it: accent type on deep falls short of 4.5:1.
@@ -3110,37 +3040,44 @@ const BAR_INK = {
     halo: '',
     strong: 'text-luxury-cream',
     soft: 'text-luxury-cream/75',
-    link: 'text-luxury-cream/70 hover:text-luxury-cream focus-visible:text-luxury-cream aria-[current=page]:text-luxury-cream aria-[current=page]:shadow-[inset_0_-2px_0_var(--lx-accent)]',
+    link: 'text-luxury-cream/80 hover:text-luxury-cream focus-visible:text-luxury-cream aria-[current=page]:text-luxury-cream aria-[current=page]:after:bg-luxury-accent',
     mark: 'text-brand-photo',
   },
   page: {
     halo: '',
     strong: 'text-luxury-velvet',
     soft: 'text-luxury-velvet/70',
-    link: 'text-luxury-velvet/60 hover:text-luxury-velvet focus-visible:text-luxury-velvet aria-[current=page]:text-luxury-velvet',
+    link: 'text-luxury-velvet/70 hover:text-luxury-velvet focus-visible:text-luxury-velvet aria-[current=page]:text-luxury-velvet aria-[current=page]:after:bg-luxury-accent',
     mark: 'text-brand',
+    wordmark: '/assets/logo-bhanu-enterprise-light.svg',
+    button: 'btn-line',
   },
   photo: {
     halo: '[text-shadow:0_0_14px_rgb(var(--lx-velvet-rgb)/0.55),0_0_4px_rgb(var(--lx-velvet-rgb)/0.45),0_1px_1px_rgb(var(--lx-velvet-rgb)/0.5)]',
     strong: 'text-luxury-cream',
     soft: 'text-luxury-cream/80',
-    link: 'text-luxury-cream/75 hover:text-luxury-cream focus-visible:text-luxury-cream aria-[current=page]:text-luxury-cream',
+    link: 'text-luxury-cream/85 hover:text-luxury-cream focus-visible:text-luxury-cream aria-[current=page]:text-luxury-cream aria-[current=page]:after:bg-luxury-accent',
     mark: 'text-brand-photo [filter:drop-shadow(0_0_6px_rgb(var(--lx-velvet-rgb)/0.45))]',
+    wordmark: '/assets/logo-bhanu-enterprise-dark.png',
+    button: 'btn-light',
   },
 };
 
-// The Contact button's label inside the pill material. Below lg there is no
-// button: Contact is the last row of the hamburger's list instead, so the
-// display is set where it is used rather than here.
+// The Contact button, in the deck's Get in Touch style: a bronze hairline, with cream type over the hero
+// (btn-light) and velvet on the cream bar (btn-line); the ink set adds which.
+// Below lg there is no button: Contact is the last row of the
+// hamburger's list instead, so the display is set where it is used.
 const NAV_BTN =
-  'btn-pill btn-accent btn-glass h-10 items-center px-5 font-sans text-[13px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap';
+  `btn-pill border-luxury-accent h-10 items-center gap-2.5 px-5 ${BTN_TYPE}`;
 
 // The dropdowns' type: the hamburger's rows and the menu cards' names, a size
 // up on the pill's labels and set in the bar's weight.
-const MENU_LABEL = 'font-sans text-[13px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap';
-const MENU_CARD_LABEL = 'font-sans text-[13px] font-semibold uppercase leading-[1.4] tracking-[0.14em]';
+const MENU_LABEL = 'font-label text-[14px] font-medium tracking-[0.02em] whitespace-nowrap';
+// A card's name is display type, as in the deck: Cormorant, title case.
+const MENU_CARD_LABEL = 'font-serif text-[1.375rem] font-normal leading-[1.2]';
 
-// Contact has the button at the right of the bar, so the centre leaves it out.
+// Contact is the button at the right of the bar, so the row leaves
+// Contact out.
 const BAR_NAV = PILL_NAV.filter((v) => v.to !== '/contact');
 
 /**
@@ -3160,8 +3097,9 @@ function BarNav({ pathname, services, ink }) {
   const navRef = useRef(null);
   const closeTimer = useRef(null);
 
-  // One request for the session, as the pill made: a cover and a count for
-  // each discipline card.
+  // One request for the session, as the pill made: a cover for each
+  // discipline card. The deck drops the project counts, so only the cover
+  // is read.
   const { data: projectData } = useApi('/projects?limit=100');
   const byDiscipline = useMemo(() => {
     const out = {};
@@ -3181,7 +3119,6 @@ function BarNav({ pathname, services, ink }) {
         ? services.map((s, i) => ({
           to: `/expertise#bay-${bayNumber(i)}`,
           label: tx(s.title),
-          meta: `Bay ${bayNumber(i)}`,
           image: s.image || STOCK.bays[bayNumber(i)],
         }))
         : undefined,
@@ -3237,7 +3174,7 @@ function BarNav({ pathname, services, ink }) {
               end={v.to === '/'}
               onClick={closeAll}
               onFocus={() => setMenu(v.children ? v.to : null)}
-              className={`${BAR_TYPE} ${ink.halo} ${ink.link} block px-3.5 py-2 transition-colors duration-300`}
+              className={`${BAR_TYPE} ${ink.halo} ${ink.link} relative block px-4 py-2 transition-colors duration-300 after:absolute after:inset-x-4 after:-bottom-1 after:h-[2px] after:bg-transparent after:content-['']`}
             >
               {v.label}
             </NavLink>
@@ -3293,7 +3230,6 @@ function BarNav({ pathname, services, ink }) {
           {openMenu.children.map((c, i) => {
             const found = c.discipline ? byDiscipline[c.discipline] : null;
             const image = thumb(found?.image || c.image);
-            const meta = c.meta ?? (found?.count ? `${found.count} ${found.count === 1 ? 'project' : 'projects'}` : null);
 
             return (
               <li key={c.to} style={{ '--i': i }} className="animate-pill-item [animation-delay:calc(var(--i)_*_45ms)]">
@@ -3301,9 +3237,10 @@ function BarNav({ pathname, services, ink }) {
                   to={c.to}
                   onClick={closeAll}
                   aria-current={c.discipline && c.discipline === discipline && pathname === '/projects' ? 'page' : undefined}
-                  className="group block rounded-[20px] border border-luxury-menuInk/10 bg-luxury-menuInk/5 p-2 transition-colors duration-200 hover:border-luxury-accent hover:bg-luxury-menuInk/10 focus-visible:bg-luxury-menuInk/10 aria-[current=page]:border-luxury-accent aria-[current=page]:bg-luxury-menuInk/10"
+                  className="group block rounded-[20px] p-2"
                 >
-                  <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] bg-luxury-menuInk/15">
+                  {/* The photograph wears the buttons' bronze hairline. */}
+                  <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] border border-luxury-accent bg-luxury-menuInk/15">
                     {image && (
                       <img
                         src={image}
@@ -3315,15 +3252,21 @@ function BarNav({ pathname, services, ink }) {
                     )}
                   </span>
 
-                  <span className="mt-3 block min-w-0 px-1.5 pb-1">
-                    <span className={`${MENU_CARD_LABEL} block text-luxury-menuInk/90 transition-colors duration-200 group-hover:text-luxury-menuInk group-aria-[current=page]:text-luxury-menuInk`}>
-                      {c.label}
-                    </span>
-                    {meta && (
-                      <span className="mt-1.5 block font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-luxury-menuInk/85">
-                        {meta}
+                  {/* The name, and the deck's round arrow beside it. The card has
+                      no ground or edge of its own, so the arrow filling bronze
+                      is what marks the hovered, focused or current one. */}
+                  <span className="mt-3 flex min-w-0 items-center gap-3 px-1.5 pb-1">
+                    <span className="min-w-0 flex-1">
+                      <span className={`${MENU_CARD_LABEL} block text-luxury-menuInk transition-colors duration-200`}>
+                        {c.label}
                       </span>
-                    )}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-luxury-accent text-luxury-menuInk transition-colors duration-200 group-hover:bg-luxury-accent group-hover:text-luxury-accentInk group-focus-visible:bg-luxury-accent group-focus-visible:text-luxury-accentInk group-aria-[current=page]:bg-luxury-accent group-aria-[current=page]:text-luxury-accentInk"
+                    >
+                      <ArrowRight size={15} strokeWidth={STROKE} />
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -3595,7 +3538,7 @@ function BarNav({ pathname, services, ink }) {
 //                         {c.label}
 //                       </span>
 //                       {meta && (
-//                         <span className="mt-1 block font-sans text-[9px] uppercase tracking-[0.2em] text-luxury-velvet/45 sm:mt-1.5 sm:text-[10px]">
+//                         <span className="mt-1 block font-label text-[9px] uppercase tracking-[0.2em] text-luxury-velvet/45 sm:mt-1.5 sm:text-[10px]">
 //                           {meta}
 //                         </span>
 //                       )}
@@ -3757,7 +3700,7 @@ function Footer({ closing = false }) {
     >
       <div className="grid gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_auto] md:gap-12">
         <div>
-          <p className="font-serif text-[1.25rem] font-light leading-[1.1]">Bhanu Enterprise</p>
+          <p className="font-serif text-[1.25rem] font-normal leading-[1.1]">Bhanu Enterprise</p>
           <address className={`${FOOT_SOFT} mt-2 flex max-w-[44ch] gap-2 text-[0.75rem] not-italic leading-[1.6]`}>
             <MapPin size={12} strokeWidth={STROKE} aria-hidden="true" className="mt-[0.3em] shrink-0" />
             <span>{CONTACT.office}</span>
@@ -3801,7 +3744,6 @@ function Footer({ closing = false }) {
 
 export default function BhanuMonograph() {
   const location = useLocation();
-  const navigate = useNavigate();
   const { slug } = useParams();
   const mainRef = useRef(null);
   const path = location.pathname;
@@ -3816,11 +3758,6 @@ export default function BhanuMonograph() {
   const { data: serviceData, error: servicesError, loading: servicesLoading } = useApi('/services?limit=20');
   const services = serviceData?.items ?? [];
 
-  const go = useCallback((to) => {
-    if (to === path) return;
-    navigate(to);
-  }, [navigate, path]);
-
   // A route change leaves the reader wherever they were scrolled, which reads
   // as a bug, and leaves focus in the old view for keyboard users. A hash is
   // the exception: it names where to land, so honour it instead of the top.
@@ -3831,7 +3768,7 @@ export default function BhanuMonograph() {
   }, [path, hash]);
 
   let view;
-  if (isHome) view = <HomeView go={go} services={services} servicesLoading={servicesLoading} servicesError={servicesError} />;
+  if (isHome) view = <HomeView services={services} servicesLoading={servicesLoading} servicesError={servicesError} />;
   else if (path === '/projects') view = <PortfolioView />;
   else if (path.startsWith('/projects/')) view = <ProjectDetailView slug={slug} />;
   else if (path === '/expertise') view = <ExpertiseView services={services} loading={servicesLoading} error={servicesError} />;
@@ -3843,7 +3780,7 @@ export default function BhanuMonograph() {
   else view = <ContactView />;
 
   return (
-    <div id="bhm-root" className="min-h-dvh bg-luxury-cream font-sans font-light text-luxury-velvet">
+    <div id="bhm-root" className="min-h-dvh bg-luxury-cream font-sans font-normal text-luxury-velvet">
       <SiteHeader pathname={path} services={services} />
       {/* key remounts on route change so the mount fade runs each time. The
           header is fixed and out of flow; each view's own top padding already

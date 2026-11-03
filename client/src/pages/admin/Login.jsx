@@ -40,20 +40,24 @@ export default function Login() {
         style={{
           maxWidth: 420,
           border: '1px solid var(--line-strong)',
-          background: 'linear-gradient(160deg,#101619 0%,var(--void) 100%)',
+          background: 'var(--bg-card)',
           padding: 'var(--sp-16) var(--sp-12)',
         }}
       >
-        <img
-          src="/assets/logo-bhanu-enterprise-dark.png"
-          alt="Bhanu Enterprise"
-          style={{ height: 16, width: 'auto', opacity: 0.95 }}
-        />
+        {/* The original wordmark is drawn for a dark ground, so it sits on a
+            cocoa plate, as it does in the site's header. */}
+        <span style={{ display: 'inline-block', background: 'var(--void)', padding: '12px 16px' }}>
+          <img
+            src="/assets/logo-bhanu-enterprise-dark.png"
+            alt="Bhanu Enterprise"
+            style={{ height: 16, width: 'auto', display: 'block' }}
+          />
+        </span>
 
         <h1
           style={{
             margin: 'var(--sp-10) 0 0',
-            font: '300 var(--fs-h2)/1.1 var(--font-display)',
+            font: 'var(--w-light) var(--fs-h2)/1.1 var(--font-display)',
             letterSpacing: 'var(--ls-display)',
             color: 'var(--bone-100)',
           }}

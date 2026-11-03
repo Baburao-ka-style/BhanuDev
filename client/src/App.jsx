@@ -39,10 +39,10 @@ const admin = (Page) => (
 /** 404, in the public site's palette. */
 function NotFound() {
   return (
-    <div className="grid min-h-dvh place-items-center bg-luxury-cream px-section font-sans font-light text-luxury-velvet">
+    <div className="grid min-h-dvh place-items-center bg-luxury-cream px-section font-sans font-normal text-luxury-velvet">
       <div className="max-w-lg">
-        <p className="font-sans text-[10px] font-medium uppercase tracking-[0.3em] text-luxury-velvet/65">Not found</p>
-        <h1 className="mt-6 font-serif text-[clamp(2.1rem,4.4vw,3.6rem)] font-light leading-[1.06] tracking-[-0.015em]">
+        <p className="font-label text-[10px] font-medium uppercase tracking-[0.3em] text-luxury-velvet/65">Not found</p>
+        <h1 className="mt-6 font-serif text-[clamp(2.1rem,4.4vw,3.6rem)] font-normal leading-[1.06] tracking-[-0.015em]">
           That page does not exist.
         </h1>
         <Link

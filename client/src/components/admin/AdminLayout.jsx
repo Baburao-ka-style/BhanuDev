@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Loading, EYEBROW } from '../ds/index.jsx';
 import { useApi } from '../../lib/useApi.js';
+import { INBOX_CHANGED } from './bits.jsx';
 
 const LINKS = [
   { to: '/admin', label: 'Overview', end: true },
@@ -19,7 +21,16 @@ const LINKS = [
 export default function AdminLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const { data: stats } = useApi('/admin/stats');
+  const { pathname } = useLocation();
+  // The counts fetch again on every page change and whenever an inbox says an
+  // entry changed (INBOX_CHANGED), so reading one takes it off the badge.
+  const [inboxNonce, setInboxNonce] = useState(0);
+  useEffect(() => {
+    const bump = () => setInboxNonce((n) => n + 1);
+    window.addEventListener(INBOX_CHANGED, bump);
+    return () => window.removeEventListener(INBOX_CHANGED, bump);
+  }, []);
+  const { data: stats } = useApi('/admin/stats', [pathname, inboxNonce]);
   // Each inbox carries its own unread count beside its name.
   const unreadFor = { Enquiries: stats?.enquiries?.new ?? 0, Applications: stats?.applications?.new ?? 0 };
 
@@ -31,6 +42,7 @@ export default function AdminLayout() {
   return (
     <div className="admin-theme min-h-screen" style={{ background: 'var(--bg-page)' }}>
       <header
+        className="admin-band"
         style={{
           borderBottom: '1px solid var(--line-hairline)',
           background: 'var(--bg-void)',

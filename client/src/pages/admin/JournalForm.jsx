@@ -146,7 +146,7 @@ export default function JournalForm() {
                 </button>
               ))}
               {form.tags.length === 0 && (
-                <span style={{ font: '300 var(--fs-small)/1.5 var(--font-ui)', color: 'var(--bone-500)' }}>
+                <span style={{ font: 'var(--w-light) var(--fs-small)/1.5 var(--font-ui)', color: 'var(--bone-500)' }}>
                   No tags yet.
                 </span>
               )}

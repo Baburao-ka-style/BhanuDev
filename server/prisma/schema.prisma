@@ -131,11 +131,12 @@ model User {
 
 /// Matches the design's project grid: discipline drives the Projects-page
 /// filter chips, year and location render as the card's meta line.
+/// In the order the site lists them. Additional is everything outside the first three.
 enum Discipline {
   Residential
+  Commercial
   Hospitality
-  Workplace
-  Retail
+  Additional
 }
 
 model Project {

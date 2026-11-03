@@ -1,0 +1,89 @@
+/* ============================================================================
+   The admin dashboard in the public site's Atelier theme (src/styles/themes.css,
+   from the website discussion deck): a warm cream ground, cocoa for the header
+   band, bronze for every rule and call to action, and a warm near black ink.
+
+   Loaded after the dark tokens in index.css and overriding them in place, so
+   every component keeps reading the same names. The names describe the dark
+   system they were drawn for, so on this ground they are inverted: the `ink`
+   steps are now the creams (grounds, cards, fields) and the `bone` steps the
+   browns (type). To return to the dark dashboard, drop this file's import.
+
+   Contrast on the cream ground: bone-100 17:1, bone-300 8.6:1, bone-400 6.1:1,
+   bone-500 4.7:1, and the bronze accent as type 4.7:1, with cream on it 4.7:1.
+   ========================================================================== */
+:root{
+  /* ---- Ground: creams. ---- */
+  --void:#3b2e22;          /* the cocoa band: the header, as on the site */
+  --ink-900:#fcf4ec;       /* page base */
+  --ink-800:#f8eee2;       /* surface */
+  --ink-700:#f6e9da;       /* raised surface / card */
+  --ink-600:#fdf9f4;       /* input field */
+  --ink-500:#e6d3bd;       /* hairline strong */
+  --ink-400:#d9c6ad;       /* disabled fill */
+
+  /* ---- Type: browns. ---- */
+  --bone-000:#1a130e;
+  --bone-100:#1a130e;      /* primary type */
+  --bone-200:#2e241b;
+  --bone-300:#5a4a3b;      /* secondary type */
+  --bone-400:#6b5844;      /* muted type */
+  --bone-500:#7d6a54;      /* faint, still 4.5:1 on the cream */
+
+  /* ---- Bronze: the metal. ---- */
+  --gold-100:#5e3f1a;
+  --gold-200:#6c4a20;
+  --gold-300:#7a5424;      /* hover: a step deeper */
+  --gold-400:#875c28;
+  --gold-500:#93652c;      /* accent primary, as the site's buttons */
+  --gold-600:#7a5424;
+  --gold-700:#b98544;      /* the site's bronze, for rules */
+  --gold-wash:rgba(185,133,68,.12);
+  --gold-veil:rgba(185,133,68,.24);
+  --gold-glow:rgba(185,133,68,.30);
+  --gold-leaf:linear-gradient(96deg,#7a5424 0%,#b98544 40%,#93652c 70%,#7a5424 100%);
+
+  /* ---- Status, deepened to hold on cream. ---- */
+  --green-500:#3f7a52;
+  --amber-500:#8a5e1c;
+  --red-500:#a8433a;
+
+  /* ---- Semantic aliases that are not plain steps. ---- */
+  --bg-overlay:rgba(26,19,14,.45);
+  --text-on-accent:#fcf4ec;
+  --line-hairline:rgba(26,19,14,.16);
+  --line-strong:rgba(26,19,14,.22);
+  --line-metal:rgba(147,101,44,.45);
+
+  /* ---- The site's faces: Cormorant Garamond 400 for display, Inter 400 for
+     text, Montserrat 500 for labels and buttons (all linked in index.html). */
+  --font-brand:"Montserrat",system-ui,sans-serif;
+  --font-ui:"Inter",system-ui,-apple-system,sans-serif;
+  --w-light:400;
+  --type-display-1:400 var(--fs-display-1)/var(--lh-tight) var(--font-display);
+  --type-display-2:400 var(--fs-display-2)/var(--lh-display) var(--font-display);
+  --type-h1:400 var(--fs-h1)/var(--lh-heading) var(--font-display);
+  --type-body:400 var(--fs-body)/var(--lh-body) var(--font-ui);
+
+  /* ---- Square corners, as the site's: no chamfer cut. ---- */
+  --chamfer:0px;
+  --chamfer-sm:0px;
+
+  /* ---- Shadows tinted warm and let down for a light ground. ---- */
+  --shadow-1:0 1px 2px rgba(26,19,14,.08);
+  --shadow-2:0 8px 24px -8px rgba(26,19,14,.18);
+  --shadow-inset-top:inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+/* The header band is cocoa, as the site's bar off the hero, so the original
+   wordmark's cream "enterprise" holds. Inside it the type steps turn back to
+   cream, and the accent becomes the sand, since bronze type on cocoa falls
+   short of 4.5:1. The unread badge reads ink-900 on the accent. */
+.admin-band{
+  --bone-100:#fcf4ec;
+  --bone-300:rgba(252,244,236,.85);
+  --bone-500:rgba(252,244,236,.7);
+  --accent:#e6d3bd;
+  --ink-900:#1a130e;
+  --line-hairline:rgba(252,244,236,.12);
+}
