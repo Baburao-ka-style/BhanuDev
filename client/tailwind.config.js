@@ -67,6 +67,8 @@ export default {
         serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
         sans: ['Inter', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
         label: ['Montserrat', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        // The nav dropdowns' card names only (MENU_CARD_LABEL), weight 500.
+        menu: ['"Playfair Display"', 'Georgia', 'serif'],
       },
 
       // The page gutter: px-section, py-section, and so on.

@@ -69,9 +69,9 @@ const CAROUSEL_MS = 6200;
    scale. Each value is a complete literal string, so Tailwind's scanner sees
    every class. */
 
-// px-section is the 8vw token from tailwind.config.js, identical to px-[8vw].
+// px-section is the 8vw token from tailwind.config.js; from md the gutter is the header's 2vw, so every page's copy stands on the logo's left edge.
 // Vertical rhythm is 8vw too, with a 5rem floor: 8vw of a phone is barely 30px.
-const GUTTER = 'px-section';
+const GUTTER = 'px-section md:px-[2vw]';
 
 // A home section fills the screen and centres what it holds. Its top padding
 // carries the fixed header's height (--nav-h, index.css) as well, so the
@@ -728,14 +728,15 @@ function Carousel({ projects, loading }) {
       />
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-linear-to-b from-luxury-velvet/45 to-transparent" />
 
-      <div className="absolute inset-0 flex flex-col justify-center px-section pt-[var(--nav-h)] md:px-[6vw]">
+      {/* The header's gutter, so the words stand on the logo's left edge. */}
+      <div className="absolute inset-0 flex flex-col justify-center px-section pt-[var(--nav-h)] md:px-[2vw]">
         <p className="font-label text-[11px] font-medium uppercase tracking-[0.3em] text-luxury-cream/90 sm:text-[13px]">
           Contracting<span aria-hidden="true" className="mx-3 sm:mx-5">|</span>Execution<span aria-hidden="true" className="mx-3 sm:mx-5">|</span>Interiors
         </p>
         <h1 className="mt-[clamp(0.75rem,3svh,1.5rem)] max-w-[16ch] font-serif text-[clamp(2.75rem,min(6vw,11svh),6rem)] font-normal leading-[1.02] tracking-[-0.01em] text-luxury-cream text-balance">
           Building Thoughtful Spaces
         </h1>
-        <p className="mt-[clamp(0.75rem,3svh,1.5rem)] max-w-[40ch] text-[1.0625rem] leading-[1.6] text-luxury-cream/90 sm:text-[1.25rem]">
+        <p className="mt-[clamp(0.75rem,3svh,1.5rem)] max-w-[40ch] text-[1.125rem] leading-[1.6] text-luxury-cream/90 sm:text-[1.375rem]">
           A contracting and execution partner for architects and designers, delivering precision, quality and lasting value.
         </p>
         <Link to="/projects" className={`${BTN_CTA} mt-[clamp(1.25rem,5svh,2.5rem)] w-fit`}>
@@ -746,9 +747,10 @@ function Carousel({ projects, loading }) {
       </div>
 
       {/* Lower right: the deck's two round arrows, back as a cream outline,
-          forward in the buttons' solid bronze. */}
+          forward in the buttons' solid bronze. On the header's gutter, so the
+          forward arrow's edge is under the Contact button's. */}
       {count > 1 && (
-        <div className="absolute bottom-[max(1.5rem,4svh)] right-[8vw] flex items-center gap-3 md:right-[6vw]">
+        <div className="absolute bottom-[max(1.5rem,4svh)] right-section flex items-center gap-3 md:right-[2vw]">
           <button
             type="button"
             onClick={() => go(index - 1)}
@@ -1408,15 +1410,16 @@ function AboutSection() {
             designers to bring concepts to life. We manage on-site execution, coordination and
             finishing, with a strong commitment to quality, precision and timely delivery.
           </p>
-          <h3 className={`${INK} font-serif font-normal text-[clamp(1.15rem,min(1.9vw,3.2svh),1.5rem)] leading-[1.18] mt-[clamp(1.25rem,3.5svh,2.25rem)]`}>
+          <h3 className={`${INK} font-serif font-semibold text-[clamp(1.4rem,min(2.4vw,4svh),1.875rem)] leading-[1.18] mt-[clamp(1rem,2.6svh,1.75rem)]`}>
             Execution partner for Architects and Interior Designers
           </h3>
-          <p className={`${SOFT} ${ABOUT_BODY} mt-[clamp(0.6rem,1.6svh,1.1rem)]`}>
+          {/* The same gap as above the line, so it sits midway between the two. */}
+          <p className={`${MID} ${ABOUT_BODY} mt-[clamp(1rem,2.6svh,1.75rem)]`}>
             Most of what decides a room is settled before anything is visible: a slab cut cleanly,
             the fall of a floor set before tiling, waterproofing applied as a system rather than a
             coat.
           </p>
-          <p className={`${SOFT} ${ABOUT_BODY} mt-[clamp(0.75rem,2svh,1.25rem)]`}>
+          <p className={`${MID} ${ABOUT_BODY} mt-[clamp(0.75rem,2svh,1.25rem)]`}>
             Our own supervisors run the site, so accountability never fragments across vendors.
           </p>
 
@@ -1621,8 +1624,6 @@ function ClientsMarquee() {
   }, []);
 
   return (
-    // Short screens (768px wide and up, 760px tall or less) also set the
-    // closing line beside its button rather than above it, to save a row.
     <section ref={ref} data-snap className="flex flex-col bg-luxury-cream pt-[var(--nav-h)]">
       {/* Top: who the work was for. */}
       <div className="flex flex-col px-section md:px-[2vw] py-[4svh] md:pb-[2svh] md:pt-[1svh]">
@@ -1650,15 +1651,16 @@ function ClientsMarquee() {
       {/* Bottom: the page has said everything it has to say, so it asks.
           Centred on the page with no rule above it, so it reads as the close
           rather than another row; centred, it drops the heading's gutter pull.
-          A size under the section headings, so it closes rather than opens. */}
-      <div className="flex shrink-0 flex-col items-center justify-center px-section md:px-[2vw] pb-[5svh] pt-[3svh] text-center md:pb-[4svh] md:pt-[1svh] md:[@media(max-height:760px)]:flex-row md:[@media(max-height:760px)]:gap-10 md:[@media(max-height:760px)]:pb-[3svh]">
-        <p className="max-w-[22ch] text-balance font-serif text-[clamp(1.35rem,2.1vw,1.8rem)] font-normal leading-[1.15] tracking-[-0.01em]">Bring us in at the drawing.</p>
+          A size under the section headings, so it closes rather than opens.
+          The button always stands under the line, at every screen height. */}
+      <div className="flex shrink-0 flex-col items-center justify-center px-section md:px-[2vw] pb-[5svh] pt-[3svh] text-center md:pb-[4svh] md:pt-[1svh]">
+        <p className="max-w-[22ch] text-balance font-serif text-[clamp(1.6rem,2.7vw,2.4rem)] font-normal leading-[1.15] tracking-[-0.01em]">Bring us in at the drawing.</p>
 
         {/* Takes the enquiry in a short form, keeps a copy for the dashboard,
             then opens it as a Gmail draft written out (EnquiryDialog). */}
         <EnquiryButton
           source="enquiry-home"
-          className={`${BTN_CTA} mt-5 md:mt-[clamp(0.75rem,2.5svh,1.5rem)] md:[@media(max-height:760px)]:mt-0`}
+          className={`${BTN_CTA} mt-5 md:mt-[clamp(0.75rem,2.5svh,1.5rem)]`}
         >
           Make an enquiry
           <ArrowUpRight size={13} strokeWidth={STROKE} aria-hidden="true" />
@@ -1775,7 +1777,8 @@ function PortfolioView() {
       </div>
 
       {/* The heading and the filters share one row on the page beneath the
-          band, so the first projects are on screen without scrolling. */}
+          band, so the first projects are on screen without scrolling. On the
+          header's gutter, so the heading stands on the logo's left edge. */}
       <header className={`${GUTTER} flex flex-wrap items-end justify-between gap-x-12 gap-y-6 py-8 lg:py-10`}>
         <h1 className={`${T.d3} heading-rule`}>Built work, plate by plate.</h1>
 
@@ -1951,13 +1954,24 @@ function ProjectDetailView({ slug }) {
 
       {project && (
         <>
-          <header className="mt-14 max-w-[24ch]">
-            <h1 className={T.d1}>{tx(project.title)}</h1>
+          {/* The title, its details and the summary are centred on the page;
+              the long description below stays ranged left for reading. */}
+          {/* The title is one line from md. Titles come from the dashboard at
+              any length, so it is set at d1's size or, for a long one, the size
+              at which its characters fit the page (about half an em each in
+              Cormorant), whichever is smaller. On a phone it wraps instead. */}
+          <header className="mx-auto mt-14 max-w-[24ch] text-center md:max-w-none">
+            <h1
+              style={{ '--title-len': Math.max(tx(project.title).length, 1) }}
+              className={`${T.d1} md:whitespace-nowrap md:text-[length:min(5rem,6vw,calc(92vw/(var(--title-len)*0.5)))]`}
+            >
+              {tx(project.title)}
+            </h1>
             <p className={`${SOFT} mt-8 text-[1.1875rem]`}>{projectMeta(project)}</p>
           </header>
 
           {project.summary && (
-            <p className={`${MID} ${T.lede} mt-12 max-w-[58ch]`}>{tx(project.summary)}</p>
+            <p className={`${MID} ${T.lede} mx-auto mt-12 max-w-[58ch] text-center text-balance`}>{tx(project.summary)}</p>
           )}
 
           <div className="mt-16 lg:mt-20">
@@ -2036,7 +2050,7 @@ function ExpertiseView({ services, loading, error }) {
           edge. */}
       <div className="flex flex-col pt-[calc(var(--nav-h)+1rem)] lg:h-svh">
         {services.length > 0 ? <BayScroller services={services} /> : (
-          <div className={`${GUTTER} md:px-[2vw]`}>
+          <div className={`${GUTTER}`}>
             <h1 className={T.d2}>Expertise</h1>
             <div className="mt-14">
               {loading && <Loading label="Loading the bays" />}
@@ -2228,7 +2242,7 @@ function BayScroller({ services }) {
   const lines = Array.isArray(bay.lines) ? bay.lines : [];
 
   return (
-    <div className={`${GUTTER} md:px-[2vw] relative pb-[max(5rem,8vw)] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:pb-[4svh]`}>
+    <div className={`${GUTTER} relative pb-[max(5rem,8vw)] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:pb-[4svh]`}>
       {services.map((s, i) => (
         <span key={s.id} id={`bay-${bayNumber(i)}`} aria-hidden="true" className="absolute top-0 scroll-mt-[calc(var(--nav-h)+2rem)]" />
       ))}
@@ -2307,7 +2321,9 @@ function AboutView() {
   const documents = data?.items ?? [];
 
   return (
-    <div className={`animate-rise ${GUTTER} pt-28 lg:pt-36`}>
+    // The About page keeps the wider 8vw gutter at every width, rather than
+    // the header's 2vw that GUTTER takes from md.
+    <div className="animate-rise px-section pt-28 lg:pt-36">
       {/* One line from md: at the d1 size it is wider than a laptop screen,
           so from md it is sized to the width it has to fit. */}
       <h1 className={`${T.d1} heading-rule max-w-[20ch] md:max-w-none md:whitespace-nowrap md:text-[min(5rem,4.3vw)]`}>The hands that build what the mind draws.</h1>
@@ -2483,8 +2499,15 @@ function JournalPostView({ slug }) {
 
       {post && (
         <>
-          <header className="mt-14 max-w-[28ch]">
-            <h1 className={T.d1}>{tx(post.title)}</h1>
+          {/* Set as a project's title is: centred with its details, one line
+              from md at d1's size or the size a long title fits at. */}
+          <header className="mx-auto mt-14 max-w-[28ch] text-center md:max-w-none">
+            <h1
+              style={{ '--title-len': Math.max(tx(post.title).length, 1) }}
+              className={`${T.d1} md:whitespace-nowrap md:text-[length:min(5rem,6vw,calc(92vw/(var(--title-len)*0.5)))]`}
+            >
+              {tx(post.title)}
+            </h1>
             <p className={`${SOFT} mt-8 text-[1.1875rem]`}>
               {[tx(post.kind), tx(post.author), post.publishedAt ? formatDate(post.publishedAt) : null].filter(Boolean).join('. ')}
             </p>
@@ -2494,11 +2517,15 @@ function JournalPostView({ slug }) {
             <Plate src={post.coverImage} label={tx(post.kind)} toneKey={post.slug} ratio="aspect-[16/9]" large />
           </div>
 
-          {post.excerpt && <p className={`${MID} mt-16 max-w-[58ch] text-[1.375rem] leading-[1.75]`}>{tx(post.excerpt)}</p>}
-          {post.content && <div className="mt-12"><Prose text={post.content} /></div>}
+          {/* The entry's words stand in a column centred under its title, set
+              justified so each paragraph is a squared block. Hyphenation
+              (the page is lang="en") keeps the word spacing even; the last
+              line of a paragraph stays ranged left, as justified text does. */}
+          {post.excerpt && <p className={`${MID} mx-auto mt-16 max-w-[58ch] text-justify hyphens-auto text-[1.375rem] leading-[1.75]`}>{tx(post.excerpt)}</p>}
+          {post.content && <div className="mt-12"><Prose text={post.content} className="mx-auto text-justify hyphens-auto" /></div>}
 
           {tags.length > 0 && (
-            <div className="mt-20 flex flex-wrap gap-x-8 gap-y-3 border-t border-luxury-linen pt-8">
+            <div className="mt-20 flex flex-wrap justify-center gap-x-8 gap-y-3 border-t border-luxury-linen pt-8">
               {tags.map((tag) => <Meta key={tag} className={SOFT}>{tx(tag)}</Meta>)}
             </div>
           )}
@@ -3007,7 +3034,10 @@ function SiteHeader({ pathname, services }) {
             alt=""
             width={ink === BAR_INK.photo ? 4213 : 1860}
             height={ink === BAR_INK.photo ? 575 : 186}
-            className={`h-[22px] w-auto sm:h-[26px] ${ink === BAR_INK.photo ? '-ml-1' : ''}`}
+            // The PNG carries wide margins round its letters and the SVG is
+            // cropped to them, so the SVG is set shorter and nudged right:
+            // the letters then land at the same size and place as on the hero.
+            className={`w-auto ${ink === BAR_INK.photo ? '-ml-1 h-[22px] sm:h-[26px]' : 'ml-1 h-[15px] sm:ml-1.5 sm:h-[17.5px]'}`}
           />
         </Link>
 
@@ -3068,13 +3098,13 @@ const BAR_INK = {
 // Below lg there is no button: Contact is the last row of the
 // hamburger's list instead, so the display is set where it is used.
 const NAV_BTN =
-  `btn-pill border-luxury-accent h-10 items-center gap-2.5 px-5 ${BTN_TYPE}`;
+  `btn-pill border-2 border-luxury-accent h-10 items-center gap-2.5 px-5 ${BTN_TYPE}`;
 
 // The dropdowns' type: the hamburger's rows and the menu cards' names, a size
 // up on the pill's labels and set in the bar's weight.
-const MENU_LABEL = 'font-label text-[14px] font-medium tracking-[0.02em] whitespace-nowrap';
-// A card's name is display type, as in the deck: Cormorant, title case.
-const MENU_CARD_LABEL = 'font-serif text-[1.375rem] font-normal leading-[1.2]';
+const MENU_LABEL = 'font-label text-[15px] font-semibold tracking-[0.02em] whitespace-nowrap';
+// A card's name is display type in Playfair Display (font-menu), title case.
+const MENU_CARD_LABEL = 'font-menu text-[1.25rem] font-medium leading-[1.25]';
 
 // Contact is the button at the right of the bar, so the row leaves
 // Contact out.
@@ -3223,24 +3253,37 @@ function BarNav({ pathname, services, ink }) {
       {openMenu && (
         <ul
           data-lenis-prevent=""
-          className={`absolute right-0 top-full mt-3 hidden animate-label-in gap-3 rounded-[26px] border border-luxury-accent/40 bg-luxury-menu p-3 shadow-[0_10px_24px_rgb(var(--lx-velvet-rgb)/0.10),0_20px_40px_rgb(var(--lx-velvet-rgb)/0.07)] lg:grid ${
+          className={`absolute right-0 top-full mt-3 hidden animate-label-in rounded-[26px] border border-luxury-accent/40 bg-luxury-menu p-3 shadow-[0_10px_24px_rgb(var(--lx-velvet-rgb)/0.10),0_20px_40px_rgb(var(--lx-velvet-rgb)/0.07)] lg:grid ${
             openMenu.children.length >= 4 ? 'w-[min(84vw,900px)] grid-cols-4' : 'w-[min(84vw,720px)] grid-cols-3'
           }`}
         >
           {openMenu.children.map((c, i) => {
             const found = c.discipline ? byDiscipline[c.discipline] : null;
             const image = thumb(found?.image || c.image);
+            // A short hairline between neighbouring cards, in the middle of
+            // the gutter and centred on the card: on the left of every card
+            // but a row's first, and above every card past the first row
+            // when the menu wraps.
+            const cols = openMenu.children.length >= 4 ? 4 : 3;
+            const divider = `${
+              i % cols ? "before:absolute before:left-0 before:top-1/2 before:h-[75%] before:w-px before:-translate-y-1/2 before:bg-luxury-menuInk/15 before:content-['']" : ''
+            } ${
+              i >= cols ? "pt-1.5 after:absolute after:left-1/2 after:top-0 after:h-px after:w-[75%] after:-translate-x-1/2 after:bg-luxury-menuInk/15 after:content-['']" : ''
+            }`;
 
             return (
-              <li key={c.to} style={{ '--i': i }} className="animate-pill-item [animation-delay:calc(var(--i)_*_45ms)]">
+              <li
+                key={c.to}
+                style={{ '--i': i }}
+                className={`animate-pill-item relative px-1.5 [animation-delay:calc(var(--i)_*_45ms)] ${divider}`}
+              >
                 <Link
                   to={c.to}
                   onClick={closeAll}
                   aria-current={c.discipline && c.discipline === discipline && pathname === '/projects' ? 'page' : undefined}
                   className="group block rounded-[20px] p-2"
                 >
-                  {/* The photograph wears the buttons' bronze hairline. */}
-                  <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] border border-luxury-accent bg-luxury-menuInk/15">
+                  <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] bg-luxury-menuInk/15">
                     {image && (
                       <img
                         src={image}
@@ -3667,7 +3710,10 @@ function Reveal({ delay = 0, className = '', children }) {
 // and SOFT, and fuller than elsewhere: a lighter deep (Gilt's gold) leaves
 // thin cream short of 4.5:1.
 const FOOT_SOFT = 'text-luxury-cream/85';
-const FOOTER_LINK = `${TLINK} text-luxury-cream/90 transition-colors duration-300 hover:text-luxury-cream inline-flex w-fit items-center gap-1.5 text-[0.8125rem]`;
+// One type style for everything in the footer: the name, the address, the
+// column titles, the links and the line of record.
+const FOOT_TYPE = 'font-sans text-[0.8125rem] font-normal leading-[1.6] normal-case tracking-normal';
+const FOOTER_LINK = `${TLINK} ${FOOT_TYPE} text-luxury-cream/90 transition-colors duration-300 hover:text-luxury-cream inline-flex w-fit items-center gap-1.5`;
 
 /* A single compact band: the name and the office, the pages, and the outside
    links in one row, with the line of record beneath. Elsewhere its height is
@@ -3700,8 +3746,8 @@ function Footer({ closing = false }) {
     >
       <div className="grid gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_auto] md:gap-12">
         <div>
-          <p className="font-serif text-[1.25rem] font-normal leading-[1.1]">Bhanu Enterprise</p>
-          <address className={`${FOOT_SOFT} mt-2 flex max-w-[44ch] gap-2 text-[0.75rem] not-italic leading-[1.6]`}>
+          <p className={FOOT_TYPE}>Bhanu Enterprise</p>
+          <address className={`${FOOT_TYPE} ${FOOT_SOFT} mt-2 flex max-w-[44ch] gap-2 not-italic`}>
             <MapPin size={12} strokeWidth={STROKE} aria-hidden="true" className="mt-[0.3em] shrink-0" />
             <span>{CONTACT.office}</span>
           </address>
@@ -3709,7 +3755,7 @@ function Footer({ closing = false }) {
 
         {columns.map((column) => (
           <div key={column.title}>
-            <Meta className={FOOT_SOFT}>{column.title}</Meta>
+            <p className={`${FOOT_TYPE} ${FOOT_SOFT}`}>{column.title}</p>
             <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5">
               {column.links.map((link) => (
                 <li key={link.label}>
@@ -3733,8 +3779,8 @@ function Footer({ closing = false }) {
       </div>
 
       <div className="mt-5 flex flex-col gap-1.5 border-t border-luxury-cream/15 pt-3 sm:flex-row sm:items-center sm:justify-between md:mt-4">
-        <Meta className={FOOT_SOFT}>Structural execution and contracting</Meta>
-        <Meta className={FOOT_SOFT}>Estd. {CONTACT.established}</Meta>
+        <p className={`${FOOT_TYPE} ${FOOT_SOFT}`}>Structural execution and contracting</p>
+        <p className={`${FOOT_TYPE} ${FOOT_SOFT}`}>Estd. {CONTACT.established}</p>
       </div>
     </footer>
   );
