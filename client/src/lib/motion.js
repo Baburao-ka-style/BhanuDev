@@ -201,6 +201,10 @@ export function useSectionSnap(active, deps = []) {
       const lenis = activeLenis;
       // Stopped is the menu or the lightbox holding the page; Lenis handles it.
       if (!lenis || lenis.isStopped) return true;
+      // A box that scrolls by itself, like the header's card menu, keeps its
+      // wheel. Lenis asks the pager before it looks for data-lenis-prevent,
+      // so without this the page turned and the box never moved.
+      if (event.target instanceof Element && event.target.closest('[data-lenis-prevent], [data-lenis-prevent-wheel]')) return true;
 
       const now = performance.now();
       const size = Math.abs(deltaY);

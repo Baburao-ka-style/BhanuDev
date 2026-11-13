@@ -572,31 +572,73 @@ const JOBS = [
 /* No demo slides: the hero carousel runs on the featured projects alone. */
 const SLIDES = [];
 
-/* The three bays on /expertise, as the brochure's Work Expertise page lists
-   them. A database row now, so the practice edits them in the dashboard;
-   these stand in when there is no API behind the site. The number each one
+/* The nine bays on /expertise, as the practice listed them in November 2026.
+   A database row now, so the practice edits them in the dashboard; these
+   stand in when there is no API behind the site. The number each one
    shows comes from its position in this list. */
 const SERVICES = [
   {
-    title: 'Turnkey Contracting',
-    body: 'Interior design and interior decoration contracting, carried through to the structure behind it: RCC framed structures, RCC structural repairs, fabrication work, and M.S. super structures for weighbridges.',
-    lines: ['Interior designing and interior decoration contracting', 'Construction of RCC framed structures', 'RCC structural repairs', 'Fabrication work', 'M.S. super structures for weighbridges'],
+    title: 'Architecture & Interior Design',
+    body: 'Planning a space and designing its interior, then developing that design into the details, drawings and specifications a site builds from.',
+    lines: ['Space planning and layout development', 'Interior design and conceptualization', 'Design development and detailing', 'Construction drawings and specifications'],
     material: '',
     image: '/work/duplex-penthouse-in-le-pepellion/01.jpg',
   },
   {
-    title: 'Consulting',
-    body: 'Project planning and execution support, technical guidance for civil and structural works, weighbridge RCC foundation work, and coordination across the design and construction phases.',
-    lines: ['Project planning and execution support', 'Technical guidance for civil and structural works', 'Weighbridge RCC foundation work', 'Coordination across design and construction phases'],
+    title: 'Civil & Structural Works',
+    body: 'The structure behind the interior: RCC framing and concrete, masonry and civil construction, and repairs to existing structures.',
+    lines: ['RCC framing and concrete works', 'Masonry and civil construction', 'Structural repairs'],
+    material: '',
+    image: '/work/gymnasium-the-p-j-hindu-gymkhana/01.jpg',
+  },
+  {
+    title: 'Turnkey Contracting',
+    body: 'Interior contracting carried through to handover, with the design coordinated and implemented on site by one team.',
+    lines: ['Interior contracting', 'Complete project execution', 'Design coordination and implementation'],
     material: '',
     image: '/work/affirma-capital/01.jpg',
   },
   {
-    title: 'Waterproofing',
-    body: 'Waterproofing work for civil structures, using advanced waterproofing solutions that need no breaking, for long-lasting protection of existing structures.',
-    lines: ['Waterproofing work for civil structures', 'Advanced waterproofing solutions without breaking', 'Long-lasting protection for existing structures'],
+    title: 'Carpentry & Joinery Works',
+    body: 'Custom furniture, cabinetry and joinery, from bespoke pieces to semi-modular furniture, along with the interior finishes around them.',
+    lines: ['Custom furniture and joinery', 'Furniture and cabinetry', 'Interior finishes', 'Bespoke installations', 'Semi-modular furniture'],
+    material: '',
+    image: '/work/apartment-in-navroz/01.jpg',
+  },
+  {
+    title: 'Stone & Surface Works',
+    body: 'Natural and composite stone installed on walls and floors, existing surfaces restored, and stone protected with coatings.',
+    lines: ['Natural and composite stone installation', 'Wall and floor finishes', 'Surface restoration', 'Stone protection coatings'],
+    material: '',
+    image: '/work/apartment-in-trump-tower/01.jpg',
+  },
+  {
+    title: 'Metal & Fabrication Works',
+    body: 'Structural and custom metal work fabricated to the drawing, from railings and fixtures to architectural metal detailing.',
+    lines: ['Structural metal works', 'Custom metal fabrication', 'Railings and fixtures', 'Architectural metal detailing'],
+    material: '',
+    image: '/work/rinai-boutique/01.jpg',
+  },
+  {
+    title: 'Waterproofing & Restoration',
+    body: 'Waterproofing systems and leakage treatment, including advanced waterproofing that needs no breaking, with leaks traced by thermal scanning.',
+    lines: ['Waterproofing systems', 'Leakage treatment', 'Advanced waterproofing without breaking, with thermal scanning'],
     material: '',
     image: '/work/terrace-lounge-the-malabar-hill-club/01.jpg',
+  },
+  {
+    title: 'Project Management & Coordination',
+    body: 'Supervising the site and coordinating the contractors on it, with the execution planned ahead and the quality checked as work proceeds.',
+    lines: ['Site supervision', 'Contractor coordination', 'Execution planning', 'Quality control'],
+    material: '',
+    image: '/work/residence-in-island-city-centre/01.jpg',
+  },
+  {
+    title: 'Technical Consulting & Cost Management',
+    body: 'Technical advice, quantities and cost planning before work begins, with recommendations on materials and how to execute them.',
+    lines: ['Technical consultation', 'Quantity estimation', 'Cost planning', 'Material and execution recommendations'],
+    material: '',
+    image: '/work/apartment-in-phoenix-towers/01.jpg',
   },
 ].map((s, i) => ({
   id: i + 1,

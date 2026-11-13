@@ -2044,10 +2044,13 @@ function ExpertiseView({ services, loading, error }) {
     <div className="animate-rise">
       {/* One word close under the header, then the bays straight after it,
           the two together exactly one screen from lg so nothing needs
-          scrolling to read. With bays published the heading is drawn by
-          BayScroller, on one line with the chosen bay's title. Both share
-          the header's 2vw gutter from md, so they stand on the logo's left
-          edge. */}
+          scrolling to read. BayScroller sizes its list to the screen's height
+          so every bay fits, and on a screen too short even for that the list
+          scrolls inside itself rather than running over the section below.
+          With bays published the
+          heading is drawn by BayScroller, on one line with the chosen bay's
+          title. Both share the header's 2vw gutter from md, so they stand on
+          the logo's left edge. */}
       <div className="flex flex-col pt-[calc(var(--nav-h)+1rem)] lg:h-svh">
         {services.length > 0 ? <BayScroller services={services} /> : (
           <div className={`${GUTTER}`}>
@@ -2251,16 +2254,21 @@ function BayScroller({ services }) {
           and the chosen bay's title on one line, then the list beside the rest
           of the bay, with one bronze hairline between the columns from the
           title line down. Below lg it reads heading, list, title, bay. */}
-      <div className="relative grid gap-y-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(14rem,17rem)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-y-[3svh]">
+      <div className="relative grid gap-y-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(14rem,21rem)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-y-[3svh]">
         <span aria-hidden="true" className="pointer-events-none hidden border-l border-luxury-accent/60 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block" />
 
         <h1 className={`${T.d2} lg:col-start-1 lg:row-start-1 lg:self-end`}>Expertise</h1>
 
         <h2 key={`t-${bay.id}`} className={`${T.d2} order-3 mt-6 animate-fade lg:order-none lg:col-start-2 lg:row-start-1 lg:mt-0 lg:self-end lg:pl-12`}>{tx(bay.title)}</h2>
 
-        <ul role="tablist" aria-label="Our expertise" aria-orientation="vertical" className="order-2 lg:order-none lg:col-start-1 lg:row-start-2 lg:pr-8">
+        {/* From lg the rows are sized by the screen's height, so all nine
+            bays fit beside the photograph on a laptop. The column is wide
+            enough that the longest title stays on one line. On a screen too
+            short even for that, the list scrolls inside itself:
+            data-lenis-prevent gives it the wheel. */}
+        <ul role="tablist" aria-label="Our expertise" aria-orientation="vertical" data-lenis-prevent="" className="scroll-pill order-2 lg:order-none lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-8">
           {services.map((s, i) => (
-            <li key={s.id} className="border-b border-luxury-linen py-1">
+            <li key={s.id} className="border-b border-luxury-linen py-1 lg:py-[clamp(0.0625rem,0.4svh,0.25rem)]">
               <button
                 type="button"
                 role="tab"
@@ -2268,7 +2276,7 @@ function BayScroller({ services }) {
                 aria-selected={i === at}
                 aria-controls="bay-detail"
                 onClick={() => choose(i)}
-                className={`w-full rounded-[6px] px-3.5 py-2.5 text-left font-serif text-[1.125rem] font-normal leading-[1.3] transition-colors duration-300 ${
+                className={`w-full rounded-[6px] px-3.5 py-2.5 text-left font-serif text-[1.125rem] font-normal leading-[1.3] transition-colors duration-300 lg:py-[clamp(0.25rem,0.9svh,0.625rem)] lg:text-[clamp(0.95rem,2.6svh,1.125rem)] ${
                   i === at ? 'bg-luxury-select text-luxury-velvet' : 'text-luxury-velvet/85 hover:bg-luxury-select/50 hover:text-luxury-velvet'
                 }`}
               >
@@ -3250,10 +3258,15 @@ function BarNav({ pathname, services, ink }) {
         </ul>
       )}
 
+      {/* No taller than the screen leaves below the header: past that the
+          cards scroll inside the menu (nine Expertise bays run to three rows,
+          more than a laptop shows). data-lenis-prevent hands the wheel to the
+          menu rather than the page, and overscroll-contain keeps the page
+          still when the menu reaches its end. */}
       {openMenu && (
         <ul
           data-lenis-prevent=""
-          className={`absolute right-0 top-full mt-3 hidden animate-label-in rounded-[26px] border border-luxury-accent/40 bg-luxury-menu p-3 shadow-[0_10px_24px_rgb(var(--lx-velvet-rgb)/0.10),0_20px_40px_rgb(var(--lx-velvet-rgb)/0.07)] lg:grid ${
+          className={`scroll-pill scroll-pill-menu absolute right-0 top-full mt-3 hidden max-h-[calc(100svh-var(--nav-h)-1.5rem)] overflow-y-auto overscroll-contain animate-label-in rounded-[26px] border border-luxury-accent/40 bg-luxury-menu p-3 shadow-[0_10px_24px_rgb(var(--lx-velvet-rgb)/0.10),0_20px_40px_rgb(var(--lx-velvet-rgb)/0.07)] lg:grid ${
             openMenu.children.length >= 4 ? 'w-[min(84vw,900px)] grid-cols-4' : 'w-[min(84vw,720px)] grid-cols-3'
           }`}
         >
@@ -3262,14 +3275,12 @@ function BarNav({ pathname, services, ink }) {
             const image = thumb(found?.image || c.image);
             // A short hairline between neighbouring cards, in the middle of
             // the gutter and centred on the card: on the left of every card
-            // but a row's first, and above every card past the first row
-            // when the menu wraps.
+            // but a row's first. No rule between rows when the menu wraps;
+            // the gap alone separates them.
             const cols = openMenu.children.length >= 4 ? 4 : 3;
             const divider = `${
               i % cols ? "before:absolute before:left-0 before:top-1/2 before:h-[75%] before:w-px before:-translate-y-1/2 before:bg-luxury-menuInk/15 before:content-['']" : ''
-            } ${
-              i >= cols ? "pt-1.5 after:absolute after:left-1/2 after:top-0 after:h-px after:w-[75%] after:-translate-x-1/2 after:bg-luxury-menuInk/15 after:content-['']" : ''
-            }`;
+            } ${i >= cols ? 'pt-1.5' : ''}`;
 
             return (
               <li

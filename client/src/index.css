@@ -211,6 +211,22 @@
   }
 }
 
+/* The header's card menus sit on the menu ground, which is dark in some
+   themes, so their thumb is mixed from the menu's own ink instead. */
+.scroll-pill-menu::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--lx-menu-ink, var(--lx-cream)) 28%, transparent);
+}
+
+.scroll-pill-menu::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--lx-menu-ink, var(--lx-cream)) 45%, transparent);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .scroll-pill-menu {
+    scrollbar-color: color-mix(in srgb, var(--lx-menu-ink, var(--lx-cream)) 28%, transparent) transparent;
+  }
+}
+
 /* ------------------------------------------------------------- pill button */
 
 /* Every public button, after the website discussion deck: a flat rectangle
